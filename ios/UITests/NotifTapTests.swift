@@ -1,0 +1,43 @@
+// 云端实测：真的发一条本地通知，在系统通知横幅上点一下，确认 App 打开了对应内容（后台与彻底关闭两种情况）
+import XCTest
+
+final class NotifTapTests: XCTestCase {
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    func testTapNotificationWarmAndCold() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["OSVIA_SHOT"] = "ntest"
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans-CN)", "-AppleLocale", "zh_CN"]
+        app.launch()
+
+        // 第一次发通知时系统才询问权限
+        let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "允许"])).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 20), "没有出现通知权限询问")
+        allow.tap()
+        Thread.sleep(forTimeInterval: 1)
+
+        XCUIDevice.shared.press(.home)
+        tapBanner("热启动实测", timeout: 60)
+        expect(app, "热启动正文", "后台时点通知没有打开内容")
+
+        app.terminate()
+        tapBanner("冷启动实测", timeout: 120)
+        expect(app, "冷启动正文", "彻底关闭后点通知没有打开内容")
+    }
+
+    private func tapBanner(_ title: String, timeout: TimeInterval) {
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: timeout), "没有收到通知：\(title)")
+        banner.tap()
+    }
+
+    private func expect(_ app: XCUIApplication, _ text: String, _ why: String) {
+        let found = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 30)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = text
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(found, why)
+    }
+}

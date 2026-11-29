@@ -14,6 +14,26 @@ enum MDBlock: Equatable {
 }
 
 enum MD {
+    private final class Parsed {
+        let blocks: [MDBlock]
+        init(_ b: [MDBlock]) { blocks = b }
+    }
+    private static let cache: NSCache<NSString, Parsed> = {
+        let c = NSCache<NSString, Parsed>()
+        c.countLimit = 80
+        c.totalCostLimit = 1_000_000
+        return c
+    }()
+
+    // 流式回答时整个列表每秒刷新十几次：没变化的旧回答直接用缓存，不重复解析
+    static func blocks(_ s: String) -> [MDBlock] {
+        let key = s as NSString
+        if let hit = cache.object(forKey: key) { return hit.blocks }
+        let b = parse(s)
+        cache.setObject(Parsed(b), forKey: key, cost: key.length)
+        return b
+    }
+
     static func parse(_ s: String) -> [MDBlock] {
         var out: [MDBlock] = []
         var para: [String] = []
@@ -147,7 +167,7 @@ struct MarkdownText: View {
     let text: String
 
     var body: some View {
-        let blocks = MD.parse(text)
+        let blocks = MD.blocks(text)
         VStack(alignment: .leading, spacing: 12) {
             ForEach(blocks.indices, id: \.self) { i in MDBlockView(block: blocks[i]).equatable() }
         }

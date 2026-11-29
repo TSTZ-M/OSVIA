@@ -444,6 +444,16 @@ final class Agent: ObservableObject {
         }
     }
 
+    // 新问题却得到和上一轮几乎一样的回答
+    private func echoedLast(_ answer: String, asking t: String) -> Bool {
+        let h = history()
+        guard let prev = h.last(where: { $0.role != "user" })?.text else { return false }
+        // 用户本来就是要它重说、或原样问了一遍，就不算照抄
+        if t.range(of: "重复|再说|再发|原样|再来一遍|again|repeat", options: [.regularExpression, .caseInsensitive]) != nil { return false }
+        if let q = h.last(where: { $0.role == "user" })?.text, Echo.normalized(q) == Echo.normalized(t) { return false }
+        return Echo.same(answer, prev)
+    }
+
     // 「做一个……脚本」：确定性处理，不交给小模型瞎猜
     private func scriptIntent(_ t: String, mid: UUID) async -> String? {
         guard t.contains("脚本") || t.contains("技能") else { return nil }
@@ -713,15 +723,18 @@ final class Agent: ObservableObject {
             user = (extra.isEmpty ? "" : extra + "\n\n") + "用户当前的问题（只回答这个问题）：\(t)\(ctx)"
         }
         let useTools = !imageMode && !extra.contains("联网搜索结果")
-        let out = await LocalBrain.ask(
-            instructions: ins, history: turns, user: user, query: t, tools: useTools, trace: tr,
-            onText: { s in
-                if let id = loading {
-                    tr.end(id)
-                    loading = nil
-                }
-                self.stream(mid, s)
-            })
+        let onText: (String) -> Void = { s in
+            if let id = loading {
+                tr.end(id)
+                loading = nil
+            }
+            self.stream(mid, s)
+        }
+        var out = await LocalBrain.ask(instructions: ins, history: turns, user: user, query: t, tools: useTools, trace: tr, onText: onText)
+        if !turns.isEmpty, !Task.isCancelled, echoedLast(out, asking: t) {
+            update(mid, "")
+            out = await LocalBrain.ask(instructions: ins, history: [], user: user, query: t, tools: useTools, trace: tr, onText: onText)
+        }
         if let id = loading { tr.end(id) }
         if Task.isCancelled { return partial(mid) }
         return out.isEmpty ? L10n.tr("模型没有返回内容") : out
@@ -771,6 +784,7 @@ final class Agent: ObservableObject {
         let extra = names.isEmpty ? "" : "\n可调用的连接器：" + names
         let ins = Self.instructions(time: Self.needsTime(t, tools), query: imageMode ? "" : t) + extra
         var lastErr = ""
+        var echoed = false
         for attempt in 0..<3 {
             let session = LanguageModelSession(tools: attempt == 2 ? [] : tools, instructions: ins)
             let prompt: String
@@ -779,7 +793,7 @@ final class Agent: ObservableObject {
             } else {
                 switch attempt {
                 case 0: prompt = (hist.isEmpty ? "" : "此前的对话（仅供参考）：\n\(hist)\n\n") + (web.isEmpty ? "" : web + "\n\n") + "用户当前的问题（只回答这个问题）：\(t)\(ctx)"
-                case 1: prompt = "用户当前的问题：\(t)" + String(ctx.prefix(300))
+                case 1: prompt = (echoed && !web.isEmpty ? web + "\n\n" : "") + "用户当前的问题：\(t)" + String(ctx.prefix(300))
                 default: prompt = t
                 }
             }
@@ -789,7 +803,15 @@ final class Agent: ObservableObject {
                     last = snap.content
                     stream(mid, last)
                 }
-                if !last.isEmpty { return last }
+                if !last.isEmpty {
+                    // 小模型有时把上一轮回答原样抄一遍：去掉历史再答一次
+                    if attempt == 0, !hist.isEmpty, echoedLast(last, asking: t) {
+                        echoed = true
+                        update(mid, "")
+                        continue
+                    }
+                    return last
+                }
                 lastErr = "模型没有返回内容"
             } catch {
                 if Task.isCancelled || error is CancellationError { return partial(mid) }
@@ -804,5 +826,22 @@ final class Agent: ObservableObject {
 
     func transcript(_ ms: [Msg]) -> String {
         ms.map { ($0.role == "user" ? L10n.tr("我") : Brand.name) + L10n.colon + $0.text }.joined(separator: "\n\n")
+    }
+}
+
+// 两段文字是否基本一样（忽略空白、标点和大小写，按相邻两字比较）
+enum Echo {
+    static func normalized(_ s: String) -> [Character] { Array(s.lowercased().filter { $0.isLetter || $0.isNumber }.prefix(600)) }
+
+    static func same(_ a: String, _ b: String) -> Bool {
+        func grams(_ c: [Character]) -> Set<String> {
+            guard c.count > 1 else { return [] }
+            return Set((0..<c.count - 1).map { String(c[$0...($0 + 1)]) })
+        }
+        let x = grams(normalized(a)), y = grams(normalized(b))
+        // 太短的回答（「好的」之类）本来就容易一样，不判定
+        guard x.count >= 30, y.count >= 30 else { return false }
+        let both = Double(x.intersection(y).count)
+        return both / Double(x.union(y).count) > 0.8
     }
 }
