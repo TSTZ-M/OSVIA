@@ -33,7 +33,7 @@ enum Hands2 {
         case "contact_add": return await contactAdd(a, trace)
         case "open_settings": return await openSettings(trace)
         case "date_calc": return dateCalc(a, trace)
-        default: return nil
+        default: return await Hands3.run(c, trace: trace, cloud: cloud)
         }
     }
 

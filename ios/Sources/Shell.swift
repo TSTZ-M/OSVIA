@@ -1,5 +1,6 @@
 import SwiftUI
 import Translation
+import Combine
 
 enum AppPage: String, Identifiable {
     case kb, tools, tasks, digest, evolve, settings, translate, memory, mcp, mail
@@ -67,6 +68,9 @@ struct RootView: View {
         .onAppear {
             l10n.ensureTranslation()
             StorageInfo.cleanTempAsync()
+            #if targetEnvironment(simulator)
+            ShotHooks.apply()
+            #endif
         }
         .sheet(item: $state.page) { PageSheet(page: $0).id(l10n.version) }
         .sheet(item: $state.tool) { ToolSheet(req: $0).id(l10n.version) }
@@ -83,7 +87,9 @@ struct ConvItem: Identifiable {
 // 侧栏：新对话、搜索（标题和聊天内容）、功能入口网格、置顶与按时间分组的历史对话、设置
 struct DrawerView: View {
     let width: CGFloat
-    @ObservedObject var agent = Agent.shared
+    // 不整体订阅 Agent：回答流式输出时每 60 毫秒更新一次，侧栏不该跟着重算分组
+    private let agent = Agent.shared
+    @State private var currentID = 0
     @ObservedObject var state = AppState.shared
     @Environment(\.dynamicTypeSize) private var dts
     @State private var rows: [ConvItem] = []
@@ -168,7 +174,7 @@ struct DrawerView: View {
                     ForEach(groups, id: \.name) { g in
                         Text(g.name).font(.footnote.weight(.medium)).foregroundStyle(Brand.sub)
                             .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 4)
-                        ForEach(g.items) { c in conv(c) }
+                        ForEach(g.items) { c in conv(c, dayShown: g.name == "昨天") }
                     }
                 }
                 .padding(.horizontal, 8)
@@ -193,7 +199,8 @@ struct DrawerView: View {
         .background(Brand.bg)
         .onChange(of: state.drawer) { _, on in if on { reload() } else { hideKeyboard() } }
         .onChange(of: q) { _, _ in hits = key.isEmpty ? [:] : agent.search(key) }
-        .onChange(of: agent.title) { _, _ in reload() }
+        .onReceive(agent.$title.removeDuplicates().dropFirst().receive(on: RunLoop.main)) { _ in reload() }
+        .onReceive(agent.$convId.removeDuplicates()) { currentID = $0 }
         .onAppear { reload() }
         .alert("重命名对话", isPresented: $showRename) {
             TextField("标题", text: $renameText)
@@ -235,16 +242,29 @@ struct DrawerView: View {
         state.page = p
     }
 
-    func conv(_ c: ConvItem) -> some View {
+    func conv(_ c: ConvItem, dayShown: Bool = false) -> some View {
         Button {
             agent.open(c.id)
             state.drawer = false
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: c.title.isEmpty || c.title == "新对话" ? L10n.tr("新对话") : c.title)
-                    .fontSz(16)
-                    .foregroundStyle(Brand.ink)
-                    .lineLimit(1)
+                // 大字号时时间换到下一行，标题不被挤没
+                let row = dts.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                row {
+                    Text(verbatim: c.title.isEmpty || c.title == "新对话" ? L10n.tr("新对话") : c.title)
+                        .fontSz(16)
+                        .foregroundStyle(Brand.ink)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if c.ts > 0 {
+                        Text(verbatim: Stamp.short(Date(timeIntervalSince1970: c.ts), dayShown: dayShown))
+                            .fontSz(12)
+                            .monospacedDigit()
+                            .foregroundStyle(Brand.sub)
+                            .lineLimit(1)
+                    }
+                }
                 if !key.isEmpty, let hit = hits[c.id] {
                     Text(verbatim: hit).fontSz(12.5).foregroundStyle(Brand.sub).lineLimit(1)
                 }
@@ -252,7 +272,7 @@ struct DrawerView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(c.id == agent.convId ? Brand.userBubble : Color.clear)
+            .background(c.id == currentID ? Brand.userBubble : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
         }

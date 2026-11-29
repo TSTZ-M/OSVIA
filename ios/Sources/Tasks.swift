@@ -67,7 +67,8 @@ enum Tasks {
     // 返回本次处理的任务数
     @discardableResult
     static func refresh() async -> Int {
-        await Sys.ensureNotif()
+        // 没有待办任务时不打扰：通知权限等真正要用时再问
+        if !DB.shared.rows("SELECT 1 AS x FROM task WHERE state=0 LIMIT 1").isEmpty { await Sys.ensureNotif() }
         let now = Date().timeIntervalSince1970
         var n = 0
         for r in DB.shared.rows("SELECT * FROM task WHERE state=0 ORDER BY due") {
@@ -83,12 +84,12 @@ enum Tasks {
             let body = String((result.isEmpty ? r.s("instr") : result).prefix(160))
             if due > now {
                 let pureRepeat = rep > 0 && !useModel
-                Sys.notify(id: "task-\(id)", title: r.s("title"), body: body, at: Date(timeIntervalSince1970: due), rep: pureRepeat ? rep : 0)
+                Sys.notify(id: "task-\(id)", title: r.s("title"), body: body, at: Date(timeIntervalSince1970: due), rep: pureRepeat ? rep : 0, full: result)
                 DB.shared.run("UPDATE task SET notified=1 WHERE id=?", [id])
                 n += 1
             } else {
                 if r.i("notified") == 0 {
-                    Sys.notify(id: "task-\(id)", title: "补跑：" + r.s("title"), body: body, at: Date().addingTimeInterval(2))
+                    Sys.notify(id: "task-\(id)", title: "补跑：" + r.s("title"), body: body, at: Date().addingTimeInterval(2), full: result)
                 }
                 if rep > 0 {
                     var next = due

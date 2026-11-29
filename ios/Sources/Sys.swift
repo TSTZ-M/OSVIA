@@ -57,10 +57,17 @@ enum Sys {
     }
 
     // rep：0 一次，1 每天，7 每周。通知的标题和正文按应用当前语言翻译（用户自己写的内容原样保留）
-    static func notify(id: String, title: String, body: String, at d: Date, rep: Int = 0, sound: Bool = true) {
+    static func notify(id: String, title: String, body: String, at d: Date, rep: Int = 0, sound: Bool = true,
+                       full: String = "", origin: String = "") {
         let c = UNMutableNotificationContent()
         c.title = L10n.tr(title)
         c.body = L10n.tr(body)
+        // 点开通知时展示的完整内容；稍后提醒沿用原编号决定打开什么
+        var info: [String: String] = [:]
+        if full.count > body.count { info["full"] = String(full.prefix(4000)) }
+        if !origin.isEmpty { info["origin"] = origin }
+        c.userInfo = info
+        if !id.hasPrefix("mail.") { c.categoryIdentifier = NotifDelegate.category }
         if sound { c.sound = .default }
         let cal = Calendar.current
         let comps: DateComponents
@@ -70,7 +77,16 @@ enum Sys {
         default: comps = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: d)
         }
         let trig = UNCalendarNotificationTrigger(dateMatching: comps, repeats: rep > 0)
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: trig))
+        let center = UNUserNotificationCenter.current()
+        let req = UNNotificationRequest(identifier: id, content: c, trigger: trig)
+        center.add(req)
+        // 第一次真正要发通知时才请求权限；同意后补登记一次
+        center.getNotificationSettings { s in
+            guard s.authorizationStatus == .notDetermined else { return }
+            center.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+                if ok { center.add(req) }
+            }
+        }
         Bark.schedule(id: id, title: c.title, body: c.body, at: d, rep: rep, ev: Bark.event(forID: id))
     }
 

@@ -12,6 +12,7 @@ struct Msg: Identifiable {
     var sources: [Source] = []
     var dur = 0.0
     var row: Int64 = 0   // 数据库里的行号；没保存历史时为 0
+    var ts = Date().timeIntervalSince1970
 }
 
 // 需要用户确认的操作（比如调用会改变外部状态的 MCP 工具）
@@ -97,13 +98,14 @@ final class Agent: ObservableObject {
         let c = DB.shared.rows("SELECT title,pin FROM conv WHERE id=?", [id]).first
         title = c?.s("title") ?? ""
         pinned = c?.i("pin") == 1
-        msgs = DB.shared.rows("SELECT id,role,text,files,meta FROM msg WHERE conv=? ORDER BY id", [id]).map { r in
+        msgs = DB.shared.rows("SELECT id,role,text,files,meta,ts FROM msg WHERE conv=? ORDER BY id", [id]).map { r in
             var urls: [URL] = []
             if let d = r.s("files").data(using: .utf8), let list = try? JSONDecoder().decode([String].self, from: d) {
                 urls = list.map { Store.abs($0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
             }
             var m = Msg(role: r.s("role"), text: r.s("text"), files: urls)
             m.row = r["id"] as? Int64 ?? 0
+            m.ts = r.d("ts")
             if let d = r.s("meta").data(using: .utf8), let meta = try? JSONDecoder().decode(MsgMeta.self, from: d) {
                 m.steps = meta.steps
                 m.sources = meta.sources
@@ -178,6 +180,13 @@ final class Agent: ObservableObject {
         var m = Msg(role: role, text: text, files: files)
         m.row = persist(role, text, files)
         msgs.append(m)
+    }
+
+    // 从通知「继续聊」：新开一段对话，把通知内容放进去，接着追问就有上下文
+    func seed(_ ask: String, _ answer: String) {
+        newChat()
+        store("user", ask, [])
+        store("assistant", answer, [])
     }
 
     // 编辑重发：删掉这条消息以及之后的全部内容

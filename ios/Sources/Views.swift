@@ -2,14 +2,6 @@ import SwiftUI
 import UserNotifications
 import UIKit
 
-final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
-    static let shared = NotifDelegate()
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
-                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound, .list])
-    }
-}
-
 // 主题：只用 UIKit 的深浅色覆盖，写到每个窗口，并逐层写到所有已弹出的页面（设置、分享、相册……）。
 // 不再使用 SwiftUI 的 preferredColorScheme：它会给已弹出的页面留下旧的深浅色，导致「主界面变了、设置页没变」。
 enum AppTheme {
@@ -44,6 +36,7 @@ struct OSVIAApp: App {
         Mail.registerBG()
         Bark.registerBG()
         UNUserNotificationCenter.current().delegate = NotifDelegate.shared
+        NotifDelegate.registerActions()
         // 主题只保留「跟随系统 / 浅色 / 深色」，升级后默认恢复为跟随系统
         let ud = UserDefaults.standard
         if !ud.bool(forKey: "themeReset05") {
@@ -67,6 +60,7 @@ struct OSVIAApp: App {
             if p == .background { Bark.stopLoop(); if Bark.enabled { Bark.scheduleBG() } }
             if p == .active {
                 AppTheme.apply(appearance)
+                NotifDelegate.registerActions()
                 Live.sweep()
                 Bark.startLoop()
                 Account.scheduleSync(after: 6)
@@ -121,9 +115,9 @@ enum URLRouter {
         case "voice":
             AppState.shared.voiceTick += 1
         case "mail":
-            AppState.shared.page = .mail
+            NotifRouter.show(.mail)
         case "tasks":
-            AppState.shared.page = .tasks
+            NotifRouter.show(.tasks)
         case "new":
             Agent.shared.newChat()
         case "clock":
