@@ -186,6 +186,7 @@ struct NotifDetail: View {
                         Agent.shared.seed(item.title, item.fullBody)
                     } label: {
                         Label("继续聊", systemImage: "bubble.left").frame(maxWidth: .infinity)
+                            .foregroundStyle(Brand.onAccent)   // 深色模式下按钮底色近白，字要反色
                     }
                     .buttonStyle(.glassProminent)
                 }
