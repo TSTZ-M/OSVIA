@@ -26,6 +26,21 @@ final class NotifTapTests: XCTestCase {
         expect(app, "冷启动正文", "彻底关闭后点通知没有打开内容")
     }
 
+    // 名字里的 Z 保证排在上一个之后跑（上一个要验证首次授权弹窗）
+    func testZTapMailNotificationOpensThatMail() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["OSVIA_SHOT"] = "nmail"
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans-CN)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "允许"])).firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        Thread.sleep(forTimeInterval: 1)
+        XCUIDevice.shared.press(.home)
+        tapBanner("邮件实测", timeout: 60)
+        expect(app, "季度报告正文", "点邮件通知没有打开那封邮件")
+    }
+
     private func tapBanner(_ title: String, timeout: TimeInterval) {
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: timeout), "没有收到通知：\(title)")

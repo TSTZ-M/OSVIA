@@ -19,6 +19,10 @@ enum ShotHooks {
                 Sys.notify(id: "remind-test-warm", title: "热启动实测", body: "热启动正文", at: Date().addingTimeInterval(15))
                 Sys.notify(id: "remind-test-cold", title: "冷启动实测", body: "冷启动正文", at: Date().addingTimeInterval(55))
             case "selftest": await selfTest(id)
+            case "nmail":
+                DB.shared.run("INSERT OR REPLACE INTO mail_triage(mkey,acct,uid,validity,from_name,from_addr,subject,ts,cat,summary,unread) VALUES(?,?,?,?,?,?,?,?,?,?,1)",
+                              ["demo:42", 1, 42, 1, "张三", "zhangsan@example.com", "季度报告正文", Date().timeIntervalSince1970, "important", ""])
+                Sys.notify(id: "mail.1.42", title: "邮件实测", body: "张三：季度报告", at: Date().addingTimeInterval(12))
             case "chat": Agent.shared.open(id)
             case "drawer":
                 Agent.shared.open(id)
@@ -52,6 +56,10 @@ enum ShotHooks {
         await run("download_file", ["url": "https://raw.githubusercontent.com/TSTZ-M/OSVIA/main/OSVIA-source.json"], expect: "已下载")
         await run("download_file", ["url": "https://127.0.0.1/a"], expect: "公网", ok: false)
         await run("cancel_alarm", ["q": "07:30"], expect: "没有闹钟")
+        await run("cancel_reminder", ["q": "喝水"], expect: "没有待发提醒")
+        await run("list_tasks", [:], expect: "没有定时任务")
+        await run("download_file", ["url": "https://example.com/a.mp4"], expect: "不支持下载音视频", ok: false)
+        check("音视频判定", Hands3.isMedia(ext: "", mime: "video/mp4") && !Hands3.isMedia(ext: "pdf", mime: "application/pdf"))
         let a = "深度学习模型可以先识别图片里的文字内容，再交给语言模型生成翻译，最后把结果排回原位置。"
         check("echo 相同", Echo.same(a, a + "。"))
         check("echo 不同", !Echo.same(a, "明天上午九点和设计组开会，记得带上新版界面的截图和评审意见清单，会后整理纪要。"))

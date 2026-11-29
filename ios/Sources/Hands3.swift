@@ -9,13 +9,14 @@ enum Hands3 {
         var s = ""
         s += "- search_chats {\"q\":\"关键词\"}：在以前的对话里查找（用户说「上次聊的」「之前你给我的那个」时用），返回对话编号和片段；read_chat {\"id\":对话编号}：读那段对话的内容\n"
         s += "- read_clipboard {}：读剪贴板里的文字（只在用户明确提到「刚复制的」「剪贴板」时用）\n"
-        s += "- download_file {\"url\":\"https://…\",\"name\":\"可选文件名\"}：把网上的文件（图片、PDF、文档、音视频，25MB 以内）下载到工作区并附在回复下方，之后可继续用其他工具处理\n"
+        s += "- download_file {\"url\":\"https://…\",\"name\":\"可选文件名\"}：把网上的图片、PDF、文档、数据文件（25MB 以内，不支持音视频）下载到工作区并附在回复下方，之后可继续用其他工具处理\n"
+        s += "- cancel_reminder {\"q\":\"提醒内容关键词\"}：取消还没发出的提醒通知（稍后提醒等，会先问用户；系统「提醒事项」里的用 reminders）\n"
         s += "- cancel_alarm {\"q\":\"闹钟标题或时间如 07:30\"}：删除闹钟（会先问用户）\n"
         s += "- save_to_kb {\"name\":\"标题\",\"content\":\"正文\"} 或 {\"file\":\"工作区文件名\"}：存进知识库，以后提问能查到（用户说「存到知识库」「收藏这份资料」时用）\n"
         return s
     }
 
-    nonisolated static let sequentialNames = ["read_clipboard", "download_file", "cancel_alarm", "save_to_kb"]
+    nonisolated static let sequentialNames = ["read_clipboard", "download_file", "cancel_alarm", "cancel_reminder", "save_to_kb"]
 
     static func run(_ c: ToolCall, trace: Tracer, cloud: Bool) async -> ToolResult? {
         let a = c.args
@@ -25,6 +26,7 @@ enum Hands3 {
         case "read_clipboard": return readClipboard(trace, cloud: cloud)
         case "download_file": return await download(str(a, "url"), name: str(a, "name"), trace)
         case "cancel_alarm": return await cancelAlarm(str(a, "q"), trace)
+        case "cancel_reminder": return await cancelReminder(str(a, "q"), trace)
         case "save_to_kb": return saveToKB(name: str(a, "name"), content: str(a, "content"), file: str(a, "file"), trace)
         default: return nil
         }
@@ -95,6 +97,9 @@ enum Hands3 {
         guard let u = URL(string: raw), u.scheme == "https", let host = u.host, !Hands.blockedHost(host) else {
             return ToolResult(text: "只支持公网的 https 地址。", ok: false)
         }
+        // App Store 审核指南 5.2.3：不提供保存第三方音视频的功能
+        let media = "不支持下载音视频（版权与应用商店规定）。"
+        if isMedia(ext: u.pathExtension, mime: "") { return ToolResult(text: media, ok: false) }
         let cap = 25_000_000
         let sid = trace.begin(.file, "下载文件", host)
         var req = URLRequest(url: u)
@@ -106,10 +111,14 @@ enum Hands3 {
             if let h = resp.url?.host, Hands.blockedHost(h) { return failed(sid, host, trace, "链接跳转到了内网地址，已停止。") }
             if d.count >= cap { return failed(sid, host, trace, "文件超过 25MB，没有下载。") }
             if resp.expectedContentLength > 0 && Int64(d.count) < resp.expectedContentLength { return failed(sid, host, trace, "下载中断，请重试。") }
+            if isMedia(ext: (resp.suggestedFilename as NSString?)?.pathExtension ?? "", mime: resp.mimeType ?? "") {
+                return failed(sid, host, trace, media)
+            }
             var n = name.isEmpty ? (resp.suggestedFilename ?? u.lastPathComponent) : name
             if (n as NSString).pathExtension.isEmpty, let m = resp.mimeType, let ext = UTType(mimeType: m)?.preferredFilenameExtension {
                 n += "." + ext
             }
+            if isMedia(ext: (n as NSString).pathExtension, mime: "") { return failed(sid, host, trace, media) }
             let url = Hands.uniqueURL(Hands.safeName(n, defaultExt: "bin"))
             try d.write(to: url, options: .atomic)
             Agent.shared.mutate(trace.mid) { $0.files.append(url) }
@@ -119,6 +128,13 @@ enum Hands3 {
         } catch {
             return failed(sid, host, trace, "下载失败：" + error.localizedDescription)
         }
+    }
+
+    static func isMedia(ext: String, mime: String) -> Bool {
+        let m = mime.lowercased()
+        if m.hasPrefix("audio/") || m.hasPrefix("video/") || m.contains("mpegurl") { return true }
+        let more = ["mkv", "webm", "avi", "flv", "wmv", "ogg", "opus", "m3u8", "mpg", "mpeg", "3gp", "wma"]
+        return (Convert.vidExt + Convert.audExt + more).contains(ext.lowercased())
     }
 
     private static func failed(_ sid: UUID, _ host: String, _ trace: Tracer, _ why: String) -> ToolResult {
@@ -145,6 +161,22 @@ enum Hands3 {
         Sys.cancelAlarm(r.s("id"))
         trace.note(.time, "删除闹钟", time(r) + " " + label)
         return ToolResult(text: "已删除 \(time(r)) 的闹钟「\(label)」。" + (inClock ? "系统「时钟」里的那一份需要在时钟 App 里删除。" : ""), final: true)
+    }
+
+    // MARK: 取消待发提醒
+    private static func cancelReminder(_ q: String, _ trace: Tracer) async -> ToolResult {
+        let all = await PendingNotif.all()
+        guard !all.isEmpty else { return ToolResult(text: "现在没有待发提醒。") }
+        let hits = q.isEmpty ? all : all.filter { $0.text.localizedCaseInsensitiveContains(q) }
+        guard hits.count == 1, let p = hits.first else {
+            let list = (hits.isEmpty ? all : hits).prefix(12).map { "- \($0.when) \($0.text.prefix(60))" }.joined(separator: "\n")
+            return ToolResult(text: (hits.isEmpty ? "没有匹配的待发提醒。现有：\n" : "有多个匹配，请让用户指明哪一个：\n") + list, ok: false)
+        }
+        let ok = await Agent.shared.requestConfirm(title: L10n.tr("取消这条提醒？"), detail: p.when + " " + p.text)
+        guard ok else { return ToolResult(text: "用户没有同意，提醒保留。", ok: false) }
+        PendingNotif.cancel(p.id)
+        trace.note(.time, "取消提醒", p.text)
+        return ToolResult(text: "已取消提醒「\(p.text)」。", final: true)
     }
 
     // MARK: 存进知识库

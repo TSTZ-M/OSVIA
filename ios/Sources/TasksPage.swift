@@ -11,6 +11,7 @@ extension Tasks {
         } else {
             DB.shared.run("UPDATE task SET state=2 WHERE id=?", [id])
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["task-\(id)"])
+            Bark.cancel("task-\(id)")
         }
     }
 }
@@ -29,6 +30,7 @@ extension Sys {
             try? AlarmManager.shared.cancel(id: u)
             await AlarmLive.end(u)
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["alarm-\(id)"])
+            Bark.cancel("alarm-\(id)")
             DB.shared.setKV("alarmoff." + id, "1")
             return ""
         }
@@ -71,6 +73,7 @@ extension Sys {
 struct TasksView: View {
     @State private var tasks: [Row] = []
     @State private var alarms: [Row] = []
+    @State private var pending: [PendingNotif] = []
     @State private var text = ""
     @State private var info = ""
     @State private var busy = false
@@ -140,6 +143,25 @@ struct TasksView: View {
                     if !prepInfo.isEmpty { Text(prepInfo).foregroundStyle(Brand.ink) }
                 } header: {
                     Text("定时任务 · \(taskOnCount)/\(tasks.count) 个开启")
+                }
+                if !pending.isEmpty {
+                    Section {
+                        ForEach(pending) { p in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: p.text).font(.headline).lineLimit(3)
+                                Text(verbatim: p.when).font(.subheadline).foregroundStyle(Brand.sub)
+                            }
+                            .padding(.vertical, 3)
+                        }
+                        .onDelete { idx in
+                            for i in idx { PendingNotif.cancel(pending[i].id) }
+                            pending.remove(atOffsets: idx)
+                        }
+                    } header: {
+                        Text("待发提醒 · \(pending.count)")
+                    } footer: {
+                        Text("左滑可取消。")
+                    }
                 }
                 if !note.isEmpty {
                     Section { Text(note).font(.subheadline).foregroundStyle(Brand.ink) }
@@ -236,6 +258,7 @@ struct TasksView: View {
     func reload() {
         tasks = Tasks.list()
         alarms = Tasks.alarms()
+        Task { pending = await PendingNotif.all() }
     }
 }
 

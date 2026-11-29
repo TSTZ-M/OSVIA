@@ -10,7 +10,7 @@ enum Hands2 {
     static func doc() -> String {
         var s = ""
         s += "- schedule_task {\"title\":\"标题\",\"instruction\":\"到点要做的事\",\"time\":\"yyyy-MM-dd'T'HH:mm\",\"repeat\":\"none|daily|weekly\",\"ai\":true}：创建定时任务。ai=true 表示到点前由助理先查资料、写好内容再通知（每天播报天气、新闻、日报）；false 只是准时通知\n"
-        s += "- list_tasks {}：列出用户的定时任务和闹钟；cancel_task {\"id\":任务编号}：取消定时任务（先 list_tasks 拿编号）\n"
+        s += "- list_tasks {}：列出用户的定时任务、闹钟和待发提醒；cancel_task {\"id\":任务编号}：取消定时任务（先 list_tasks 拿编号）\n"
         s += "- reminders {\"action\":\"list|complete|delete\",\"q\":\"标题关键词\"}：查看、完成、删除系统提醒事项（删除会先问用户）\n"
         s += "- events {\"action\":\"find|delete|move\",\"q\":\"标题关键词\",\"days\":14,\"time\":\"yyyy-MM-dd'T'HH:mm\"}：在日历里找日程；delete 删除、move 改到 time 开始（保持时长），都会先问用户\n"
         s += "- contact_add {\"name\":\"姓名\",\"phone\":\"电话\",\"email\":\"邮箱\",\"org\":\"公司\"}：新建联系人（会先问用户）\n"
@@ -26,7 +26,7 @@ enum Hands2 {
         let a = c.args
         switch c.name {
         case "schedule_task": return await scheduleTask(a, trace)
-        case "list_tasks": return listTasks(trace)
+        case "list_tasks": return await listTasks(trace)
         case "cancel_task": return cancelTask(a, trace)
         case "reminders": return await reminders(a, trace)
         case "events": return await events(a, trace)
@@ -128,11 +128,12 @@ enum Hands2 {
         return ToolResult(text: "定时任务已创建（编号 \(id)）：\(when)「\(title)」。" + (ai ? "到点前我会先准备好内容，再用通知送达。" : ""), final: true)
     }
 
-    private static func listTasks(_ trace: Tracer) -> ToolResult {
+    private static func listTasks(_ trace: Tracer) async -> ToolResult {
         let tasks = Tasks.list().filter { $0.i("state") == 0 }
         let alarms = Tasks.alarms()
         trace.note(.time, "查看定时任务", L10n.f("{} 个任务，{} 个闹钟", "\(tasks.count)", "\(alarms.count)"))
-        if tasks.isEmpty && alarms.isEmpty { return ToolResult(text: "现在没有定时任务和闹钟。") }
+        let pending = await PendingNotif.all()
+        if tasks.isEmpty && alarms.isEmpty && pending.isEmpty { return ToolResult(text: "现在没有定时任务、闹钟和待发提醒。") }
         var out = ""
         if !tasks.isEmpty {
             out += "定时任务：\n"
@@ -144,6 +145,10 @@ enum Hands2 {
         if !alarms.isEmpty {
             out += "闹钟：\n"
             for r in alarms.prefix(20) { out += "- \(shown(Date(timeIntervalSince1970: r.d("due")))) \(r.s("label"))\n" }
+        }
+        if !pending.isEmpty {
+            out += "待发提醒：\n"
+            for p in pending.prefix(20) { out += "- \(p.date.map { shown($0) } ?? "") \(p.text.prefix(60))\n" }
         }
         return ToolResult(text: out)
     }

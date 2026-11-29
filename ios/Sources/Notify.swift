@@ -286,3 +286,30 @@ enum Stamp {
         }
     }
 }
+
+// 还没发出的提醒通知（稍后提醒、快捷指令和脚本排的提醒）。任务、闹钟、邮件各有自己的列表，不在这里
+struct PendingNotif: Identifiable {
+    let id: String
+    let text: String
+    let date: Date?
+    let repeats: Bool
+
+    var when: String { date.map { (repeats ? L10n.tr("重复") + " · " : "") + Sys.friendly($0) } ?? "" }
+
+    static func all() async -> [PendingNotif] {
+        let reqs = await UNUserNotificationCenter.current().pendingNotificationRequests()
+        return reqs.compactMap { r -> PendingNotif? in
+            if ["task-", "alarm-", "mail."].contains(where: { r.identifier.hasPrefix($0) }) { return nil }
+            let next = (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+                ?? (r.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
+            return PendingNotif(id: r.identifier, text: r.content.body.isEmpty ? r.content.title : r.content.body,
+                                date: next, repeats: r.trigger?.repeats ?? false)
+        }
+        .sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
+    }
+
+    static func cancel(_ id: String) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+        Bark.cancel(id)
+    }
+}
