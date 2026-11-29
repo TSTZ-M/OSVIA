@@ -219,14 +219,33 @@ struct ChatView: View {
         }
     }
 
+    private var stamped: Set<UUID> {
+        var out = Set<UUID>()
+        var last = 0.0
+        for m in agent.msgs where m.ts > 0 {
+            if m.ts - last > 600 { out.insert(m.id) }
+            last = m.ts
+        }
+        return out
+    }
+
     var chatList: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
+                let marks = stamped
                 ForEach(agent.msgs) { m in
-                    MessageView(m: m, isLast: m.id == agent.msgs.last?.id, preview: $preview,
-                                onRegenerate: { agent.regenerate() },
-                                onEdit: { beginEdit(m) },
-                                onAsk: { agent.followUp(L10n.tr($0)) })
+                    // 开头、以及停顿超过 10 分钟的地方标一次时间
+                    VStack(alignment: .leading, spacing: 14) {
+                        if marks.contains(m.id) {
+                            Text(verbatim: Stamp.full(Date(timeIntervalSince1970: m.ts)))
+                                .font(.caption).foregroundStyle(Brand.sub)
+                                .frame(maxWidth: .infinity)
+                        }
+                        MessageView(m: m, isLast: m.id == agent.msgs.last?.id, preview: $preview,
+                                    onRegenerate: { agent.regenerate() },
+                                    onEdit: { beginEdit(m) },
+                                    onAsk: { agent.followUp(L10n.tr($0)) })
+                    }
                 }
             }
             .padding(.horizontal, 18)

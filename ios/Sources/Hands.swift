@@ -57,6 +57,7 @@ enum Hands {
         s += DeviceTools.doc()
         s += MoreTools.doc()
         s += Hands2.doc()
+        s += Hands3.doc()
         return s
     }
 
@@ -298,16 +299,7 @@ enum Hands {
     }
 
     // MARK: 任意 https 接口
-    nonisolated private static func blockedHost(_ h: String) -> Bool {
-        let s = h.lowercased()
-        if s == "localhost" || s.hasSuffix(".local") || s.hasSuffix(".internal") { return true }
-        if s.hasPrefix("127.") || s.hasPrefix("10.") || s.hasPrefix("192.168.") || s.hasPrefix("169.254.") || s.hasPrefix("0.") { return true }
-        if s.hasPrefix("172.") {
-            let p = s.split(separator: ".")
-            if p.count > 1, let n = Int(p[1]), (16...31).contains(n) { return true }
-        }
-        return s.contains(":") || s == "::1"
-    }
+    nonisolated static func blockedHost(_ h: String) -> Bool { ScriptEngine.blockedHost(h) }
 
     private static func http(_ a: [String: Any], _ trace: Tracer, cloud: Bool) async -> ToolResult {
         let method = str(a, "method").isEmpty ? "GET" : str(a, "method").uppercased()

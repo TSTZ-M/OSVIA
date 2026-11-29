@@ -17,6 +17,9 @@ enum ShotHooks {
             case "drawer":
                 Agent.shared.open(id)
                 AppState.shared.drawer = true
+            case "notif":
+                Agent.shared.open(id)
+                NotifRouter.open(NotifItem(key: "remind-demo", title: "提醒", body: "下午三点和设计组过一遍**新版界面**。\n\n- 通知点开后能看到全文\n- 可以稍后提醒，或接着聊", date: Date()))
             default: AppState.shared.page = AppPage(rawValue: screen)
             }
         }

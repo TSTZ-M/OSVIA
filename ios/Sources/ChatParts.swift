@@ -140,6 +140,7 @@ struct MessageView: View {
             if isLast {
                 Menu {
                     Button { onRegenerate() } label: { Label("重新生成", systemImage: "arrow.clockwise") }
+                    Button { onAsk("接着上一条回答继续写，不要重复已经说过的内容") } label: { Label("继续写", systemImage: "arrow.right.to.line") }
                     Button { onAsk("把上一条回答讲得更详细一些") } label: { Label("更详细", systemImage: "text.append") }
                     Button { onAsk("把上一条回答说得更简短") } label: { Label("更简洁", systemImage: "text.badge.minus") }
                     Button { onAsk("把上一条回答整理成要点列表") } label: { Label("列成要点", systemImage: "list.bullet") }

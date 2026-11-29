@@ -83,6 +83,8 @@ jobs:
           shot 10-mcp mcp light large
           shot 11-chat-bigtext chat light accessibility-large
           shot 12-drawer-bigtext drawer light accessibility-large
+          shot 13-notif notif light large
+          shot 14-notif-dark notif dark large
           cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips shots/ 2>/dev/null || true
           echo "FAIL=$FAIL" > shots/result.txt
           echo "$GITHUB_SHA" >> shots/result.txt
