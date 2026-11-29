@@ -516,5 +516,10 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 继续聊 ⇒ Discuss
 读取历史对话 ⇒ Read past chat
 邮件分拣、摘要、代写也用云端 ⇒ Also use cloud for mail sorting, summaries and drafting
+待发提醒 · {} ⇒ Pending reminders · {}
+左滑可取消。 ⇒ Swipe left to cancel.
+重复 ⇒ Repeats
+取消这条提醒？ ⇒ Cancel this reminder?
+取消提醒 ⇒ Cancel reminder
 """#
 }
