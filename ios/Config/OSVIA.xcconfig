@@ -4,6 +4,9 @@
 // CI 打无签名 IPA 时传 OSVIA_ID_SUFFIX= （空），保持原始包名，交给 SideStore 加后缀。
 // 以后上架 App Store：在 Local.xcconfig 里写 OSVIA_ID_SUFFIX = 即可使用干净的包名。
 OSVIA_ID_SUFFIX = .$(DEVELOPMENT_TEAM)
+// 上架版：OSVIA_FLAVOR = APPSTORE（关闭脚本与去水印）；留空 = 侧载版
+OSVIA_FLAVOR =
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(OSVIA_FLAVOR)
 #include? "Local.xcconfig"
 // 代码文件夹上上级的 OSVIA-Local.xcconfig（tools/setup-signing.sh 生成）：下载新版本后团队 ID 仍然有效
 #include? "../../../OSVIA-Local.xcconfig"

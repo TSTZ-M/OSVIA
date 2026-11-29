@@ -55,6 +55,10 @@ const SCHEMA = [
     id TEXT PRIMARY KEY, uid TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT DEFAULT '', title TEXT DEFAULT '',
     content TEXT DEFAULT '', created INTEGER NOT NULL, exp INTEGER DEFAULT 0, views INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_shares_uid ON shares(uid, created)`,
+  `CREATE TABLE IF NOT EXISTS reports(
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, reason TEXT DEFAULT '', content TEXT DEFAULT '', note TEXT DEFAULT '',
+    contact TEXT DEFAULT '', source TEXT DEFAULT '', ref TEXT DEFAULT '', version TEXT DEFAULT '', created INTEGER NOT NULL, handled INTEGER DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS idx_reports_created ON reports(created)`,
 ];
 
 let ready = null;
@@ -377,6 +381,7 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM notes WHERE deleted=1 AND updated<?").bind(t - 30 * 86400),
     env.DB.prepare("DELETE FROM shares WHERE exp>0 AND exp<?").bind(t),
     env.DB.prepare("DELETE FROM autoevents WHERE created<?").bind(t - 60 * 86400),
+    env.DB.prepare("DELETE FROM reports WHERE created<?").bind(t - 180 * 86400),
   ]);
 }
 
@@ -387,6 +392,22 @@ async function handle(req, env) {
   const method = req.method;
 
   if (path === "/api/config" && method === "GET") return json({ mail: mailOn(env), ai: !!env.AI, aiDaily: AI.USER_DAILY, version: VERSION });
+
+  // ----- 举报与反馈（不需要登录；只存用户主动提交的内容，180 天后清理） -----
+  if (path === "/api/report" && method === "POST") {
+    if (!(await limit(env, `rp:${ip(req)}`, 5, 3600)) || !(await limit(env, "rp:site", 300, 86400)))
+      return fail(429, "rate_limited", "提交太频繁，请稍后再试");
+    const b = await body(req);
+    const kind = b.kind === "report" ? "report" : "feedback";
+    const text = (v, n) => clip(typeof v === "string" ? v.trim() : "", n);
+    const reason = ["harmful", "wrong", "rights", "privacy", "other"].includes(b.reason) ? b.reason : "";
+    const content = text(b.content, 4000), note = text(b.note, 1000), ref = text(b.ref, 64);
+    if (kind === "report" ? !(reason || note || content) : !note) return fail(400, "empty", "请先写下要说的内容");
+    await env.DB.prepare("INSERT INTO reports(id,kind,reason,content,note,contact,source,ref,version,created) VALUES(?,?,?,?,?,?,?,?,?,?)")
+      .bind(uuid(), kind, reason, content, note, text(b.contact, 200), ["ios", "web", "share", "support"].includes(b.source) ? b.source : "support", ref, text(b.version, 20), now())
+      .run();
+    return json({ ok: true });
+  }
 
   // ----- 注册、登录、验证码 -----
   if (path === "/api/auth/register" && method === "POST") {
@@ -1058,12 +1079,12 @@ async function handle(req, env) {
 
 // ---------- 公开分享页（服务端渲染，无脚本；严格 CSP；不让搜索引擎收录） ----------
 const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-function htmlPage(status, title, desc, inner) {
+function htmlPage(status, title, desc, inner, shareId = "") {
   const doc = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(title)} · OSVIA</title><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark">
 <meta name="description" content="${escHtml(desc)}"><meta property="og:title" content="${escHtml(title)}"><meta property="og:description" content="${escHtml(desc)}"><meta property="og:type" content="article">
 <link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/share.css"></head><body><main class="doc share">${inner}
-<footer><a href="/">OSVIA</a> · 内容由作者分享，OSVIA 不对其负责</footer></main></body></html>`;
+<footer><a href="/">OSVIA</a> · 内容由作者分享，OSVIA 不对其负责${shareId ? ` · <a href="/support?share=${escHtml(shareId)}">举报此内容</a>` : ""}</footer></main></body></html>`;
   return new Response(doc, {
     status,
     headers: {
@@ -1094,7 +1115,7 @@ async function sharePage(req, env, ctx, id) {
     inner = `<h1>${escHtml(r.title)}</h1><article class="md">${renderMd(r.content)}</article>`;
     desc = r.content;
   }
-  return htmlPage(200, r.title, desc.replace(/\s+/g, " ").slice(0, 120), inner);
+  return htmlPage(200, r.title, desc.replace(/\s+/g, " ").slice(0, 120), inner, id);
 }
 
 export default {

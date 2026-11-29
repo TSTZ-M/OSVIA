@@ -114,6 +114,7 @@ struct ChatView: View {
                     }
                 }
                 .sheet(isPresented: $showShare) { ShareView() }
+                .sheet(item: $state.report) { ReportView(content: $0.content) }
                 .sheet(isPresented: $showClock) { ClockSetupView().presentationBackground(Brand.bg) }
                 .sheet(isPresented: $showConnectors, onDismiss: { conns = Connectors.all() }) {
                     ConnectorHub { activeConn = $0.s("name") }.presentationBackground(Brand.bg)
@@ -244,7 +245,8 @@ struct ChatView: View {
                         MessageView(m: m, isLast: m.id == agent.msgs.last?.id, preview: $preview,
                                     onRegenerate: { agent.regenerate() },
                                     onEdit: { beginEdit(m) },
-                                    onAsk: { agent.followUp(L10n.tr($0)) })
+                                    onAsk: { agent.followUp(L10n.tr($0)) },
+                                    onReport: { state.report = ReportRequest(content: m.text) })
                     }
                 }
             }
@@ -569,10 +571,12 @@ struct ChatView: View {
             }
         }
         if urls.allSatisfy({ Files.isImage($0) }) {
-            return [("识别文字", "ocr"), ("表格识别", "table"), ("翻译图片", "trans"), ("去水印", "wm"), ("抠图", "cutout"), ("打码", "redact"), ("读二维码", "qr"), ("图片处理", "imgedit"), conv("pdf"), conv("docx")]
+            let list: [(String, String)] = [("识别文字", "ocr"), ("表格识别", "table"), ("翻译图片", "trans"), ("去水印", "wm"), ("抠图", "cutout"), ("打码", "redact"), ("读二维码", "qr"), ("图片处理", "imgedit"), conv("pdf"), conv("docx")]
+            return list.filter { Flavor.watermarkRemoval || $0.1 != "wm" }
         }
         if Convert.vidExt.contains(e) {
-            return [("转文字", "transcribe"), ("剪辑", "media"), conv("m4a"), conv("mute"), ("去水印", "wmv"), conv("compress"), conv("wav")]
+            let list: [(String, String)] = [("转文字", "transcribe"), ("剪辑", "media"), conv("m4a"), conv("mute"), ("去水印", "wmv"), conv("compress"), conv("wav")]
+            return list.filter { Flavor.watermarkRemoval || $0.1 != "wmv" }
         }
         var list = Convert.targets(for: e).prefix(4).map { conv($0) }
         if Convert.audExt.contains(e) {

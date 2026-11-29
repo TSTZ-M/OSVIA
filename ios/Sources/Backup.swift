@@ -25,7 +25,7 @@ enum Backup {
         Category(id: "connectors", title: "连接器与 MCP 服务", icon: "puzzlepiece.extension", tables: ["connector", "mcp_server"]),
         Category(id: "mail", title: "邮箱账号", icon: "envelope", tables: ["mail_account"]),
         Category(id: "settings", title: "偏好设置", icon: "gearshape", tables: ["kv"])
-    ]
+    ].filter { Flavor.scripting || $0.id != "skills" }
 
     static let ext = "osvbackup"
     static let magic = Data("OSVB".utf8)

@@ -1,3 +1,4 @@
+#if !APPSTORE
 import SwiftUI
 import PhotosUI
 import AVFoundation
@@ -734,3 +735,4 @@ struct WatermarkView: View {
         }
     }
 }
+#endif

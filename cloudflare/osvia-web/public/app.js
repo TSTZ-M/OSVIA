@@ -21,7 +21,7 @@ const EN = {
   "只能上传 OSVIA 的加密备份（.osvbackup）。": "Only encrypted OSVIA backups (.osvbackup) can be uploaded.",
   "模型接口": "Model API", "服务商": "Provider", "接口地址": "Base URL", "模型名": "Model", "API 密钥": "API key", "系统提示词": "System prompt",
   "密钥只保存在这个浏览器里，发送时经 OSVIA 服务器转发给模型接口，服务器不保存。": "The key is stored only in this browser. It passes through the OSVIA server to your model API when you send and is never saved.",
-  "发送": "Send", "停止": "Stop", "清空对话": "Clear chat", "复制": "Copy", "已复制": "Copied", "先在上面填好模型接口、模型名和密钥。": "Fill in the model API, model name and key above first.",
+  "发送": "Send", "举报": "Report", "举报内容": "Report content", "原因": "Reason", "说明（选填）": "Details (optional)", "提交": "Submit", "已收到，谢谢反馈": "Received, thank you", "提交后，这条回答和说明会发送给开发者处理。": "This answer and your note will be sent to the developer.", "有害或不当内容": "Harmful or inappropriate", "错误或误导": "Wrong or misleading", "侵犯权利": "Infringes rights", "涉及隐私": "Privacy concern", "支持与举报": "Support & report", "停止": "Stop", "清空对话": "Clear chat", "复制": "Copy", "已复制": "Copied", "先在上面填好模型接口、模型名和密钥。": "Fill in the model API, model name and key above first.",
   "问点什么…": "Ask anything…", "自定义": "Custom", "出错了": "Error",
   "账号信息": "Account", "显示名称": "Display name", "保存": "Save", "语言": "Language", "已验证": "Verified", "未验证": "Not verified",
   "Bark 推送": "Bark push", "服务器（留空用官方）": "Server (blank = official)", "设备密钥（多个用逗号或换行分开）": "Device key(s), comma or newline separated",
@@ -208,7 +208,7 @@ const FEATS = [
 
 function legalLinks() {
   const a = (href, text) => h("a", { href, target: "_blank", rel: "noopener" }, t(text));
-  return h("p", { class: "center small sub" }, a("/privacy", "隐私政策"), " · ", a("/terms", "服务条款"));
+  return h("p", { class: "center small sub" }, a("/privacy", "隐私政策"), " · ", a("/terms", "服务条款"), " · ", a("/support", "支持与举报"));
 }
 
 function langSwitch() {
@@ -589,6 +589,22 @@ function viewTools() {
   loadQuota().then(() => { const el = content.querySelector(".top .sub"); if (el) el.textContent = quotaText(); });
 }
 
+// 举报 AI 回答：只发送这条回答和你填写的说明
+function reportAnswer(content) {
+  const reason = h("select", {}, [["harmful", "有害或不当内容"], ["wrong", "错误或误导"], ["rights", "侵犯权利"], ["privacy", "涉及隐私"], ["other", "其他"]].map(([v, n]) => h("option", { value: v }, t(n))));
+  const note = h("textarea", { maxlength: "1000" });
+  const send = h("button", { class: "btn block", onclick: async () => {
+    send.disabled = true;
+    try {
+      await api("/api/report", { method: "POST", body: { kind: "report", source: "web", reason: reason.value, note: note.value, content: content.slice(0, 4000) } });
+      m.close();
+      toast(t("已收到，谢谢反馈"));
+    } catch (e) { send.disabled = false; toast(e.message || t("出错了")); }
+  } }, t("提交"));
+  const m = modal(t("举报内容"), [field("原因", reason), field("说明（选填）", note),
+    h("p", { class: "sub small" }, t("提交后，这条回答和说明会发送给开发者处理。")), send]);
+}
+
 // ---------- 助手：内置 AI（免密钥）或你自己的模型接口，对话云端保存 ----------
 function viewAssistant() {
   const cfg = loadJSON("osvia.llm", { provider: "openai", base: PROVIDERS[0][2], kind: "openai", model: "", key: "", system: "" });
@@ -639,6 +655,7 @@ function viewAssistant() {
         h("button", { onclick: () => copyText(m.content) }, t("复制")),
         h("button", { onclick: () => saveAsNote(m.content.split("\n")[0], m.content) }, t("存为笔记")),
         h("button", { onclick: () => pushPhone("OSVIA", m.content) }, t("发到手机")),
+        h("button", { onclick: () => reportAnswer(m.content) }, t("举报")),
         i === list.length - 1 ? h("button", { onclick: regen }, t("重新生成")) : null));
     }
     return el;

@@ -107,6 +107,7 @@ enum URLRouter {
         case "ask":
             Agent.shared.start(q["q"] ?? "")
         case "run":
+            guard Flavor.scripting else { break }
             let out = Skills.run(q["name"] ?? "", q["input"] ?? "").1
             if let s = q["x-success"], var c = URLComponents(string: s) {
                 c.queryItems = (c.queryItems ?? []) + [URLQueryItem(name: "result", value: out)]

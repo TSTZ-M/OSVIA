@@ -588,6 +588,8 @@ enum PDFTextOCR {
 enum ToolKind: String, Identifiable, CaseIterable {
     case web, ocr, table, scan, translateImage, convert, pdf, imageEdit, cutout, redact, qr, transcribe, media, wmImage, wmVideo, audio, mute
     var id: String { rawValue }
+    // 当前版本可见的工具
+    static var available: [ToolKind] { allCases.filter { Flavor.watermarkRemoval || ($0 != .wmImage && $0 != .wmVideo) } }
 
     var title: String {
         switch self {
@@ -671,8 +673,12 @@ enum ToolKind: String, Identifiable, CaseIterable {
         case .qr: QRView(initial: files)
         case .transcribe: TranscribeView(initial: files.first(where: { Convert.vidExt.contains($0.pathExtension.lowercased()) || Convert.audExt.contains($0.pathExtension.lowercased()) }))
         case .media: MediaToolView(initial: files)
+#if APPSTORE
+        case .wmImage, .wmVideo: EmptyView()
+#else
         case .wmImage: WatermarkView(video: false, initial: files.first(where: { Files.isImage($0) }))
         case .wmVideo: WatermarkView(video: true, initial: files.first(where: { Convert.vidExt.contains($0.pathExtension.lowercased()) }))
+#endif
         case .audio: ConvertView(initial: files.first, preset: "m4a", title: "提取音频", videosOnly: true)
         case .mute: ConvertView(initial: files.first, preset: "mute", title: "视频去声音", videosOnly: true)
         }
@@ -705,7 +711,9 @@ enum Toolkit {
         var s = ""
         s += "- extract_web {\"url\":\"网址\",\"save\":false}：提取网页正文（去掉广告导航，脚本渲染的页面也能读）。用户要「提取网页文字」「把这篇文章拿下来」时用；save 为 true 时同时存成 Markdown 文件附在回复下方\n"
         s += "- convert {\"name\":\"文件名（工作区或刚发来的文件，留空=最近一个）\",\"to\":\"目标格式\"}：文件格式互转，结果附在回复下方。图片→jpg png heic pdf txt docx compress；PDF→docx txt md rtf html png jpg（扫描件自动识别文字）；Word/文本/网页→docx pdf txt md html rtf xlsx；表格 csv json xlsx→csv json xlsx md html pdf txt；视频→mp4 mov m4a(提取音频) wav mute(去掉声音) compress jpg；音频→m4a wav caf\n"
-        s += "- remove_watermark {\"name\":\"图片或视频文件名\",\"x\":0.7,\"y\":0.9,\"w\":0.28,\"h\":0.08}：本机去水印。x y w h 是水印区域占整张画面的比例（左上角为原点，0~1）；{\"auto_text\":true} 自动识别图片边缘的文字水印（只用于图片）。适合位置固定、背景简单的水印\n"
+        if Flavor.watermarkRemoval {
+            s += "- remove_watermark {\"name\":\"图片或视频文件名\",\"x\":0.7,\"y\":0.9,\"w\":0.28,\"h\":0.08}：本机去水印。x y w h 是水印区域占整张画面的比例（左上角为原点，0~1）；{\"auto_text\":true} 自动识别图片边缘的文字水印（只用于图片）。适合位置固定、背景简单的水印\n"
+        }
         s += "- translate_image {\"name\":\"可选，图片文件名；留空=剪贴板里的图\"}：把图片里的文字翻译成目标语言并贴回原位（会打开「翻译图片」页面）。只想要文字译文时，先用 ocr 再自己翻译\n"
         return s
     }
@@ -714,7 +722,9 @@ enum Toolkit {
         switch c.name {
         case "extract_web": return await extractWeb(c.args, trace)
         case "convert": return await convert(c.args, trace)
+#if !APPSTORE
         case "remove_watermark": return await watermark(c.args, trace)
+#endif
         case "translate_image": return translateImage(c.args)
         default: return nil
         }
@@ -796,6 +806,7 @@ enum Toolkit {
         }
     }
 
+#if !APPSTORE
     // MARK: 去水印
     private static func watermark(_ a: [String: Any], _ trace: Tracer) async -> ToolResult {
         guard let u = file(str(a, "name")) else { return ToolResult(text: "没有找到这个文件。", ok: false) }
@@ -842,6 +853,8 @@ enum Toolkit {
             return ToolResult(text: "去水印失败：" + error.localizedDescription, ok: false)
         }
     }
+
+#endif
 
     final class Box { var v = -100 }
 

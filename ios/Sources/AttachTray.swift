@@ -27,7 +27,7 @@ struct AttachTray: View {
     }
 
     private var items: [Item] {
-        var list: [Item] = ToolKind.allCases.map { k in
+        var list: [Item] = ToolKind.available.map { k in
             Item(id: "tool-" + k.rawValue, icon: k.icon, title: k.title, accent: true) { onTool(k) }
         }
         list.append(Item(id: "mail", icon: "envelope", title: "邮箱") { onPage(.mail) })

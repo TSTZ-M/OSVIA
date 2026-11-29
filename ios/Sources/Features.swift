@@ -4,7 +4,14 @@ import Foundation
 // 小模型被问「你能做什么」时容易胡说，天气更不能让它编，这里直接给出真实的内容。
 @MainActor
 enum Features {
-    static let intro = """
+    static var intro: String {
+        guard Flavor.appStore else { return fullIntro }
+        return fullIntro.components(separatedBy: "\n").filter { !$0.contains("脚本技能") }.joined(separator: "\n")
+            .replacingOccurrences(of: "本机去水印、", with: "")
+            .replacingOccurrences(of: "去水印、", with: "")
+    }
+
+    private static let fullIntro = """
     我是 OSVIA，住在你 iPhone 里的个人助理。能直接帮你：
     - 闹钟、提醒、日程：说「明早七点叫我起床」「10月30日下午三点开会」「每周一下午三点提醒我开会」
     - 天气：说「北京天气」「明天要带伞吗」，查过一次后只说「天气」就行
@@ -29,8 +36,8 @@ enum Features {
             return ToolRequest(kind: .web, text: u.absoluteString)
         }
         guard s.count <= 10 else { return nil }
-        if has(["视频去水印", "去视频水印"]) { return ToolRequest(kind: .wmVideo) }
-        if has(["去水印", "去除水印", "去掉水印", "消除水印"]) { return ToolRequest(kind: .wmImage) }
+        if Flavor.watermarkRemoval, has(["视频去水印", "去视频水印"]) { return ToolRequest(kind: .wmVideo) }
+        if Flavor.watermarkRemoval, has(["去水印", "去除水印", "去掉水印", "消除水印"]) { return ToolRequest(kind: .wmImage) }
         if has(["提取音频"]) { return ToolRequest(kind: .audio) }
         if has(["去除声音", "去掉声音", "视频静音", "视频去声音"]) { return ToolRequest(kind: .mute) }
         if has(["提取网页", "网页提取", "网页文字"]) { return ToolRequest(kind: .web) }

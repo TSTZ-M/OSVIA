@@ -30,6 +30,7 @@ struct AskAgent: AppIntent {
     }
 }
 
+#if !APPSTORE
 struct RunSkillIntent: AppIntent {
     static let title: LocalizedStringResource = "运行脚本技能"
     @Parameter(title: "技能名") var name: String
@@ -38,6 +39,7 @@ struct RunSkillIntent: AppIntent {
         .result(value: Skills.run(name, input).1)
     }
 }
+#endif
 
 struct QuickReminder: AppIntent {
     static let title: LocalizedStringResource = "N 分钟后提醒"

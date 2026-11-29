@@ -24,6 +24,9 @@ enum ShotHooks {
                               ["demo:42", 1, 42, 1, "张三", "zhangsan@example.com", "季度报告正文", Date().timeIntervalSince1970, "important", ""])
                 Sys.notify(id: "mail.1.42", title: "邮件实测", body: "张三：季度报告", at: Date().addingTimeInterval(12))
             case "chat": Agent.shared.open(id)
+            case "report":
+                Agent.shared.open(id)
+                AppState.shared.report = ReportRequest(content: "这是一条示例回答，用来检查举报页面的排版。")
             case "drawer":
                 Agent.shared.open(id)
                 AppState.shared.drawer = true
@@ -63,6 +66,14 @@ enum ShotHooks {
         let a = "深度学习模型可以先识别图片里的文字内容，再交给语言模型生成翻译，最后把结果排回原位置。"
         check("echo 相同", Echo.same(a, a + "。"))
         check("echo 不同", !Echo.same(a, "明天上午九点和设计组开会，记得带上新版界面的截图和评审意见清单，会后整理纪要。"))
+        // 上架版关掉脚本和去水印；侧载版保留
+        lines.append("FLAVOR " + (Flavor.appStore ? "appstore" : "sideload"))
+        let doc = Hands.doc(local: false) + Toolkit.doc()
+        check("版本开关-说明", doc.contains("run_js") == Flavor.scripting && doc.contains("remove_watermark") == Flavor.watermarkRemoval, Flavor.appStore ? "上架版" : "侧载版")
+        check("版本开关-工具箱", ToolKind.available.contains(.wmImage) == Flavor.watermarkRemoval)
+        check("版本开关-脚本", Flavor.scripting || !Skills.runCode("function skill(i){return 'x'}", "").0)
+        let rp = Report.payload(content: String(repeating: "长", count: 9000), reason: .wrong, note: " 说明 ", contact: "")
+        check("举报内容截断", (rp["content"] as? String)?.count == Report.maxContent && rp["kind"] as? String == "report" && rp["note"] as? String == "说明")
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
     }

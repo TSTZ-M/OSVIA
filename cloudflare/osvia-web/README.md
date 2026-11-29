@@ -13,6 +13,8 @@ Cloudflare Worker + 静态页面。线上地址：https://osvia.tstzrm.workers.d
   - 剪藏：「我的 → 网页工具箱」里的书签小工具，任意网页一点即可摘要存笔记；安装为 PWA 后（Android / 桌面 Chrome）还能从系统分享菜单发送。
   - 桌面工作台：⌘/Ctrl+K 命令面板、笔记双栏、拖文本文件导入、导出 .md、「发到手机」（Bark）。（`public/web.js`）
 - 账号可在网页/App 内删除，同时清除全部云端数据。
+- 举报与反馈：App 回答下的旗标、网页助手、分享页和 `/support`（上架用的 Support URL）都提交到 `POST /api/report`，无需登录，限流，180 天清理。
+  查看：Cloudflare 控制台 → D1 `OSVIA` → `SELECT * FROM reports WHERE handled=0 ORDER BY created DESC;`。移除违规分享：`DELETE FROM shares WHERE id=?`。
 
 ## 部署
 

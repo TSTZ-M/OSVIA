@@ -521,5 +521,24 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 重复 ⇒ Repeats
 取消这条提醒？ ⇒ Cancel this reminder?
 取消提醒 ⇒ Cancel reminder
+举报内容 ⇒ Report content
+反馈与举报 ⇒ Feedback & report
+有害或不当内容 ⇒ Harmful or inappropriate
+错误或误导 ⇒ Wrong or misleading
+侵犯权利 ⇒ Infringes rights
+涉及隐私 ⇒ Privacy concern
+附上这条回答 ⇒ Attach this answer
+原因 ⇒ Reason
+说明 ⇒ Details
+提交 ⇒ Submit
+已收到 ⇒ Received
+谢谢反馈，开发者会尽快处理。 ⇒ Thanks. The developer will look into it soon.
+哪里有问题（选填） ⇒ What's wrong? (optional)
+想告诉开发者什么 ⇒ Tell the developer
+邮箱或微信（选填，方便回复你） ⇒ Email or WeChat (optional, for a reply)
+点「提交」后，上面的内容会发送到 OSVIA 服务器，仅用于开发者处理，最多保存 180 天。 ⇒ When you tap Submit, the content above is sent to the OSVIA server, used only by the developer, and kept for at most 180 days.
+工具箱：网页提取、识别、转换 ⇒ Toolbox: web text, recognition, conversion
+此版本不支持运行脚本 ⇒ This version can't run scripts
+此版本不支持脚本技能 ⇒ This version doesn't support script skills
 """#
 }
