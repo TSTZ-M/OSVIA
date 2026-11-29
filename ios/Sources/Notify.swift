@@ -27,6 +27,27 @@ struct NotifItem {
     }
 }
 
+// 权限请求同一时间只能有一个：并发的第二个会直接返回「未同意」，那条通知就丢了。这里统一排队，有结果后一起回调
+final class NotifPermission: @unchecked Sendable {
+    static let shared = NotifPermission()
+    private let queue = DispatchQueue(label: "osvia.notif.permission")
+    private var waiting: [(Bool) -> Void] = []
+
+    func request(_ done: @escaping (Bool) -> Void) {
+        queue.async {
+            self.waiting.append(done)
+            guard self.waiting.count == 1 else { return }
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+                self.queue.async {
+                    let all = self.waiting
+                    self.waiting = []
+                    all.forEach { $0(ok) }
+                }
+            }
+        }
+    }
+}
+
 final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotifDelegate()
     static let category = "osvia.later"

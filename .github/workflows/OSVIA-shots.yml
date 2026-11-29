@@ -110,11 +110,17 @@ jobs:
           xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData -resultBundlePath uitest.xcresult > uitest.log 2>&1 || R=1
           grep -E "error:|XCTAssert|Test Case|\*\* TEST" uitest.log | sort -u | head -40 | tee shots/uitest.txt
           echo "UITEST=$R" | tee -a shots/uitest.txt
-          xcrun xcresulttool export attachments --path uitest.xcresult --output-path attach 2>/dev/null && python3 - <<'PY' || true
-          import json, shutil
+          xcrun xcresulttool export attachments --path uitest.xcresult --output-path attach 2>/dev/null && R=$R python3 - <<'PY' || true
+          import json, os, shutil
+          n = 0
           for t in json.load(open("attach/manifest.json")):
-              for i, a in enumerate(t.get("attachments", [])):
-                  shutil.copy("attach/" + a["exportedFileName"], "shots/uitest-%d.png" % i)
+              for a in t.get("attachments", []):
+                  f = a["exportedFileName"]
+                  if "正文" in a.get("suggestedHumanReadableName", ""):
+                      n += 1
+                      shutil.copy("attach/" + f, "shots/uitest-%d.png" % n)
+                  elif os.environ.get("R") == "1" and f.endswith((".mov", ".mp4")):
+                      shutil.copy("attach/" + f, "shots/uitest-failed.mov")
           PY
           cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips shots/ 2>/dev/null || true
           if [ "$R" != "0" ]; then echo "UIFAIL=1" >> "$GITHUB_ENV"; fi
