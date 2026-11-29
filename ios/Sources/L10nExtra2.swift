@@ -484,5 +484,37 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 服务商更新了模型名、或想换更强的模型时，先填好密钥，点这里读取你账号当前能用的模型。 ⇒ If the provider renamed models or you want a stronger one, enter your key first, then tap here to load the models your account can use.
 密钥不对或没有权限，请检查密钥 ⇒ The key is wrong or lacks permission — please check it
 没有读到可用模型，请手动填写模型名 ⇒ No models found — please enter the model name manually
+1 小时后再提醒 ⇒ Remind me in 1 hour
+10 分钟后 ⇒ In 10 minutes
+10 分钟后再提醒 ⇒ Remind me in 10 minutes
+下载文件 ⇒ Download file
+不开启则只用本机模型 ⇒ If off, only the on-device model is used
+你的提问、对话历史、相关记忆和附件文字会直接从手机发给该服务商用于生成回答 ⇒ Your questions, chat history, related memories and attachment text are sent directly from your phone to this provider to generate replies
+你的提问、对话历史、相关记忆和附件文字会直接从手机发给该服务商用于生成回答。可随时在 设置 → 云端大脑 里关闭。 ⇒ Your questions, chat history, related memories and attachment text are sent directly from your phone to this provider to generate replies. You can turn this off anytime in Settings → Cloud Brain.
+允许把内容发给 {} ⇒ Allow sending content to {}
+全部任务 ⇒ All tasks
+删除这个闹钟？ ⇒ Delete this alarm?
+删除闹钟 ⇒ Delete alarm
+只用本机回答 ⇒ Answer on device only
+可随时在 设置 → 云端大脑 里关闭 ⇒ You can turn this off anytime in Settings → Cloud Brain
+同意并发送 ⇒ Agree and send
+好的，{} 再提醒你 ⇒ OK, I’ll remind you again {}
+存进知识库 ⇒ Save to knowledge base
+已拷贝 ⇒ Copied
+开启后，你的提问、对话历史、相关记忆、附件文字和联网结果会直接从手机发给该服务商用于生成回答，记忆整理和对话标题也会用到 ⇒ When on, your questions, chat history, related memories, attachment text and web results are sent directly from your phone to this provider to generate replies, and also used for memory cleanup and chat titles
+开启后，你的提问、对话历史、相关记忆、附件文字和联网结果会直接从手机发给该服务商用于生成回答，记忆整理和对话标题也会用到。不开启则只用本机模型。 ⇒ When on, your questions, chat history, related memories, attachment text and web results are sent directly from your phone to this provider to generate replies, and also used for memory cleanup and chat titles. When off, only the on-device model is used.
+待授权 ⇒ Needs permission
+把内容发给 {}？ ⇒ Send content to {}?
+拷贝 ⇒ Copy
+接着上一条回答继续写，不要重复已经说过的内容 ⇒ Continue your last answer without repeating what you already said
+数据授权 ⇒ Data permission
+明天早上 9 点 ⇒ Tomorrow at 9 am
+未设置 ⇒ Not set
+查找历史对话 ⇒ Search past chats
+稍后提醒 ⇒ Remind later
+继续写 ⇒ Keep writing
+继续聊 ⇒ Discuss
+读取历史对话 ⇒ Read past chat
+邮件分拣、摘要、代写也用云端 ⇒ Also use cloud for mail sorting, summaries and drafting
 """#
 }
