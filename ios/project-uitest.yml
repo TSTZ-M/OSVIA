@@ -1,0 +1,26 @@
+# 只给云端测试用：在正式工程上加一个界面测试目标。打 IPA 仍用 project.yml
+include:
+  - project.yml
+targets:
+  OSVIAUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: OSVIA
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.Hao-Yi-Miao.OSVIAUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: OSVIA
+schemes:
+  OSVIAUITests:
+    build:
+      targets:
+        OSVIA: all
+        OSVIAUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - OSVIAUITests

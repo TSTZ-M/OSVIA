@@ -53,7 +53,9 @@ enum Sys {
     static func repText(_ rep: Int) -> String { rep == 1 ? L10n.tr("每天") : rep == 7 ? L10n.tr("每周") : "" }
 
     static func ensureNotif() async {
-        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            NotifPermission.shared.request { _ in c.resume() }
+        }
     }
 
     // rep：0 一次，1 每天，7 每周。通知的标题和正文按应用当前语言翻译（用户自己写的内容原样保留）
@@ -83,8 +85,15 @@ enum Sys {
         // 第一次真正要发通知时才请求权限；同意后补登记一次
         center.getNotificationSettings { s in
             guard s.authorizationStatus == .notDetermined else { return }
-            center.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
-                if ok { center.add(req) }
+            NotifPermission.shared.request { ok in
+                guard ok else { return }
+                // 用户考虑得久、时间已经过了：改成马上提醒，别无声丢掉
+                if !trig.repeats, trig.nextTriggerDate() == nil {
+                    center.add(UNNotificationRequest(identifier: id, content: req.content,
+                                                     trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)))
+                } else {
+                    center.add(req)
+                }
             }
         }
         Bark.schedule(id: id, title: c.title, body: c.body, at: d, rep: rep, ev: Bark.event(forID: id))

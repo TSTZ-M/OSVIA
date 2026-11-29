@@ -1,6 +1,7 @@
 // 云端 CI 启动自检与截图用：只编进模拟器版本，正式 IPA 里没有这段代码
 #if targetEnvironment(simulator)
 import SwiftUI
+import UIKit
 
 enum ShotHooks {
     private static var done = false
@@ -13,6 +14,11 @@ enum ShotHooks {
             try? await Task.sleep(nanoseconds: 800_000_000)
             switch screen {
             case "empty": break
+            case "ntest":
+                // 给界面测试用：走正式的发通知代码，一条很快到、一条等 App 关掉后到
+                Sys.notify(id: "remind-test-warm", title: "热启动实测", body: "热启动正文", at: Date().addingTimeInterval(15))
+                Sys.notify(id: "remind-test-cold", title: "冷启动实测", body: "冷启动正文", at: Date().addingTimeInterval(55))
+            case "selftest": await selfTest(id)
             case "chat": Agent.shared.open(id)
             case "drawer":
                 Agent.shared.open(id)
@@ -23,6 +29,34 @@ enum ShotHooks {
             default: AppState.shared.page = AppPage(rawValue: screen)
             }
         }
+    }
+
+    // 在模拟器里真实调用一遍工具，结果写到 Documents/selftest.txt 给 CI 检查
+    @MainActor private static func selfTest(_ conv: Int) async {
+        var lines: [String] = []
+        let tr = Tracer(UUID())
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") {
+            lines.append((ok ? "PASS " : "FAIL ") + name + (ok ? "" : " → " + detail.prefix(200)))
+        }
+        func run(_ name: String, _ args: [String: Any], expect: String, ok: Bool = true) async {
+            let r = await AgentTools.run(ToolCall(name: name, args: args), trace: tr, cloud: true)
+            check(name + " " + expect, r.ok == ok && r.text.contains(expect), r.text)
+        }
+        await run("calc", ["expr": "12*(3+4)"], expect: "84")
+        await run("search_chats", ["q": "整理"], expect: "资料整理方法")
+        await run("read_chat", ["id": conv], expect: "三步整理好")
+        await run("save_to_kb", ["name": "自检", "content": "知识库自检内容"], expect: "自检")
+        await run("save_to_kb", ["name": "自检", "content": "第二份"], expect: "自检 2")
+        UIPasteboard.general.string = "剪贴板自检"
+        await run("read_clipboard", [:], expect: "剪贴板自检")
+        await run("download_file", ["url": "https://raw.githubusercontent.com/TSTZ-M/OSVIA/main/OSVIA-source.json"], expect: "已下载")
+        await run("download_file", ["url": "https://127.0.0.1/a"], expect: "公网", ok: false)
+        await run("cancel_alarm", ["q": "07:30"], expect: "没有闹钟")
+        let a = "深度学习模型可以先识别图片里的文字内容，再交给语言模型生成翻译，最后把结果排回原位置。"
+        check("echo 相同", Echo.same(a, a + "。"))
+        check("echo 不同", !Echo.same(a, "明天上午九点和设计组开会，记得带上新版界面的截图和评审意见清单，会后整理纪要。"))
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
     }
 
     private static func seed() -> Int {

@@ -186,6 +186,11 @@ enum Diag {
         mark("—— 启动 v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"))
         Safety.launch(abnormal: abnormal)
         MXMetricManager.shared.add(Subscriber.shared)
+        // 用户从多任务界面划掉 App 属于正常退出，不要下次启动报「异常退出」
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            UserDefaults.standard.set(false, forKey: Diag.activeKey)
+            Diag.mark("正常退出")
+        }
     }
 
     static func phase(active: Bool) {
