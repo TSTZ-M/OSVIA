@@ -65,7 +65,7 @@ jobs:
           [ -d OSVIA.xcodeproj ] && git add -A OSVIA.xcodeproj
           [ -d Config ] && git add -A Config
           [ -f Sources/Assets.xcassets/AppIcon.appiconset/icon.png ] && git add -f Sources/Assets.xcassets/AppIcon.appiconset/icon.png
-          git diff --cached --quiet || (git commit -m "ci: update build result [skip ci]" && git pull --rebase origin main && git push)
+          git diff --cached --quiet || (git commit -m "ci: update build result [skip ci]" && git pull --rebase origin "$GITHUB_REF_NAME" && git push)
   # 2027 年 4 月起上传必须用 iOS 27 SDK：提前用 Xcode 27 编译两个版本，只做检查、不拦发布
   xcode27:
     runs-on: xcode-27
