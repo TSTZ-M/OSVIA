@@ -30,6 +30,7 @@ struct ChatView: View {
     @State private var renameText = ""
     @State private var confirmDelete = false
     @State private var askConsent = false
+    @State private var modelTick = 0
     @FocusState private var focus: Bool
 
     private let ideas: [(String, String)] = [
@@ -115,6 +116,7 @@ struct ChatView: View {
                 }
                 .sheet(isPresented: $showShare) { ShareView() }
                 .sheet(item: $state.report) { ReportView(content: $0.content) }
+                .sheet(isPresented: $state.modelSetup, onDismiss: { modelTick += 1 }) { ModelSetupView() }
                 .sheet(isPresented: $showClock) { ClockSetupView().presentationBackground(Brand.bg) }
                 .sheet(isPresented: $showConnectors, onDismiss: { conns = Connectors.all() }) {
                     ConnectorHub { activeConn = $0.s("name") }.presentationBackground(Brand.bg)
@@ -391,6 +393,7 @@ struct ChatView: View {
     // MARK: 输入栏 = 输入卡片 + 展开的托盘（托盘在输入框下面，聊天内容自动上移，不遮挡）
     var inputBar: some View {
         VStack(spacing: 0) {
+            if !voice.listening { NoModelBar(tick: modelTick) { focus = false; state.modelSetup = true } }
             inputCard
             if showTray && !voice.listening {
                 AttachTray(

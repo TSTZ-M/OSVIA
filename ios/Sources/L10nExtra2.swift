@@ -547,5 +547,16 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 需要先配置云端大脑。 ⇒ Set up a cloud brain first.
 需要先在设置里配置云端大脑，才能从对话记录里提炼。 ⇒ Set up a cloud brain in Settings before extracting from chat history.
 需要先在设置里配置云端大脑，才能 AI 提炼 ⇒ Set up a cloud brain in Settings to use AI extraction
+还没有可用的 AI 模型 ⇒ No AI model available yet
+聊天要先接一个模型，点这里设置 ⇒ Tap to set one up before chatting
+接一个模型 ⇒ Add a model
+改用自动选择 ⇒ Switch to automatic
+你已经接好了别的模型，现在固定用的是系统模型。 ⇒ Another model is ready, but the app is locked to the system model.
+填一个云端密钥 ⇒ Add a cloud API key
+密钥已经填好，还需要在云端大脑里打开「数据授权」开关。 ⇒ The key is saved. Turn on data permission in Cloud brain.
+智谱、硅基流动有免费模型，国内可直连。填好后回到聊天即可使用。 ⇒ Zhipu and SiliconFlow offer free models. Add a key, then go back to chat.
+下载本地模型 ⇒ Download an on-device model
+下载后可离线使用。文件较大，建议连 Wi‑Fi。 ⇒ Works offline after download. Large file; use Wi‑Fi.
+系统自带模型 ⇒ Built-in system model
 """#
 }

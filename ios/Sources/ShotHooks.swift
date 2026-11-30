@@ -24,6 +24,10 @@ enum ShotHooks {
                               ["demo:42", 1, 42, 1, "张三", "zhangsan@example.com", "季度报告正文", Date().timeIntervalSince1970, "important", ""])
                 Sys.notify(id: "mail.1.42", title: "邮件实测", body: "张三：季度报告", at: Date().addingTimeInterval(12))
             case "chat": Agent.shared.open(id)
+            case "nomodel": ModelPref.hideSystemModel = true
+            case "setup":
+                ModelPref.hideSystemModel = true
+                AppState.shared.modelSetup = true
             case "report":
                 Agent.shared.open(id)
                 AppState.shared.report = ReportRequest(content: "这是一条示例回答，用来检查举报页面的排版。")
@@ -76,6 +80,13 @@ enum ShotHooks {
         check("版本开关-本地模型", ModelMode.available.contains(.local) == Flavor.localModels && LocalLLM.models.isEmpty != Flavor.localModels && (Flavor.localModels || (ModelPref.mode == .auto && ModelPref.effective != .local)))
         ModelPref.mode = saved
         check("清理思考过程", LocalLLM.clean("<think>x</think> 好") == "好")
+        let mode0 = ModelPref.mode
+        ModelPref.mode = .auto
+        ModelPref.hideSystemModel = true
+        let none = ModelPref.needsModel
+        ModelPref.hideSystemModel = false
+        check("无模型引导", none == !(CloudLLM.ready || LocalLLM.shared.canUse) && (!ModelPref.systemOK || !ModelPref.needsModel))
+        ModelPref.mode = mode0
         check("版本开关-脚本", Flavor.scripting || !Skills.runCode("function skill(i){return 'x'}", "").0)
         let rp = Report.payload(content: String(repeating: "长", count: 9000), reason: .wrong, note: " 说明 ", contact: "")
         check("举报内容截断", (rp["content"] as? String)?.count == Report.maxContent && rp["kind"] as? String == "report" && rp["note"] as? String == "说明")
