@@ -2,7 +2,9 @@ import Foundation
 import SwiftUI
 import UIKit
 import os
+#if !APPSTORE
 import MLX
+#endif
 
 // MARK: 崩溃防护
 // 1. 内存余量：载入本地大模型前先看系统还允许本进程再用多少内存，不够就不载入（系统会直接杀掉进程，表现就是闪退）
@@ -32,7 +34,7 @@ enum Safety {
 
     // 界面上的提示文字；空串表示一切正常
     static func notice() -> String {
-        if safeMode { return "检测到连续闪退，已进入安全模式：暂停本地模型和自动任务，聊天仍可正常使用。" }
+        if safeMode { return Flavor.localModels ? "检测到连续闪退，已进入安全模式：暂停本地模型和自动任务，聊天仍可正常使用。" : "检测到连续闪退，已进入安全模式：暂停自动任务，聊天仍可正常使用。" }
         if localOff { return "本地模型上次运行时被系统终止（多半是内存不足），已自动停用，改用系统自带模型。" }
         return ""
     }
@@ -103,16 +105,20 @@ enum Safety {
 
     // MLX 缓存上限：官方 iOS 示例也这样设
     static func tuneMLX() {
+#if !APPSTORE
         guard !tuned else { return }
         tuned = true
         MLX.Memory.cacheLimit = 32 * 1024 * 1024
+#endif
     }
 
     // 释放 MLX 缓存的显存。没载入过本地模型就什么都不做：
     // 不能为了「清缓存」去初始化一遍 Metal 和 MLX（每次进后台、内存警告都会走到这里）
     static func trimMLX() {
+#if !APPSTORE
         guard tuned else { return }
         MLX.Memory.clearCache()
+#endif
     }
 }
 

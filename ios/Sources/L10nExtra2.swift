@@ -540,5 +540,12 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 工具箱：网页提取、识别、转换 ⇒ Toolbox: web text, recognition, conversion
 此版本不支持运行脚本 ⇒ This version can't run scripts
 此版本不支持脚本技能 ⇒ This version doesn't support script skills
+检测到连续闪退，已进入安全模式：暂停自动任务，聊天仍可正常使用。 ⇒ Repeated crashes detected. Safe mode is on: automatic tasks are paused; chat still works.
+也可以在 设置 → 云端大脑 填入密钥后使用。 ⇒ You can also add an API key in Settings → Cloud brain.
+清理「生成的文件」和「导入的文件」后，对话里引用过的这些文件将无法再预览。 ⇒ After clearing generated and imported files, those referenced in chats can no longer be previewed.
+备份包含对话、记忆、知识库、定时任务、连接器、邮箱账号和偏好设置，不含生成的文件。 ⇒ Backups include chats, memory, knowledge base, scheduled tasks, connectors, mail accounts and preferences, but not generated files.
+需要先配置云端大脑。 ⇒ Set up a cloud brain first.
+需要先在设置里配置云端大脑，才能从对话记录里提炼。 ⇒ Set up a cloud brain in Settings before extracting from chat history.
+需要先在设置里配置云端大脑，才能 AI 提炼 ⇒ Set up a cloud brain in Settings to use AI extraction
 """#
 }

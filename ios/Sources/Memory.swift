@@ -305,7 +305,7 @@ enum Memory {
     static func consolidate() async -> String {
         let rows = all().filter { $0.i("pin") == 0 }
         guard rows.count >= 6 else { return "记忆还不多，不需要整理。" }
-        guard await AI.available() else { return "需要先配置云端大脑或本地模型。" }
+        guard await AI.available() else { return Flavor.localModels ? "需要先配置云端大脑或本地模型。" : "需要先配置云端大脑。" }
         let list = rows.prefix(150).map { "- [\($0.s("cat"))] " + $0.s("text") }.joined(separator: "\n")
         let ins = "你是记忆整理器。合并重复或高度相似的条目，修正分类，删除明显过期或没有信息量的条目，保留所有独立的事实，不要编造，不要改变原意，保持原语言。每条一行，格式「- [类别] 内容」，类别只能是 个人/偏好/工作/项目/人际/其他。只输出列表。"
         guard let out = await AI.oneShot(ins, list, maxTokens: 1800) else { return "模型没有返回结果，稍后再试。" }
@@ -500,7 +500,7 @@ extension MemoryImport {
         var r = QuickResult()
         r.found = items.count
         guard !items.isEmpty else {
-            r.error = chat.isEmpty ? "没有识别出可导入的内容。" : "需要先在设置里配置云端大脑或下载本地模型，才能从对话记录里提炼。"
+            r.error = chat.isEmpty ? "没有识别出可导入的内容。" : (Flavor.localModels ? "需要先在设置里配置云端大脑或下载本地模型，才能从对话记录里提炼。" : "需要先在设置里配置云端大脑，才能从对话记录里提炼。")
             return r
         }
         r.ids = Memory.addManyIDs(items, src: source)

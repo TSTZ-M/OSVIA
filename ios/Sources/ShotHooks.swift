@@ -71,6 +71,11 @@ enum ShotHooks {
         let doc = Hands.doc(local: false) + Toolkit.doc()
         check("版本开关-说明", doc.contains("run_js") == Flavor.scripting && doc.contains("remove_watermark") == Flavor.watermarkRemoval, Flavor.appStore ? "上架版" : "侧载版")
         check("版本开关-工具箱", ToolKind.available.contains(.wmImage) == Flavor.watermarkRemoval)
+        let saved = ModelPref.mode
+        ModelPref.mode = .local
+        check("版本开关-本地模型", ModelMode.available.contains(.local) == Flavor.localModels && LocalLLM.models.isEmpty != Flavor.localModels && (Flavor.localModels || (ModelPref.mode == .auto && ModelPref.effective != .local)))
+        ModelPref.mode = saved
+        check("清理思考过程", LocalLLM.clean("<think>x</think> 好") == "好")
         check("版本开关-脚本", Flavor.scripting || !Skills.runCode("function skill(i){return 'x'}", "").0)
         let rp = Report.payload(content: String(repeating: "长", count: 9000), reason: .wrong, note: " 说明 ", contact: "")
         check("举报内容截断", (rp["content"] as? String)?.count == Report.maxContent && rp["kind"] as? String == "report" && rp["note"] as? String == "说明")

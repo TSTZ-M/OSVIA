@@ -1,4 +1,6 @@
 ios/Config/Local.xcconfig
 ios/derivedData/
+ios/OSVIAStore.xcodeproj/
+ios/ci-store-derived/
 ios/Payload/
 ios/OSVIA.ipa

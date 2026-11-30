@@ -1,0 +1,13 @@
+# 上架版工程：xcodegen generate --spec project-store.yml → OSVIAStore.xcodeproj
+# 与侧载版同一套源码，但打开 APPSTORE 开关，且不链接 MLX / Tokenizers（不带开源本地模型）。
+name: OSVIAStore
+include:
+  - project.yml
+packages:REPLACE: {}
+targets:
+  OSVIA:
+    dependencies:REPLACE:
+      - target: OSVIALive
+    settings:
+      base:
+        OSVIA_FLAVOR: APPSTORE
