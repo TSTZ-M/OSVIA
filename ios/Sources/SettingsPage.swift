@@ -86,10 +86,12 @@ struct AppSettingsView: View {
                 // 模型：选用哪个、各自怎么配置，放在一起
                 Section {
                     Picker(selection: $modeRaw) {
-                        ForEach(ModelMode.allCases) { m in Text(m.title).tag(m.rawValue) }
+                        ForEach(ModelMode.available) { m in Text(m.title).tag(m.rawValue) }
                     } label: { row("cpu", .indigo, "回答使用的模型") }
                     NavigationLink { CloudPage() } label: { row("cloud", .blue, "云端大脑", value: cloudSummary) }
+#if !APPSTORE
                     NavigationLink { LocalModelPage() } label: { row("externaldrive", .teal, "本地大模型", value: localSummary) }
+#endif
                     row("apple.logo", .gray, "系统自带模型", value: L10n.tr(modelStatus))
                 } header: {
                     Text("AI 模型")
@@ -196,6 +198,7 @@ struct AppSettingsView: View {
             .onAppear { exportURL = exportAll() }
             .sheet(isPresented: $showClock) { ClockSetupView().presentationBackground(Brand.page) }
             .sheet(isPresented: $feedback) { ReportView() }
+            .onAppear { if !ModelMode.available.contains(where: { $0.rawValue == modeRaw }) { modeRaw = "auto" } }
             .confirmationDialog("清空所有对话？此操作无法撤销", isPresented: $confirmChats, titleVisibility: .visible) {
                 Button("清空", role: .destructive) { Agent.shared.clearAll() }
             }

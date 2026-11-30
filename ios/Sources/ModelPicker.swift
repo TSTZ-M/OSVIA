@@ -5,6 +5,8 @@ import FoundationModels
 enum ModelMode: String, CaseIterable, Identifiable {
     case auto, cloud, local, system
     var id: String { rawValue }
+    // 当前版本可选的模式
+    static var available: [ModelMode] { allCases.filter { Flavor.localModels || $0 != .local } }
     var title: String {
         switch self {
         case .auto: return "自动"
@@ -28,7 +30,10 @@ enum ModelPref {
     static let key = "modelMode"
 
     static var mode: ModelMode {
-        get { ModelMode(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .auto }
+        get {
+            let m = ModelMode(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .auto
+            return ModelMode.available.contains(m) ? m : .auto
+        }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
     }
 
@@ -79,14 +84,19 @@ struct ModelPill: View {
     @AppStorage("cloudOn") private var cloudOn = true
     @AppStorage("cloudConsent") private var cloudConsent = ""   // 授权变化时刷新按钮
 
-    private var mode: ModelMode { ModelMode(rawValue: modeRaw) ?? .auto }
+    private var mode: ModelMode {
+        let m = ModelMode(rawValue: modeRaw) ?? .auto
+        return ModelMode.available.contains(m) ? m : .auto
+    }
 
     var body: some View {
         Menu {
             Section("回答使用的模型") {
                 row(.auto, "自动（云端优先）", ok: true)
                 row(.cloud, CloudLLM.configured ? "云端 · " + ModelPref.cloudName : "云端大脑（未设置）", ok: CloudLLM.configured)
-                row(.local, local.canUse ? "本地 · " + ModelPref.localName : "本地大模型（未启用）", ok: local.canUse)
+                if Flavor.localModels {
+                    row(.local, local.canUse ? "本地 · " + ModelPref.localName : "本地大模型（未启用）", ok: local.canUse)
+                }
                 row(.system, "系统自带模型", ok: ModelPref.systemOK)
             }
             let ready = LocalModelList.installed()

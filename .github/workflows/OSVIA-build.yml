@@ -39,7 +39,8 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          xcodebuild -project OSVIA.xcodeproj -scheme OSVIA -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= OSVIA_FLAVOR=APPSTORE build 2>&1 | tee ci/build-store.log | tail -n 5
+          xcodegen generate --spec project-store.yml
+          xcodebuild -project OSVIAStore.xcodeproj -scheme OSVIA -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= build 2>&1 | tee ci/build-store.log | tail -n 5
       - name: Summarize
         if: always()
         run: |

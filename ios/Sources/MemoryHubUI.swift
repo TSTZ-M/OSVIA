@@ -648,7 +648,7 @@ struct ImportSheet: View {
             busy = false
             if Task.isCancelled { return }
             guard let r else {
-                note = L10n.tr("需要先在设置里配置云端大脑或下载本地模型，才能 AI 提炼")
+                note = L10n.tr(Flavor.localModels ? "需要先在设置里配置云端大脑或下载本地模型，才能 AI 提炼" : "需要先在设置里配置云端大脑，才能 AI 提炼")
                 return
             }
             if r.isEmpty {

@@ -768,7 +768,8 @@ final class Agent: ObservableObject {
         case .available:
             break
         case .unavailable(let reason):
-            return L10n.tr(Self.unavailableText("\(reason)"))
+            let msg = L10n.tr(Self.unavailableText("\(reason)"))
+            return Flavor.localModels ? msg : msg + "\n" + L10n.tr("也可以在 设置 → 云端大脑 填入密钥后使用。")
         @unknown default:
             break
         }

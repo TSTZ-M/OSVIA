@@ -129,8 +129,8 @@ jobs:
       - name: App Store flavor (self-test and screenshots)
         run: |
           BID=com.Hao-Yi-Miao.TSTZ-Agent
-          xcodegen generate
-          xcodebuild -project OSVIA.xcodeproj -scheme OSVIA -configuration Debug -destination "platform=iOS Simulator,id=$UDID" CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= OSVIA_FLAVOR=APPSTORE -derivedDataPath simStore build > store-build.log 2>&1 || { grep -E "error:" store-build.log | sort -u | head -40; echo "STOREFAIL=1" >> "$GITHUB_ENV"; exit 1; }
+          xcodegen generate --spec project-store.yml
+          xcodebuild -project OSVIAStore.xcodeproj -scheme OSVIA -configuration Debug -destination "platform=iOS Simulator,id=$UDID" CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= -derivedDataPath simStore build > store-build.log 2>&1 || { grep -E "error:" store-build.log | sort -u | head -40; echo "STOREFAIL=1" >> "$GITHUB_ENV"; exit 1; }
           xcrun simctl uninstall "$UDID" $BID 2>/dev/null || true
           xcrun simctl install "$UDID" simStore/Build/Products/Debug-iphonesimulator/OSVIA.app
           xcrun simctl ui "$UDID" appearance light
@@ -146,6 +146,16 @@ jobs:
           sleep 7
           xcrun simctl io "$UDID" screenshot shots/20-store-tools.png
           sips -Z 1300 shots/20-store-tools.png >/dev/null
+          xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
+          SIMCTL_CHILD_OSVIA_SHOT=settings xcrun simctl launch "$UDID" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN
+          sleep 7
+          xcrun simctl io "$UDID" screenshot shots/21-store-settings.png
+          sips -Z 1300 shots/21-store-settings.png >/dev/null
+          # 上架版包里不应有任何 MLX 内容
+          APP=simStore/Build/Products/Debug-iphonesimulator/OSVIA.app
+          { echo "SIZE_STORE $(du -sk "$APP" | cut -f1)K"; echo "SIZE_SIDELOAD $(du -sk simData/Build/Products/Debug-iphonesimulator/OSVIA.app 2>/dev/null | cut -f1)K"; find "$APP" -iname '*mlx*' -o -name '*.metallib'; } > shots/store-bundle.txt
+          cat shots/store-bundle.txt
+          if find "$APP" -iname '*mlx*' | grep -q .; then echo "STOREFAIL=1" >> "$GITHUB_ENV"; fi
       - name: Publish screenshots to ci-shots branch
         if: always()
         env:

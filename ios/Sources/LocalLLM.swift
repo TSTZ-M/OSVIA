@@ -1,9 +1,11 @@
 import Foundation
 import SwiftUI
 import UIKit
+#if !APPSTORE
 import MLXLLM
 import MLXLMCommon
 import Tokenizers
+#endif
 
 // MARK: 本地大模型（MLX）：把开源大模型下载到手机，完全离线、免费运行。
 // 下载走国内可用的镜像 hf-mirror.com，失败时改用 huggingface.co。
@@ -31,6 +33,7 @@ enum LocalLLMError: LocalizedError {
     }
 }
 
+#if !APPSTORE
 // MARK: 分词器桥接（与官方 MLXHuggingFace 宏展开的代码相同，手工展开以免在 Xcode 里确认宏信任）
 struct TokenizerBridge: MLXLMCommon.Tokenizer {
     private let upstream: any Tokenizers.Tokenizer
@@ -571,7 +574,31 @@ final class LocalLLM: ObservableObject {
         if aborted { throw CancellationError() }
         return Self.clean(acc)
     }
+}
+#else
+// 上架版不含开源本地模型：保留同名空实现，调用方照常走系统模型或云端
+@MainActor
+final class LocalLLM: ObservableObject {
+    static let shared = LocalLLM()
+    static let models: [LocalModel] = []
+    var canUse: Bool { false }
+    var isLoaded: Bool { false }
+    var selectedID: String { "" }
+    var selectedName: String { "" }
+    func isInstalled(_ id: String) -> Bool { false }
+    func select(_ id: String) {}
+    func generate(
+        instructions: String,
+        prompt: String,
+        maxTokens: Int = 800,
+        temperature: Float = 0.4,
+        history: [(role: String, text: String)] = [],
+        onText: @escaping (String) -> Void = { _ in }
+    ) async throws -> String { throw LocalLLMError.notInstalled }
+}
+#endif
 
+extension LocalLLM {
     // 去掉 Qwen3 的 <think>…</think> 思考过程
     nonisolated static func clean(_ s: String) -> String {
         var t = s

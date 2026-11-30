@@ -1,3 +1,4 @@
+#if !APPSTORE
 import SwiftUI
 
 // 设置 → 本地大模型：下载、切换、删除
@@ -83,3 +84,4 @@ struct LocalModelPage: View {
         .padding(.vertical, 4)
     }
 }
+#endif
