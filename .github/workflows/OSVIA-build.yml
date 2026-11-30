@@ -66,3 +66,30 @@ jobs:
           [ -d Config ] && git add -A Config
           [ -f Sources/Assets.xcassets/AppIcon.appiconset/icon.png ] && git add -f Sources/Assets.xcassets/AppIcon.appiconset/icon.png
           git diff --cached --quiet || (git commit -m "ci: update build result [skip ci]" && git pull --rebase origin main && git push)
+  # 2027 年 4 月起上传必须用 iOS 27 SDK：提前用 Xcode 27 编译两个版本，只做检查、不拦发布
+  xcode27:
+    runs-on: xcode-27
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          xcodebuild -version
+          swift tools/make_icon.swift Sources/Assets.xcassets/AppIcon.appiconset/icon.png
+          command -v xcodegen || brew install xcodegen
+      - name: Build both flavors with iOS 27 SDK
+        run: |
+          R=0
+          xcodegen generate --spec project-store.yml
+          xcodebuild -project OSVIAStore.xcodeproj -scheme OSVIA -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= build > store.log 2>&1 || R=1
+          xcodegen generate
+          xcodebuild -project OSVIA.xcodeproj -scheme OSVIA -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= build > side.log 2>&1 || R=1
+          for f in store side; do
+            grep -E "error:" $f.log | sed -E 's#^/[^ ]*/ios/##' | sort -u | head -40 || true
+            if grep -q "BUILD SUCCEEDED" $f.log; then echo "XCODE27 $f: SUCCEEDED"; else echo "XCODE27 $f: FAILED"; tail -n 15 $f.log; fi
+          done
+          echo "XCODE27 warnings: $(grep -E 'warning:' store.log | grep -v SourcePackages | sort -u | wc -l)"
+          exit $R
