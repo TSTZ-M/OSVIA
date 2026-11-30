@@ -13,6 +13,7 @@ final class AppState: ObservableObject {
     @Published var page: AppPage?
     @Published var report: ReportRequest?
     @Published var modelSetup = false
+    @Published var modelTick = 0   // 模型可用性要重新判断时加一
     @Published var tool: ToolRequest?   // 从「+」托盘或聊天快捷操作打开的工具（网页文字、识别文字、去水印……）
     @Published var voiceTick = 0   // 小组件「语音」：数值变化时对话页开始听写
     @Published var incomingError = ""   // 从其他 App「用 OSVIA 打开」文件失败时的提示，由对话页显示

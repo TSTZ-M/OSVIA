@@ -7,6 +7,8 @@ struct NoModelBar: View {
     @AppStorage("modelMode") private var mode = "auto"
     @AppStorage("cloudConsent") private var consent = ""
     @ObservedObject private var local = LocalLLM.shared
+    // 从系统设置里开启 Apple 智能再回来时，提示条要能自己消失
+    @Environment(\.scenePhase) private var phase
 
     init(tick: Int, action: @escaping () -> Void) {
         self.tick = tick
@@ -15,7 +17,7 @@ struct NoModelBar: View {
 
     var body: some View {
         // 读一下这些值：任何一个变化都要重新判断
-        let _ = (tick, mode, consent)
+        let _ = (tick, mode, consent, phase)
         if ModelPref.needsModel {
             Button(action: action) {
                 HStack(spacing: 10) {

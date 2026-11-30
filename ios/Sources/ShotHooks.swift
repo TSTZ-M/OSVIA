@@ -24,7 +24,9 @@ enum ShotHooks {
                               ["demo:42", 1, 42, 1, "张三", "zhangsan@example.com", "季度报告正文", Date().timeIntervalSince1970, "important", ""])
                 Sys.notify(id: "mail.1.42", title: "邮件实测", body: "张三：季度报告", at: Date().addingTimeInterval(12))
             case "chat": Agent.shared.open(id)
-            case "nomodel": ModelPref.hideSystemModel = true
+            case "nomodel":
+                ModelPref.hideSystemModel = true
+                AppState.shared.modelTick += 1
             case "setup":
                 ModelPref.hideSystemModel = true
                 AppState.shared.modelSetup = true
