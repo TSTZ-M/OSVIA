@@ -106,15 +106,12 @@ struct ReportView: View {
     private var form: some View {
         Form {
             if let content {
-                Section("原因") {
+                Section {
                     Picker("原因", selection: $reason) {
                         ForEach(Report.Reason.allCases) { Text($0.title).tag($0) }
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                }
-                Section {
-                    Toggle("附上这条回答", isOn: $attach)
+                    .pickerStyle(.menu)
+                    Toggle("附上这条回答", isOn: $attach).tint(.green)
                     if attach {
                         Text(verbatim: String(content.prefix(300))).font(.footnote).foregroundStyle(.secondary).lineLimit(4)
                     }
