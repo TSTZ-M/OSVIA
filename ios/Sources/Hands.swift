@@ -40,12 +40,16 @@ enum Hands {
         var s = "- weather {\"city\":\"城市（不填就用用户当前位置）\"}：当前天气和未来 3 天预报（比搜索快、准）\n"
         if local { return s }
         s += "- plan {\"steps\":[\"步骤1\",\"步骤2\"],\"done\":0}：多步任务开始时先列计划，每完成几步再调用一次更新 done。界面会显示进度\n"
-        s += "- run_js {\"code\":\"JavaScript\"}：沙盒里运行代码，console.log 输出，最后一个表达式的值也会返回；可用 httpGet(url) 同步取网页/接口文本。计算、日期推算、数据整理、统计排序、格式转换、解析 JSON 都写代码做，不要心算\n"
+        if Flavor.scripting {
+            s += "- run_js {\"code\":\"JavaScript\"}：沙盒里运行代码，console.log 输出，最后一个表达式的值也会返回；可用 httpGet(url) 同步取网页/接口文本。计算、日期推算、数据整理、统计排序、格式转换、解析 JSON 都写代码做，不要心算\n"
+        }
         s += "- http_request {\"method\":\"GET\",\"url\":\"https://…\",\"headers\":{…},\"body\":\"…\"}：调用任意 https 接口（GET 直接执行，其他方法会先问用户）\n"
         s += "- create_file {\"name\":\"文件名.扩展名\",\"content\":\"内容\"}：生成文件（md txt csv json html pdf ics 等）放进工作区，并附在回复下方供预览分享。文章、表格、简历、代码、日历文件用它交付\n"
         s += "- read_file {\"name\":\"文件名\",\"offset\":0}：读工作区文件，一次最多 12000 字节，较长的用 offset 接着往后读；list_files {}；delete_file {\"name\":\"文件名\"}（删除会先问用户）\n"
         s += "- edit_file {\"name\":\"文件名\",\"mode\":\"append|prepend|replace\",\"content\":\"新内容\",\"find\":\"replace 时要被替换的原文\"}：修改工作区里已有的文件：在末尾追加、在开头插入、或把 find 精确替换成 content。改完会重新附在回复下方\n"
-        s += "- save_skill {\"name\":\"技能名\",\"desc\":\"用途\",\"sample\":\"测试输入\",\"code\":\"function(input){…return 字符串;}\"}：没有现成工具时，自己写一个可复用的脚本技能（可用 fetchJSON(url)、readPage(url)、httpGet/httpPost、store、notify、bark、ask、kbSearch、sha256 等同步函数），测试通过才保存，之后用 run_skill 调用\n"
+        if Flavor.scripting {
+            s += "- save_skill {\"name\":\"技能名\",\"desc\":\"用途\",\"sample\":\"测试输入\",\"code\":\"function(input){…return 字符串;}\"}：没有现成工具时，自己写一个可复用的脚本技能（可用 fetchJSON(url)、readPage(url)、httpGet/httpPost、store、notify、bark、ask、kbSearch、sha256 等同步函数），测试通过才保存，之后用 run_skill 调用\n"
+        }
         s += "- agenda {\"days\":3}：读取用户未来几天的日历日程和提醒事项（安排时间、问「我明天有什么事」时先用它）\n"
         s += "- timer {\"minutes\":10,\"title\":\"泡面\"}：倒计时，到点响铃（相对时间一律用它，不要自己算绝对时间）\n"
         s += "- maps {\"to\":\"目的地\",\"mode\":\"drive|walk|transit\"} 或 {\"q\":\"咖啡店\"}：打开地图导航或搜索周边\n"
@@ -67,14 +71,18 @@ enum Hands {
         switch c.name {
         case "plan": return plan(a, trace)
         case "weather": return await weather(str(a, "city"), trace)
-        case "run_js": return await runJSTool(str(a, "code"), trace)
+        case "run_js":
+            guard Flavor.scripting else { return nil }
+            return await runJSTool(str(a, "code"), trace)
         case "http_request": return await http(a, trace, cloud: cloud)
         case "create_file": return createFile(str(a, "name"), str(a, "content"), trace)
         case "read_file": return readFile(str(a, "name"), trace, offset: (a["offset"] as? NSNumber)?.intValue ?? 0)
         case "edit_file": return editFile(a, trace)
         case "list_files": return listFiles(trace)
         case "delete_file": return await deleteFile(str(a, "name"), trace)
-        case "save_skill": return await saveSkill(a, trace)
+        case "save_skill":
+            guard Flavor.scripting else { return nil }
+            return await saveSkill(a, trace)
         case "agenda": return await agenda((a["days"] as? NSNumber)?.intValue ?? 3, trace)
         case "timer": return await timer(a, trace)
         case "maps": return await maps(a, trace)

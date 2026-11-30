@@ -147,15 +147,19 @@ struct ToolboxView: View {
                         kind(.cutout)
                         kind(.redact)
                         kind(.media)
-                        kind(.wmImage)
-                        kind(.wmVideo)
+                        if Flavor.watermarkRemoval {
+                            kind(.wmImage)
+                            kind(.wmVideo)
+                        }
                         kind(.audio)
                         kind(.mute)
                     }
                     section("助理能力") {
                         card("AI 记忆中心", "导入其他 AI 的记忆，让助理越用越懂你", "brain.head.profile") { MemoryHubView() }
                         card("MCP 服务", "连接外部工具与数据，让助理能做更多事", "puzzlepiece.extension") { MCPView() }
-                        card("脚本技能", "一句话生成处理文字的小脚本", "curlybraces") { SkillsView() }
+                        if Flavor.scripting {
+                            card("脚本技能", "一句话生成处理文字的小脚本", "curlybraces") { SkillsView() }
+                        }
                         card("连接器", "连接快捷指令、Scriptable 和各种接口", "link") { ConnectorsView() }
                         card("快捷指令", "把本 App 的动作加入系统快捷指令", "square.stack.3d.up.fill") { ShortcutsView() }
                         Button { showClock = true } label: { cardBody("系统时钟闹钟", "把闹钟写进「时钟」，并自检内置闹钟", "alarm") }
@@ -361,7 +365,9 @@ struct ShortcutsView: View {
                 action("character.bubble", "翻译屏幕", "接收「截屏」的结果，翻译后把译文贴回原图")
                 action("magnifyingglass", "检索知识库", "按语义查找知识库内容")
                 action("tray.and.arrow.down", "加入知识库", "把文字存进知识库")
-                action("wand.and.stars", "运行脚本技能", "运行你创建的脚本并返回结果")
+                if Flavor.scripting {
+                    action("wand.and.stars", "运行脚本技能", "运行你创建的脚本并返回结果")
+                }
                 action("bell", "N 分钟后提醒", "几分钟后发送通知提醒")
             }
             Section("怎么用") {
@@ -370,7 +376,9 @@ struct ShortcutsView: View {
             }
             Section("让其他应用调用本 App") {
                 Button { copy("osvia://ask?q=", "提问") } label: { Label(copied == "提问" ? "已复制提问链接" : "复制「提问」链接", systemImage: "link") }
-                Button { copy("osvia://run?name=", "运行") } label: { Label(copied == "运行" ? "已复制运行链接" : "复制「运行脚本」链接", systemImage: "link") }
+                if Flavor.scripting {
+                    Button { copy("osvia://run?name=", "运行") } label: { Label(copied == "运行" ? "已复制运行链接" : "复制「运行脚本」链接", systemImage: "link") }
+                }
             }
         }
         .navigationTitle("快捷指令")

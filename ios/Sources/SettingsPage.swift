@@ -19,6 +19,7 @@ struct AppSettingsView: View {
     @State private var confirmKB = false
     @State private var showClock = false
     @State private var copied = false
+    @State private var feedback = false
 
     private let themes: [(Int, String)] = [(0, "跟随系统"), (1, "浅色"), (2, "深色")]
     private let transLangs: [(String, String)] = [("auto", "自动"), ("zh-Hans", "简体中文"), ("en", "English"), ("ja", "日本語"), ("ko", "한국어"),
@@ -108,7 +109,7 @@ struct AppSettingsView: View {
                 }
 
                 Section {
-                    Button { state.page = .tools } label: { row("wrench.and.screwdriver", Brand.mint, "工具箱：网页提取、识别、转换、去水印") }
+                    Button { state.page = .tools } label: { row("wrench.and.screwdriver", Brand.mint, Flavor.watermarkRemoval ? "工具箱：网页提取、识别、转换、去水印" : "工具箱：网页提取、识别、转换") }
                     Picker(selection: $transTarget) {
                         ForEach(transLangs, id: \.0) { l in Text(l.1).tag(l.0) }
                     } label: { row("character.bubble", .purple, "翻译目标语言") }
@@ -159,6 +160,7 @@ struct AppSettingsView: View {
                             if !Diag.lastAbnormal.isEmpty { Spacer(); Text("有记录").font(.footnote).foregroundStyle(.orange) }
                         }
                     }
+                    Button { feedback = true } label: { row("flag", .orange, "反馈与举报") }
                     HStack(spacing: 12) {
                         badge("message", .green)
                         Text("开发者微信").foregroundStyle(Brand.ink)
@@ -193,6 +195,7 @@ struct AppSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { exportURL = exportAll() }
             .sheet(isPresented: $showClock) { ClockSetupView().presentationBackground(Brand.page) }
+            .sheet(isPresented: $feedback) { ReportView() }
             .confirmationDialog("清空所有对话？此操作无法撤销", isPresented: $confirmChats, titleVisibility: .visible) {
                 Button("清空", role: .destructive) { Agent.shared.clearAll() }
             }

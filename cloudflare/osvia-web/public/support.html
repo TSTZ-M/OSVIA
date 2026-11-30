@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>支持与举报 / Support · OSVIA</title>
+  <meta name="theme-color" content="#008c66">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="docpage">
+<main class="doc">
+  <p><a href="/">← OSVIA</a></p>
+  <h1>支持与举报</h1>
+  <p class="sub">Support &amp; Report — 问题、建议、侵权或不当内容都可以在这里告诉开发者。</p>
+  <form id="f" novalidate>
+    <label class="f"><span>类型 / Type</span>
+      <select id="reason">
+        <option value="">反馈与帮助 / Feedback</option>
+        <option value="harmful">有害或不当内容 / Harmful</option>
+        <option value="wrong">错误或误导 / Misleading</option>
+        <option value="rights">侵犯权利 / Infringement</option>
+        <option value="privacy">隐私问题 / Privacy</option>
+        <option value="other">其他 / Other</option>
+      </select></label>
+    <label class="f"><span>说明 / Details</span><textarea id="note" maxlength="1000" required></textarea></label>
+    <label class="f"><span>联系方式（选填）/ Contact (optional)</span><input id="contact" maxlength="200" autocomplete="email"></label>
+    <p class="sub small">提交的内容会保存在 OSVIA 服务器，仅供开发者处理，最多 180 天。<a href="/privacy">隐私政策</a></p>
+    <button class="btn block" id="send" type="submit">提交 / Submit</button>
+    <p id="msg" role="status"></p>
+  </form>
+</main>
+<script src="/support.js" defer></script>
+</body>
+</html>

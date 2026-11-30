@@ -456,7 +456,7 @@ final class Agent: ObservableObject {
 
     // 「做一个……脚本」：确定性处理，不交给小模型瞎猜
     private func scriptIntent(_ t: String, mid: UUID) async -> String? {
-        guard t.contains("脚本") || t.contains("技能") else { return nil }
+        guard Flavor.scripting, t.contains("脚本") || t.contains("技能") else { return nil }
         let make = ["做一个", "做个", "写一个", "写个", "创建一个", "创建个", "生成一个", "生成个", "帮我做", "帮我写", "编一个", "弄一个"]
         guard make.contains(where: { t.contains($0) }) else { return nil }
         if t.contains("挖矿") {
@@ -622,7 +622,7 @@ final class Agent: ObservableObject {
         if has(["之前", "上次", "知识库", "笔记", "资料", "我的文档", "我存的", "earlier", "notes", "knowledge"]) { r.append(Recall()) }
         if has(["闹钟", "提醒", "日历", "日程", "会议", "定时", "叫我", "起床", "alarm", "remind", "calendar", "schedule", "wake me", "meeting"]) { r += [SetAlarm(), AddReminder(), AddEvent()] }
         if has(["转换", "转成", "转为", "压缩", "导出", "提取", "convert", "compress", "export", "extract", "pdf", "png", "jpg", "mp4"]) { r.append(ConvertFile()) }
-        if DB.shared.rows("SELECT name FROM skill").contains(where: { t.contains($0.s("name")) }) { r.append(RunSkill()) }
+        if Skills.list().contains(where: { t.contains($0.s("name")) }) { r.append(RunSkill()) }
         if has(["查找文件", "读取文件", "找文件", "文档里", "find file", "read file"]) { r += [FindFile(), ReadFile()] }
         if has(["http", "网页", "网址", "链接", "新闻", "web", "news", "link", "url"]) { r.append(FetchURL()) }
         if Connectors.all().contains(where: { t.contains($0.s("name")) }) { r.append(CallConnector()) }

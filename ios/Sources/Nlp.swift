@@ -258,7 +258,7 @@ enum Router {
     static func convert(_ t: String, file: URL) async -> (String, [URL])? {
         let low = t.lowercased()
         var target: String?
-        if ["去水印", "去除水印", "去掉水印", "消除水印", "移除水印", "remove watermark"].contains(where: { low.contains($0) }) {
+        if Flavor.watermarkRemoval, ["去水印", "去除水印", "去掉水印", "消除水印", "移除水印", "remove watermark"].contains(where: { low.contains($0) }) {
             let vid = Convert.vidExt.contains(file.pathExtension.lowercased())
             AppState.shared.tool = ToolRequest(kind: vid ? .wmVideo : .wmImage, files: [file])
             return ("已打开「" + (vid ? "视频" : "图片") + "去水印」：在画面上框出水印位置，再点「去除水印」。", [])

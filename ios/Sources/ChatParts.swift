@@ -75,6 +75,7 @@ struct MessageView: View {
     var onRegenerate: () -> Void
     var onEdit: () -> Void = {}
     var onAsk: (String) -> Void = { _ in }
+    var onReport: () -> Void = {}
     @ObservedObject private var speaker = Speaker.shared
     @State private var copied = false
 
@@ -148,6 +149,8 @@ struct MessageView: View {
                 } label: { Image(systemName: "arrow.clockwise").frame(minWidth: 40, minHeight: 36).contentShape(Rectangle()) }
                     .accessibilityLabel("重新生成与改写")
             }
+            Button { onReport() } label: { Image(systemName: "flag").frame(minWidth: 40, minHeight: 36).contentShape(Rectangle()) }
+                .accessibilityLabel("举报内容")
         }
         .fontSz(15)
         .foregroundStyle(Brand.sub)

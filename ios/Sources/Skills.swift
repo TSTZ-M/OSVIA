@@ -152,7 +152,7 @@ enum Skills {
                  """)
     ]
 
-    static func list() -> [Row] { DB.shared.rows("SELECT name, desc, ts FROM skill ORDER BY ts DESC") }
+    static func list() -> [Row] { Flavor.scripting ? DB.shared.rows("SELECT name, desc, ts FROM skill ORDER BY ts DESC") : [] }
 
     static func get(_ name: String) -> Row? { DB.shared.rows("SELECT name, desc, code, ts FROM skill WHERE name=?", [name]).first }
 
@@ -167,6 +167,7 @@ enum Skills {
     }
 
     static func save(_ name: String, _ desc: String, _ code: String) {
+        guard Flavor.scripting else { return }
         DB.shared.run("INSERT OR REPLACE INTO skill(name,desc,code,ts) VALUES(?,?,?,?)", [name, desc, code, Date().timeIntervalSince1970])
         KB.shared.upsert("技能:" + name, desc + "（用 run_skill 调用：" + name + "）")
     }
@@ -184,6 +185,7 @@ enum Skills {
 
     // 同步执行（调用方放后台线程）。测试用的临时存储运行完就清掉
     static func exec(_ code: String, _ input: String, name: String = testName) -> ScriptEngine.Outcome {
+        guard Flavor.scripting else { return ScriptEngine.Outcome(ok: false, output: "此版本不支持运行脚本", logs: [], ms: 0) }
         let r = ScriptEngine.run(code: code, input: input, name: name)
         if name == testName { ScriptEngine.clearStore(testName) }
         return r
@@ -359,6 +361,7 @@ enum Skills {
 
     // 创建并运行：最多尝试 3 次，失败时把错误交还模型修复
     static func create(_ spec: String, progress: @escaping (String) -> Void) async -> (name: String, ok: Bool, out: String) {
+        guard Flavor.scripting else { return ("", false, "此版本不支持脚本技能") }
         var last = ""
         var err = ""
         let local = await LLM.localAvailable()
@@ -394,6 +397,7 @@ enum Skills {
     // 导入技能包：[{"name","desc","code"}]，也接受单个对象；返回导入数量
     @discardableResult
     static func importPack(_ url: URL) -> Int {
+        guard Flavor.scripting else { return 0 }
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
         struct S: Decodable { let name: String; let desc: String?; let code: String }

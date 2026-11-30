@@ -12,6 +12,11 @@ async function call(m, p, body, raw) {
   return { s: r.status, ...j };
 }
 const ok = (n, c, x) => { console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : " " + JSON.stringify(x))); if (!c) fails++; };
+// 线上只测拒绝空内容，不往举报表里写测试数据
+const rpe = await call("POST", "/api/report", { kind: "feedback", note: "   " });
+ok("empty report rejected", rpe.s === 400 || rpe.s === 429, rpe);
+const sup = await call("GET", "/support", null, true);
+ok("support page", sup.status === 200 && (await sup.text()).includes("support.js"), sup.status);
 const em = `t${Date.now()}@Example.com`, pw = "correct horse 密码";
 let r = await call("POST", "/api/auth/register", { email: em, authKey: key(pw, em) });
 ok("register", r.s === 200 && r.token, r); tok = r.token;
