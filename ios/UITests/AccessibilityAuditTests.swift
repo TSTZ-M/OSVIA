@@ -24,6 +24,10 @@ final class AccessibilityAuditTests: XCTestCase {
         app.launch()
         Thread.sleep(forTimeInterval: 3)
         let page = screen + (dark ? "-dark" : "")
+        guard app.state == .runningForeground else {
+            print("A11Y|\(page)|error|App 没在前台，state=\(app.state.rawValue)")
+            return
+        }
         var n = 0
         do {
             try app.performAccessibilityAudit { issue in
@@ -40,7 +44,11 @@ final class AccessibilityAuditTests: XCTestCase {
         } catch {
             print("A11Y|\(page)|error|\(error.localizedDescription.prefix(200))")
         }
+        // 先退到后台再结束：直接结束会被 App 记成闪退，下一屏就多出提示条
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1)
         app.terminate()
+        Thread.sleep(forTimeInterval: 1)
     }
 
     func testAuditChat() { audit("chat"); audit("chat", dark: true); audit("empty"); audit("notif") }

@@ -49,6 +49,8 @@ jobs:
           R=0
           xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/AccessibilityAuditTests -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData > test.log 2>&1 || R=1
           grep -E '^A11Y\|' test.log > out/a11y.txt || true
+          cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips out/ 2>/dev/null || true
+          grep -m3 -B8 'Invalid target app' test.log | cut -c1-300 > out/invalid.txt || true
           grep -E "error:|Test Case|\*\* TEST" test.log | sort -u | head -30 > out/log.txt || true
           echo "$GITHUB_SHA EXIT=$R" >> out/log.txt
           cat out/log.txt; grep '|total|' out/a11y.txt || true
