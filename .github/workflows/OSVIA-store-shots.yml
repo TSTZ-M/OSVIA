@@ -1,0 +1,101 @@
+# 上架截图：上架版在 6.9 与 6.3 英寸模拟器上按原始尺寸拍，再配标题；结果推到 store-shots 分支
+name: OSVIA-store-shots
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, ipa, ci-shots, store-shots]
+    paths:
+      - 'ios/tools/store_shots.swift'
+      - '.github/workflows/OSVIA-store-shots.yml'
+concurrency:
+  group: OSVIA-store-shots
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  store:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          NEW=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$NEW" ]; then sudo xcode-select -s "$NEW/Contents/Developer"; fi
+          xcodebuild -version
+      - name: Build App Store flavor and capture
+        run: |
+          BID=com.Hao-Yi-Miao.TSTZ-Agent
+          swift tools/make_icon.swift Sources/Assets.xcassets/AppIcon.appiconset/icon.png
+          brew install xcodegen
+          xcodegen generate --spec project-store.yml
+          # 取最新系统里编号最大的那一档机型
+          pick() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          best=None
+          for rt,devs in json.load(sys.stdin)["devices"].items():
+              m=re.search(r"iOS-(\d+)-(\d+)",rt)
+              if not m: continue
+              for d in devs:
+                  n=re.fullmatch(sys.argv[1],d["name"])
+                  if not n: continue
+                  k=(int(m[1]),int(m[2]),int(n[1]))
+                  if best is None or k>best[0]: best=(k,d["udid"],d["name"])
+          print(best[1]); print(best[2],file=sys.stderr)' "$1"
+          }
+          BIG=$(pick 'iPhone (\d+) Pro Max'); MID=$(pick 'iPhone (\d+) Pro')
+          xcodebuild -project OSVIAStore.xcodeproj -scheme OSVIA -configuration Debug -destination "platform=iOS Simulator,id=$BIG" CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= -derivedDataPath simStore build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; tail -n 20 build.log; exit 1; }
+          APP=simStore/Build/Products/Debug-iphonesimulator/OSVIA.app
+          mkdir -p raw
+          for pair in "6.9:$BIG" "6.3:$MID"; do
+            SIZE=${pair%%:*}; U=${pair#*:}
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
+            xcrun simctl status_bar "$U" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
+            xcrun simctl ui "$U" content_size large
+            for s in 1-plan:light 2-calc:dark 3-write:light 4-tools:light 5-drawer:light; do
+              NAME=${s%%:*}; LOOK=${s#*:}
+              xcrun simctl uninstall "$U" $BID 2>/dev/null || true
+              xcrun simctl install "$U" "$APP"
+              xcrun simctl ui "$U" appearance $LOOK
+              SIMCTL_CHILD_TZ=Asia/Shanghai SIMCTL_CHILD_OSVIA_SHOT="store-${NAME#*-}" xcrun simctl launch "$U" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN
+              sleep 10
+              xcrun simctl spawn "$U" launchctl list | grep -q "UIKitApplication:$BID" || { echo "CRASH $SIZE $NAME"; exit 1; }
+              xcrun simctl io "$U" screenshot "raw/$SIZE-$NAME.png"
+            done
+            xcrun simctl shutdown "$U"
+          done
+      - name: Compose and check sizes
+        run: |
+          swift tools/store_shots.swift raw out
+          # 尺寸必须在 App Store Connect 接受的列表里，且不带透明通道
+          R=0
+          for f in out/*.png; do
+            W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}'); H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            A=$(sips -g hasAlpha "$f" | awk '/hasAlpha/{print $2}')
+            case "$(basename "$f")" in
+              6.9-*) OK="1260x2736 1290x2796 1320x2868" ;;
+              *) OK="1179x2556 1206x2622" ;;
+            esac
+            echo "$(basename "$f") ${W}x${H} alpha=$A"
+            echo " $OK " | grep -q " ${W}x${H} " && [ "$A" = "no" ] || { echo "BAD $f"; R=1; }
+          done | tee check.txt
+          ! grep -q '^BAD' check.txt
+          cp check.txt out/
+          echo "$GITHUB_SHA" >> out/check.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OSVIA-store-screenshots
+          path: ios/out/*.png
+      - name: Publish to store-shots branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          W=$(mktemp -d); cp out/* "$W/"; cd "$W"
+          git init -q -b store-shots
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git add -A; git commit -q -m "store screenshots $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-shots
