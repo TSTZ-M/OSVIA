@@ -6,6 +6,7 @@ on:
     branches-ignore: [main, ipa, ci-shots, store-shots]
     paths:
       - 'ios/tools/store_shots.swift'
+      - 'ios/Sources/ShotHooks.swift'
       - '.github/workflows/OSVIA-store-shots.yml'
 concurrency:
   group: OSVIA-store-shots

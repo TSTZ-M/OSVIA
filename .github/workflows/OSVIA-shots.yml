@@ -92,6 +92,8 @@ jobs:
           shot 17-nomodel nomodel light large
           shot 18-setup setup light large
           shot 19-nomodel-dark nomodel dark accessibility-large
+          shot 23-table table light large
+          shot 24-table-dark table dark large
           # 工具自检：在模拟器里真实调用
           xcrun simctl uninstall "$UDID" $BID 2>/dev/null || true
           xcrun simctl install "$UDID" "$APP"
