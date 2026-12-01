@@ -47,7 +47,9 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           mkdir -p out
           R=0
-          xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/AccessibilityAuditTests -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData > test.log 2>&1 || R=1
+          xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/AccessibilityAuditTests -skip-testing:OSVIAUITests/AccessibilityAuditTests/testHighContrast -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData > test.log 2>&1 || R=1
+          xcrun simctl ui "$UDID" increase_contrast enabled
+          xcodebuild test-without-building -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/AccessibilityAuditTests/testHighContrast -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath simData >> test.log 2>&1 || R=1
           grep -E '^A11Y\|' test.log > out/a11y.txt || true
           cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips out/ 2>/dev/null || true
           grep -m3 -B8 'Invalid target app' test.log | cut -c1-300 > out/invalid.txt || true

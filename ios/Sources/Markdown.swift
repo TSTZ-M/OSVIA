@@ -223,11 +223,11 @@ struct MDBlockView: View, Equatable {
                         }
                     } label: {
                         Label(copied ? "已复制" : "复制", systemImage: copied ? "checkmark" : "doc.on.doc").font(.caption)
+                            .frame(minWidth: 44, minHeight: 32).contentShape(Rectangle())
                     }
                     .foregroundStyle(Brand.sub)
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 8)
                 ScrollView(.horizontal, showsIndicators: false) {
                     Text(verbatim: src).fontSz(14, design: .monospaced).foregroundStyle(Brand.ink).padding(12)
                 }

@@ -179,7 +179,8 @@ struct ExportMenu: View {
                 }
             } label: { Label("以文件发送到 Pages / Word…", systemImage: "doc.richtext") }
         } label: {
-            Image(systemName: "square.and.arrow.up")
+            // 尺寸要写在 label 里，写在 Menu 外面点击区域仍只有图标大小
+            Image(systemName: "square.and.arrow.up").frame(minWidth: 40, minHeight: 36).contentShape(Rectangle())
         }
         .accessibilityLabel("导出")
     }

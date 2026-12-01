@@ -137,7 +137,6 @@ struct MessageView: View {
             }
             .accessibilityLabel(speaker.speakingId == m.id ? "停止朗读" : "朗读")
             ExportMenu(text: m.text)
-                .frame(minWidth: 40, minHeight: 36)
             if isLast {
                 Menu {
                     Button { onRegenerate() } label: { Label("重新生成", systemImage: "arrow.clockwise") }

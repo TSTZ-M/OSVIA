@@ -24,7 +24,9 @@ enum Brand {
 
     // 品牌点缀色（薄荷绿）：只用在「正在进行」「可操作」的地方——发送按钮、过程时间线、来源编号、功能入口。浅色模式用深一档以保证白字对比度
     static let mint = Color(UIColor { t in
-        t.userInterfaceStyle == .dark ? UIColor(red: 0.18, green: 0.92, blue: 0.70, alpha: 1) : UIColor(red: 0.0, green: 0.55, blue: 0.40, alpha: 1)
+        if t.userInterfaceStyle == .dark { return UIColor(red: 0.18, green: 0.92, blue: 0.70, alpha: 1) }
+        // 白底对比度 4.7:1；系统开了「增强对比度」时 6.5:1
+        return t.accessibilityContrast == .high ? UIColor(red: 0.0, green: 0.42, blue: 0.31, alpha: 1) : UIColor(red: 0.0, green: 0.52, blue: 0.38, alpha: 1)
     })
     static let onMint = Color(UIColor { t in t.userInterfaceStyle == .dark ? UIColor.black : UIColor.white })
     // 回答正文：系统字体，行距舒展

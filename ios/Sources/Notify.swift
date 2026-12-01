@@ -175,6 +175,7 @@ struct NotifSheet: View {
 struct NotifDetail: View {
     let item: NotifItem
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dts
     @State private var done = ""
 
     var body: some View {
@@ -193,7 +194,8 @@ struct NotifDetail: View {
                 .padding(20)
             }
             .safeAreaBar(edge: .bottom) {
-                HStack(spacing: 12) {
+                let layout = dts.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+                layout {
                     Menu {
                         Button("10 分钟后") { later(Date().addingTimeInterval(600)) }
                         Button("1 小时后") { later(Date().addingTimeInterval(3600)) }
