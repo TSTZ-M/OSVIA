@@ -68,6 +68,7 @@
 		70B55B23DEAEBE2FFBBBFED8 /* BotActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F1FE275EA3CB62B3390FAE0 /* BotActivity.swift */; };
 		70FADF79CD2581E0EBDF540A /* TaskAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 515BACBDFB953B32A7C4D09A /* TaskAgent.swift */; };
 		71BDA34C83A521357D42B671 /* AgentTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B394B7497BEBCAA881B92AED /* AgentTools.swift */; };
+		73E8406421DC0DEEDDE6CC20 /* ModelSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F00218A161423488DB48C52 /* ModelSetup.swift */; };
 		7593CF3CED16851208A5C50F /* L10nExtra2.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9332C0FB383F2064968EBB4 /* L10nExtra2.swift */; };
 		77532A60DF2C827F1638BD21 /* OSVIALive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A41505DA06B7FD4BDC2A76AA /* OSVIALive.swift */; };
 		7D0774EC06D382125B1DDA9B /* Tasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C08053FF95F408B5FEF4F3 /* Tasks.swift */; };
@@ -230,6 +231,7 @@
 		99CCE391C784CE87CE760A61 /* AttachTray.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachTray.swift; sourceTree = "<group>"; };
 		9A3B657C874D94CD116D9910 /* LocalLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalLLM.swift; sourceTree = "<group>"; };
 		9CADEF0B566902D8C001BBA5 /* Safety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Safety.swift; sourceTree = "<group>"; };
+		9F00218A161423488DB48C52 /* ModelSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSetup.swift; sourceTree = "<group>"; };
 		A41505DA06B7FD4BDC2A76AA /* OSVIALive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSVIALive.swift; sourceTree = "<group>"; };
 		A5CCD158FCFAA3866AD71D81 /* Hands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hands.swift; sourceTree = "<group>"; };
 		A60CBB12F23D0DB99B04B80E /* Weather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Weather.swift; sourceTree = "<group>"; };
@@ -401,6 +403,7 @@
 				C4F2FA46DD1AAF3B622AFC65 /* Memory.swift */,
 				7019597CAA2452F89E593FE9 /* MemoryHubUI.swift */,
 				3C4F452CA02A2BA4CC346E8C /* ModelPicker.swift */,
+				9F00218A161423488DB48C52 /* ModelSetup.swift */,
 				EF2CCBA2BAD472E680AACB9E /* MoreTools.swift */,
 				F5E17C30F6F56FA06C933112 /* Nlp.swift */,
 				6FA3FD37FB7ED396BA79FFF8 /* Notify.swift */,
@@ -665,6 +668,7 @@
 				A9CE70796FDF808E5798B926 /* Memory.swift in Sources */,
 				8EC3FFA4046713AF57DB4E8E /* MemoryHubUI.swift in Sources */,
 				D7678408016A7AE036083B53 /* ModelPicker.swift in Sources */,
+				73E8406421DC0DEEDDE6CC20 /* ModelSetup.swift in Sources */,
 				E7C55FD80BE8922132F38257 /* MoreTools.swift in Sources */,
 				2880EAC059C3DC4BE51816D2 /* Nlp.swift in Sources */,
 				4CA29982C88EDB1837AE8A24 /* Notify.swift in Sources */,

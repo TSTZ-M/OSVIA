@@ -41,6 +41,23 @@ final class NotifTapTests: XCTestCase {
         expect(app, "季度报告正文", "点邮件通知没有打开那封邮件")
     }
 
+    // 没有任何可用模型时：输入框上方出现提示条，点开是设置页
+    func testZZModelGuideOpensSetup() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["OSVIA_SHOT"] = "nomodel"
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans-CN)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let bar = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "还没有可用的 AI 模型")).firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 20), "没有出现接模型的提示条")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "提示条"
+        shot.lifetime = .keepAlways
+        add(shot)
+        bar.tap()
+        expect(app, "不支持 Apple 智能", "点提示条没有打开设置页")
+    }
+
     private func tapBanner(_ title: String, timeout: TimeInterval) {
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: timeout), "没有收到通知：\(title)")

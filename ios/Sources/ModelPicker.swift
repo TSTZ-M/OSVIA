@@ -37,9 +37,22 @@ enum ModelPref {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
     }
 
+    // 只给模拟器截图和自检用：假装这台设备没有系统模型
+    static var hideSystemModel = false
     static var systemOK: Bool {
+        if hideSystemModel { return false }
         if case .available = SystemLanguageModel.default.availability { return true }
         return false
+    }
+
+    // 一个能用的模型都没有（只差云端授权的情况不算，发送时会弹授权框）
+    static var needsModel: Bool {
+        if effective != .system || systemOK { return false }
+        return !(CloudLLM.needsConsent && (mode == .auto || mode == .cloud))
+    }
+    static var systemReason: String {
+        if !hideSystemModel, case .unavailable(let r) = SystemLanguageModel.default.availability { return Agent.unavailableText("\(r)") }
+        return Agent.unavailableText("deviceNotEligible")
     }
 
     // 云端失败或没设置时，离线可用的下一个：本地大模型 → 系统自带

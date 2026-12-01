@@ -89,6 +89,9 @@ jobs:
           shot 14-notif-dark notif dark large
           shot 15-report report light large
           shot 16-report-dark report dark large
+          shot 17-nomodel nomodel light large
+          shot 18-setup setup light large
+          shot 19-nomodel-dark nomodel dark accessibility-large
           # 工具自检：在模拟器里真实调用
           xcrun simctl uninstall "$UDID" $BID 2>/dev/null || true
           xcrun simctl install "$UDID" "$APP"
@@ -151,6 +154,11 @@ jobs:
           sleep 7
           xcrun simctl io "$UDID" screenshot shots/21-store-settings.png
           sips -Z 1300 shots/21-store-settings.png >/dev/null
+          xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
+          SIMCTL_CHILD_OSVIA_SHOT=setup xcrun simctl launch "$UDID" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN
+          sleep 7
+          xcrun simctl io "$UDID" screenshot shots/22-store-setup.png
+          sips -Z 1300 shots/22-store-setup.png >/dev/null
           # 上架版包里不应有任何 MLX 内容
           APP=simStore/Build/Products/Debug-iphonesimulator/OSVIA.app
           { echo "SIZE_STORE $(du -sk "$APP" | cut -f1)K"; echo "SIZE_SIDELOAD $(du -sk simData/Build/Products/Debug-iphonesimulator/OSVIA.app 2>/dev/null | cut -f1)K"; find "$APP" -iname '*mlx*' -o -name '*.metallib'; } > shots/store-bundle.txt
