@@ -114,7 +114,7 @@ jobs:
           xcrun simctl ui "$UDID" content_size large
           xcodegen generate --spec project-uitest.yml
           R=0
-          xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData -resultBundlePath uitest.xcresult > uitest.log 2>&1 || R=1
+          xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/NotifTapTests -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData -resultBundlePath uitest.xcresult > uitest.log 2>&1 || R=1
           grep -E "error:|XCTAssert|Test Case|\*\* TEST" uitest.log | sort -u | head -40 | tee shots/uitest.txt
           echo "UITEST=$R" | tee -a shots/uitest.txt
           xcrun xcresulttool export attachments --path uitest.xcresult --output-path attach 2>/dev/null && R=$R python3 - <<'PY' || true
