@@ -240,32 +240,37 @@ struct MDBlockView: View, Equatable {
     }
 }
 
-// 表格：横向可滚动，首行加粗，行间细线
+// 表格：放得下就铺满宽度，放不下才横向滚动；首行加粗带底色，行间细线
 struct MDTable: View {
     let rows: [[String]]
 
     private var cols: Int { rows.map { $0.count }.max() ?? 0 }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-                ForEach(rows.indices, id: \.self) { r in
-                    GridRow {
-                        ForEach(0..<cols, id: \.self) { c in
-                            Text(MD.attr(c < rows[r].count ? rows[r][c] : ""))
-                                .fontSz(14.5, weight: r == 0 ? .semibold : .regular)
-                                .foregroundStyle(Brand.ink)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
-                                .frame(minWidth: 72, alignment: .leading)
-                        }
-                    }
-                    .background(r == 0 ? Brand.codeBg : Color.clear)
-                    Divider()
-                }
-            }
+        ViewThatFits(in: .horizontal) {
+            grid
+            ScrollView(.horizontal, showsIndicators: false) { grid }
         }
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Brand.line, lineWidth: 0.5))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var grid: some View {
+        Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+            ForEach(rows.indices, id: \.self) { r in
+                GridRow {
+                    ForEach(0..<cols, id: \.self) { c in
+                        Text(MD.attr(c < rows[r].count ? rows[r][c] : ""))
+                            .fontSz(14.5, weight: r == 0 ? .semibold : .regular)
+                            .foregroundStyle(Brand.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .frame(minWidth: 72, maxWidth: .infinity, alignment: .leading)
+                            .background(r == 0 ? Brand.codeBg : Color.clear)
+                    }
+                }
+                if r < rows.count - 1 { Divider().gridCellUnsizedAxes(.horizontal) }
+            }
+        }
     }
 }

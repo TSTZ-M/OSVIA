@@ -9,6 +9,7 @@ enum ShotHooks {
     @MainActor static func apply() {
         guard !done, let screen = ProcessInfo.processInfo.environment["OSVIA_SHOT"] else { return }
         done = true
+        if screen.hasPrefix("store-") { store(String(screen.dropFirst(6))); return }
         let id = seed()
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 800_000_000)
@@ -24,6 +25,18 @@ enum ShotHooks {
                               ["demo:42", 1, 42, 1, "张三", "zhangsan@example.com", "季度报告正文", Date().timeIntervalSince1970, "important", ""])
                 Sys.notify(id: "mail.1.42", title: "邮件实测", body: "张三：季度报告", at: Date().addingTimeInterval(12))
             case "chat": Agent.shared.open(id)
+            case "table":
+                // 宽表格：检查放不下时能横向滚动
+                Agent.shared.open(conv("宽表格", 10, pin: 0, [("user", "对比一下三个方案"), ("assistant", """
+                | 方案 | 适合场景 | 主要优点 | 主要风险 | 预计周期 |
+                |---|---|---|---|---|
+                | 甲 | 先上线再迭代 | 见效快、投入小 | 后期返工较多 | 两周 |
+                | 乙 | 一次做完整 | 结构清楚好维护 | 周期长 | 两个月 |
+
+                | 项目 | 状态 |
+                |---|---|
+                | 评审 | 通过 |
+                """)]))
             case "nomodel":
                 ModelPref.hideSystemModel = true
                 AppState.shared.modelTick += 1
@@ -96,16 +109,69 @@ enum ShotHooks {
         try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
     }
 
-    private static func seed() -> Int {
-        let now = Date().timeIntervalSince1970
-        func conv(_ title: String, _ ago: Double, pin: Int, _ msgs: [(String, String)]) -> Int {
-            let c = Int(DB.shared.run("INSERT INTO conv(title,ts) VALUES(?,?)", [title, now - ago]))
-            DB.shared.run("UPDATE conv SET pin=? WHERE id=?", [pin, c])
-            for m in msgs {
-                DB.shared.run("INSERT INTO msg(role,text,ts,conv,files,meta) VALUES(?,?,?,?,?,?)", [m.0, m.1, now - ago, c, "", ""])
-            }
-            return c
+    private static func conv(_ title: String, _ ago: Double, pin: Int, _ msgs: [(String, String)], now: Date = Date()) -> Int {
+        let ts = now.timeIntervalSince1970 - ago
+        let c = Int(DB.shared.run("INSERT INTO conv(title,ts) VALUES(?,?)", [title, ts]))
+        DB.shared.run("UPDATE conv SET pin=? WHERE id=?", [pin, c])
+        for m in msgs {
+            DB.shared.run("INSERT INTO msg(role,text,ts,conv,files,meta) VALUES(?,?,?,?,?,?)", [m.0, m.1, ts, c, "", ""])
         }
+        return c
+    }
+
+    // 商店截图用的演示内容：只展示 App 真能做到的事，数字都核过
+    @MainActor private static func store(_ screen: String) {
+        // 时间固定在今天 9:30 之前，和状态栏的 9:41 对得上，出图时刻不影响画面
+        let t = Calendar.current.startOfDay(for: Date()).addingTimeInterval(9.5 * 3600)
+        _ = conv("读书笔记整理", 86_400 * 6 + 2_700, pin: 0, [("user", "整理一下读书笔记"), ("assistant", "好的。")], now: t)
+        _ = conv("三周健身计划", 86_400 * 3 - 18_000, pin: 0, [("user", "排一个三周健身计划"), ("assistant", "好的。")], now: t)
+        _ = conv("周末东京行程", 86_400 - 36_000, pin: 0, [("user", "帮我排一下周末东京的行程"), ("assistant", "好的。")], now: t)
+        let write = conv("催方案的说法", 1_800, pin: 0, [("user", "把这句话改得客气一点，再给个英文版：方案下周二之前必须给我。"), ("assistant", """
+        ## 中文
+        辛苦您在下周二前把方案发我，方便我安排后续评审。如时间上有困难，也请提前告诉我。
+
+        ## English
+        Could you please send me the proposal by next Tuesday, so I can arrange the review? If that timing is difficult, just let me know in advance.
+        """)], now: t)
+        let calc = conv("房贷月供计算", 900, pin: 0, [("user", "房贷 120 万，30 年，利率 3.1%，月供多少？"), ("assistant", """
+        等额本息，每月还 **5,124.20 元**。
+
+        | 项目 | 金额（元） |
+        |---|---|
+        | 贷款本金 | 1,200,000.00 |
+        | 总利息 | 644,710.84 |
+        | 还款总额 | 1,844,710.84 |
+
+        改用等额本金：首月 6,433.33 元，之后逐月减少，总利息 559,550.00 元。
+        """)], now: t)
+        let plan = conv("本周工作安排", 60, pin: 1, [("user", "这周要交季度汇报，周三有评审会，周五想早点走。帮我排一下。"), ("assistant", """
+        按截止时间倒排，周五下午能空出来：
+
+        | 时间 | 要做的事 |
+        |---|---|
+        | 周一 | 汇总数据，列提纲 |
+        | 周二 | 写初稿，做图表 |
+        | 周三 | 评审会，记修改意见 |
+        | 周四 | 改稿定版并发出 |
+        | 周五上午 | 收尾，下午留白 |
+
+        要不要把周三的评审会加到日历，周四下班前再提醒你发稿？
+        """)], now: t)
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            switch screen {
+            case "calc": Agent.shared.open(calc)
+            case "write": Agent.shared.open(write)
+            case "tools": AppState.shared.page = .tools
+            case "drawer":
+                Agent.shared.open(plan)
+                AppState.shared.drawer = true
+            default: Agent.shared.open(plan)
+            }
+        }
+    }
+
+    private static func seed() -> Int {
         _ = conv("周末东京行程", 86_400 * 3, pin: 0, [("user", "帮我排一下周末东京的行程"), ("assistant", "好的。")])
         _ = conv("季度汇报提纲", 86_400, pin: 1, [("user", "写个季度汇报提纲"), ("assistant", "好的。")])
         let answer = """
