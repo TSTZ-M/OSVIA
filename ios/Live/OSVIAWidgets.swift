@@ -179,6 +179,7 @@ struct OSVIALiveBundle: WidgetBundle {
         OSVIALiveActivity()
         OSVIAAlarmLiveActivity()
         OSVIAQuickWidget()
+        OSVIATodayWidget()
         OSVIAVoiceControl()
         OSVIAChatControl()
     }

@@ -35,6 +35,8 @@ struct OSVIAApp: App {
         L10n.bootstrap()
         Mail.registerBG()
         Bark.registerBG()
+        // 灵动岛 / 锁屏上的「停止」按钮由系统在本进程里执行
+        LiveHooks.stop = { await Live.userStop() }
         UNUserNotificationCenter.current().delegate = NotifDelegate.shared
         NotifDelegate.registerActions()
         // 主题只保留「跟随系统 / 浅色 / 深色」，升级后默认恢复为跟随系统
@@ -62,6 +64,7 @@ struct OSVIAApp: App {
                 AppTheme.apply(appearance)
                 NotifDelegate.registerActions()
                 Live.sweep()
+                TodayAccess.reload()
                 Bark.startLoop()
                 Account.scheduleSync(after: 6)
                 // 等界面稳定下来再做自动任务；安全模式下不跑邮件同步和进化
@@ -121,6 +124,8 @@ enum URLRouter {
             NotifRouter.show(.tasks)
         case "new":
             Agent.shared.newChat()
+        case "allow":
+            Task { await TodayAccess.request() }
         case "clock":
             ClockBridge.callback(q)
         case "connector":

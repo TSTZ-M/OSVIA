@@ -20,6 +20,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>「今日」小组件显示今天的日程</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>「今日」小组件显示并勾选今天的提醒事项</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>

@@ -558,5 +558,6 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 下载本地模型 ⇒ Download an on-device model
 下载后可离线使用。文件较大，建议连 Wi‑Fi。 ⇒ Works offline after download. Large file; use Wi‑Fi.
 系统自带模型 ⇒ Built-in system model
+共 {} 步 · 用时 {} 秒 ⇒ {} steps · {} s
 """#
 }

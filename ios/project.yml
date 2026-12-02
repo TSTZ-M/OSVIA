@@ -159,6 +159,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSCalendarsFullAccessUsageDescription: 「今日」小组件显示今天的日程
+        NSRemindersFullAccessUsageDescription: 「今日」小组件显示并勾选今天的提醒事项
 schemes:
   OSVIA:
     build:
