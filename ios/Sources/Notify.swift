@@ -124,6 +124,8 @@ enum NotifRouter {
             .dynamicTypeSize(...DynamicTypeSize.accessibility3)
             .tint(Brand.accent))
         host.overrideUserInterfaceStyle = AppTheme.style(UserDefaults.standard.integer(forKey: "appearance"))
+        // 半透明的弹窗底会让文字落在后面的对话内容上，读起来费劲：用不透明底色
+        host.view.backgroundColor = .systemBackground
         if !item.isMail { host.sheetPresentationController?.detents = [.medium(), .large()] }
         host.sheetPresentationController?.prefersGrabberVisible = true
         shown = host
@@ -175,6 +177,7 @@ struct NotifSheet: View {
 struct NotifDetail: View {
     let item: NotifItem
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dts
     @State private var done = ""
 
     var body: some View {
@@ -193,7 +196,8 @@ struct NotifDetail: View {
                 .padding(20)
             }
             .safeAreaBar(edge: .bottom) {
-                HStack(spacing: 12) {
+                let layout = dts.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+                layout {
                     Menu {
                         Button("10 分钟后") { later(Date().addingTimeInterval(600)) }
                         Button("1 小时后") { later(Date().addingTimeInterval(3600)) }

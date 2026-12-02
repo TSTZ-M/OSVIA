@@ -151,7 +151,7 @@ struct SafetyBanner: View {
             Image(systemName: "shield.lefthalf.filled").foregroundStyle(.orange).padding(.top, 2)
             Text(L10n.tr(s.notice)).font(.footnote).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
-            Button(L10n.tr("恢复")) { Safety.restore() }
+            Button { Safety.restore() } label: { Text(L10n.tr("恢复")).bannerHit() }
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Brand.mint)
         }
@@ -165,7 +165,7 @@ struct SafetyBanner: View {
             Text(copied ? "已复制，直接粘贴发给开发者" : "上次异常退出，已记下现场。点「复制」发给开发者，就能定位原因。")
                 .font(.footnote).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
-            Button(copied ? "收起" : "复制") {
+            Button {
                 if copied {
                     Diag.acknowledge()
                     copied = false
@@ -173,17 +173,22 @@ struct SafetyBanner: View {
                     UIPasteboard.general.string = Diag.report()
                     copied = true
                 }
-            }
+            } label: { Text(copied ? "收起" : "复制").bannerHit() }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Brand.mint)
             if !copied {
-                Button("忽略") { Diag.acknowledge() }
+                Button { Diag.acknowledge() } label: { Text("忽略").bannerHit() }
                     .font(.footnote)
                     .foregroundStyle(Brand.sub)
             }
         }
         .modifier(BannerStyle())
     }
+}
+
+private extension View {
+    // 提示条里的文字按钮：点击区域撑到够大
+    func bannerHit() -> some View { frame(minWidth: 36, minHeight: 36).contentShape(Rectangle()) }
 }
 
 private struct BannerStyle: ViewModifier {

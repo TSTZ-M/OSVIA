@@ -1,0 +1,69 @@
+# 无障碍体检：模拟器里逐页跑系统审计，结果推到 ci-a11y 分支
+name: OSVIA-a11y
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, ipa, ci-shots, store-shots, ci-a11y]
+    paths:
+      - 'ios/Sources/**'
+      - 'ios/UITests/AccessibilityAuditTests.swift'
+      - '.github/workflows/OSVIA-a11y.yml'
+concurrency:
+  group: OSVIA-a11y
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          NEW=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$NEW" ]; then sudo xcode-select -s "$NEW/Contents/Developer"; fi
+          xcodebuild -version
+      - name: Run accessibility audit
+        run: |
+          swift tools/make_icon.swift Sources/Assets.xcassets/AppIcon.appiconset/icon.png
+          brew install xcodegen
+          xcodegen generate --spec project-uitest.yml
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          best=None
+          for rt,devs in json.load(sys.stdin)["devices"].items():
+              m=re.search(r"iOS-(\d+)-(\d+)",rt)
+              if not m: continue
+              for d in devs:
+                  n=re.fullmatch(r"iPhone (\d+)( Pro)?",d["name"])
+                  if not n: continue
+                  k=(int(m[1]),int(m[2]),int(n[1]),0 if n[2] else 1)
+                  if best is None or k>best[0]: best=(k,d["udid"])
+          print(best[1])')
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          mkdir -p out
+          R=0
+          xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/AccessibilityAuditTests -skip-testing:OSVIAUITests/AccessibilityAuditTests/testHighContrast -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData > test.log 2>&1 || R=1
+          xcrun simctl ui "$UDID" increase_contrast enabled
+          xcodebuild test-without-building -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/AccessibilityAuditTests/testHighContrast -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath simData >> test.log 2>&1 || R=1
+          grep -E '^A11Y\|' test.log > out/a11y.txt || true
+          cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips out/ 2>/dev/null || true
+          grep -m3 -B8 'Invalid target app' test.log | cut -c1-300 > out/invalid.txt || true
+          grep -E "error:|Test Case|\*\* TEST" test.log | sort -u | head -30 > out/log.txt || true
+          echo "$GITHUB_SHA EXIT=$R" >> out/log.txt
+          cat out/log.txt; grep '|total|' out/a11y.txt || true
+          [ "$R" = 0 ]
+      - name: Publish to ci-a11y branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          W=$(mktemp -d); cp out/* "$W/" || exit 0; cd "$W"
+          git init -q -b ci-a11y
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git add -A; git commit -q -m "a11y $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-a11y

@@ -220,7 +220,7 @@ struct MailView: View {
 
     private func point(_ icon: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon).fontSz(14).foregroundStyle(Brand.mint).frame(width: 20)
+            Image(systemName: icon).fontSz(14).foregroundStyle(Brand.mint).frame(width: 20).accessibilityHidden(true)
             Text(text).fontSz(14.5).foregroundStyle(Brand.sub)
         }
     }

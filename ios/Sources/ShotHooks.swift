@@ -75,7 +75,15 @@ enum ShotHooks {
         await run("save_to_kb", ["name": "自检", "content": "第二份"], expect: "自检 2")
         UIPasteboard.general.string = "剪贴板自检"
         await run("read_clipboard", [:], expect: "剪贴板自检")
-        await run("download_file", ["url": "https://raw.githubusercontent.com/TSTZ-M/OSVIA/main/OSVIA-source.json"], expect: "已下载")
+        // 联网的一项偶尔超时（云端网络抖动），最多试三次，只有每次都失败才算失败
+        for attempt in 1...3 {
+            let r = await AgentTools.run(ToolCall(name: "download_file", args: ["url": "https://raw.githubusercontent.com/TSTZ-M/OSVIA/main/OSVIA-source.json"]), trace: tr, cloud: true)
+            if r.ok && r.text.contains("已下载") || attempt == 3 {
+                check("download_file 已下载", r.ok && r.text.contains("已下载"), r.text)
+                break
+            }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+        }
         await run("download_file", ["url": "https://127.0.0.1/a"], expect: "公网", ok: false)
         await run("cancel_alarm", ["q": "07:30"], expect: "没有闹钟")
         await run("cancel_reminder", ["q": "喝水"], expect: "没有待发提醒")
