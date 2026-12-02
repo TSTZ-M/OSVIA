@@ -124,6 +124,8 @@ enum NotifRouter {
             .dynamicTypeSize(...DynamicTypeSize.accessibility3)
             .tint(Brand.accent))
         host.overrideUserInterfaceStyle = AppTheme.style(UserDefaults.standard.integer(forKey: "appearance"))
+        // 半透明的弹窗底会让文字落在后面的对话内容上，读起来费劲：用不透明底色
+        host.view.backgroundColor = .systemBackground
         if !item.isMail { host.sheetPresentationController?.detents = [.medium(), .large()] }
         host.sheetPresentationController?.prefersGrabberVisible = true
         shown = host

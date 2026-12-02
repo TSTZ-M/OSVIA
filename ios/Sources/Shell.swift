@@ -32,6 +32,8 @@ struct RootView: View {
                 DrawerView(width: w)
                     .frame(width: w)
                     .id(l10n.version)
+                    // 侧栏关着时整个藏在对话页后面，不能让 VoiceOver 读到它
+                    .accessibilityHidden(!state.drawer)
                 // 注意顺序：点击遮罩必须在 offset 之前加，才会跟着对话页一起右移；
                 // 否则它会盖在侧栏上，把侧栏里所有点击都当成「收起侧栏」。
                 ChatView()
@@ -46,7 +48,10 @@ struct RootView: View {
                         }
                     }
                     .offset(x: state.drawer ? w : 0)
+                    // 侧栏打开时，对话页只是个遮罩：不读出，也不让焦点跑进去
+                    .accessibilityHidden(state.drawer)
             }
+            .accessibilityAction(.escape) { state.drawer = false }
             .background(Brand.bg)
             .animation(.easeOut(duration: 0.25), value: state.drawer)
             .gesture(

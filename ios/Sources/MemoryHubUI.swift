@@ -262,6 +262,7 @@ struct MemoryHubView: View {
     var header: some View {
         VStack(spacing: 8) {
             Image(systemName: "brain.head.profile")
+                .accessibilityHidden(true)
                 .font(.system(size: 26, weight: .medium))
                 .foregroundStyle(Brand.mint)
                 .frame(width: 58, height: 58)
