@@ -57,6 +57,7 @@
 		55346F22EA0BC79262C7A6DC /* BrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED1AA84663C25D2EB051C07 /* BrandMark.swift */; };
 		582A294CC241ED39C67893FA /* L10nUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F63F20AC69F28D3D5527E2F /* L10nUI.swift */; };
 		598E6377851B17A330307EE6 /* ScriptEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD8B0A149E53EFBCB810961 /* ScriptEngine.swift */; };
+		599FFE0CBF1F1FB9FCE9F4E3 /* TodayAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ACD0D23393908FCD68A29BA /* TodayAccess.swift */; };
 		5C35642E6F271B34026E29A3 /* ConvertUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2938617CCBEE62C33163F03E /* ConvertUI.swift */; };
 		5EB8439FA6F5B7DFB2DD327B /* MCPOAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9FA8FE73C76A90F5F4E858 /* MCPOAuth.swift */; };
 		6040526B87D1F426A2BE4D03 /* BrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED1AA84663C25D2EB051C07 /* BrandMark.swift */; };
@@ -67,6 +68,7 @@
 		6C9F8B533599478C31DF2BDE /* OSVIAControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867BDE5FE198596272566764 /* OSVIAControls.swift */; };
 		70B55B23DEAEBE2FFBBBFED8 /* BotActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F1FE275EA3CB62B3390FAE0 /* BotActivity.swift */; };
 		70FADF79CD2581E0EBDF540A /* TaskAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 515BACBDFB953B32A7C4D09A /* TaskAgent.swift */; };
+		71B4ECA412ABA309F6F40C1C /* OSVIAToday.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6A69128A0E228D33D9BCC6 /* OSVIAToday.swift */; };
 		71BDA34C83A521357D42B671 /* AgentTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B394B7497BEBCAA881B92AED /* AgentTools.swift */; };
 		73E8406421DC0DEEDDE6CC20 /* ModelSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F00218A161423488DB48C52 /* ModelSetup.swift */; };
 		7593CF3CED16851208A5C50F /* L10nExtra2.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9332C0FB383F2064968EBB4 /* L10nExtra2.swift */; };
@@ -191,6 +193,7 @@
 		4A4A38C4EFF9816807ECD28B /* Inputs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inputs.swift; sourceTree = "<group>"; };
 		4B09D14F0B5F469FF33D5670 /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
 		4DB40CE77AE6B917BE5E81F2 /* ChatViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViews.swift; sourceTree = "<group>"; };
+		4E6A69128A0E228D33D9BCC6 /* OSVIAToday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSVIAToday.swift; sourceTree = "<group>"; };
 		4E9FA8FE73C76A90F5F4E858 /* MCPOAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPOAuth.swift; sourceTree = "<group>"; };
 		4F2F9FCE5D72ADF412997D85 /* Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Steps.swift; sourceTree = "<group>"; };
 		515BACBDFB953B32A7C4D09A /* TaskAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskAgent.swift; sourceTree = "<group>"; };
@@ -217,6 +220,7 @@
 		7F8CFE11AF6E6BF419762DDE /* Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Live.swift; sourceTree = "<group>"; };
 		85EC833F9255E492541A0D89 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Device.swift; sourceTree = "<group>"; };
 		867BDE5FE198596272566764 /* OSVIAControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSVIAControls.swift; sourceTree = "<group>"; };
+		8ACD0D23393908FCD68A29BA /* TodayAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayAccess.swift; sourceTree = "<group>"; };
 		8AE9B4B23C55E3FB8C91408B /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 		8BAD25B4985A88F27C981767 /* Hands3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hands3.swift; sourceTree = "<group>"; };
 		8C056D018B93423E5C3F5080 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -319,6 +323,7 @@
 				0937CBEBB94632B0B3D727B6 /* OSVIAAlarmLive.swift */,
 				867BDE5FE198596272566764 /* OSVIAControls.swift */,
 				A41505DA06B7FD4BDC2A76AA /* OSVIALive.swift */,
+				4E6A69128A0E228D33D9BCC6 /* OSVIAToday.swift */,
 				E6239B4BD0E3A6300C739265 /* OSVIAWidgets.swift */,
 			);
 			path = Live;
@@ -431,6 +436,7 @@
 				515BACBDFB953B32A7C4D09A /* TaskAgent.swift */,
 				94C08053FF95F408B5FEF4F3 /* Tasks.swift */,
 				25EA8D0EA418BC74F7A9CDF5 /* TasksPage.swift */,
+				8ACD0D23393908FCD68A29BA /* TodayAccess.swift */,
 				243399436BFAAD0722DDBA70 /* Toolkit.swift */,
 				CF9A20155121B2A649DE7A86 /* Toolkit2.swift */,
 				385F35EAC7A6F013CFD73513 /* Tools.swift */,
@@ -590,6 +596,7 @@
 				474BAA2C66D50CE3369D0B5B /* OSVIAAlarmLive.swift in Sources */,
 				6C9F8B533599478C31DF2BDE /* OSVIAControls.swift in Sources */,
 				77532A60DF2C827F1638BD21 /* OSVIALive.swift in Sources */,
+				71B4ECA412ABA309F6F40C1C /* OSVIAToday.swift in Sources */,
 				8A8BCBD7D369B13421EF6796 /* OSVIAWidgets.swift in Sources */,
 				9D87B3DE6A65E1ABD208C494 /* OpenIntents.swift in Sources */,
 			);
@@ -697,6 +704,7 @@
 				70FADF79CD2581E0EBDF540A /* TaskAgent.swift in Sources */,
 				7D0774EC06D382125B1DDA9B /* Tasks.swift in Sources */,
 				FC68683145D4A4932802B7CE /* TasksPage.swift in Sources */,
+				599FFE0CBF1F1FB9FCE9F4E3 /* TodayAccess.swift in Sources */,
 				9D5A95A28A2E6F08C0DBC344 /* ToolUI.swift in Sources */,
 				4109DD4B6F708203259E2DA3 /* Toolkit.swift in Sources */,
 				1E2716C45B28B481CB28CAD9 /* Toolkit2.swift in Sources */,

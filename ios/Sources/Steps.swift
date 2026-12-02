@@ -72,6 +72,7 @@ final class Tracer {
         let s = Step(kind: kind, title: L10n.tr(title), detail: detail)
         starts[s.id] = Date()
         Agent.shared.mutate(mid) { $0.steps.append(s) }
+        Live.step(kind, s.title)
         return s.id
     }
 

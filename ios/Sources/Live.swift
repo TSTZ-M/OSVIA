@@ -76,18 +76,23 @@ enum Live {
         return usable.first
     }
 
-    // 切换到某个状态（已有就更新，没有就新建）
-    static func set(_ p: Phase, _ subtitle: String? = nil) {
+    // 切换到某个状态（已有就更新，没有就新建）。step：正在做的这一步（标题与 SF 符号），岛上单独一行显示
+    static func set(_ p: Phase, _ subtitle: String? = nil, step: (title: String, icon: String)? = nil) {
         guard enabled else { return }
         let sub = L10n.tr(subtitle ?? p.text)
         let detail: String? = query.isEmpty ? nil : query
         startBeat()
         enqueue {
             let existing = await assistant()
-            // 上一次已经显示「完成」的话，这是一次新请求，计时从头开始
+            // 上一次已经显示「完成」的话，这是一次新请求，计时和步数从头开始
             let prev = existing?.content.state
-            let started = (prev?.phase == Phase.done.rawValue ? nil : prev?.started) ?? Date()
-            let st = BotActivityAttributes.ContentState(title: Brand.name, subtitle: sub, end: nil, phase: p.rawValue, detail: detail, started: started)
+            let fresh = prev == nil || prev?.phase == Phase.done.rawValue
+            let started = (fresh ? nil : prev?.started) ?? Date()
+            let count = (fresh ? 0 : prev?.stepCount ?? 0) + (step == nil ? 0 : 1)
+            var st = BotActivityAttributes.ContentState(title: Brand.name, subtitle: sub, end: nil, phase: p.rawValue, detail: detail, started: started)
+            st.step = step?.title
+            st.stepIcon = step?.icon
+            st.stepCount = count == 0 ? nil : count
             let content = ActivityContent(state: st, staleDate: Date().addingTimeInterval(180), relevanceScore: 80)
             if let a = existing {
                 await a.update(content)
@@ -96,6 +101,41 @@ enum Live {
             }
         }
     }
+
+    private static var lastStep = ""
+
+    // 回答过程里每开始一步（搜索、读网页、查日历……）就把这一步显示到岛上。相同的一步不重复更新，省系统的更新额度
+    static func step(_ kind: StepKind, _ title: String) {
+        guard enabled, !title.isEmpty else { return }
+        let key = kind.rawValue + title
+        guard key != lastStep else { return }
+        lastStep = key
+        let phase: Phase
+        switch kind {
+        case .search, .read: phase = .searching
+        case .think, .memory, .plan: phase = .thinking
+        default: phase = .working
+        }
+        set(phase, nil, step: (title, kind.icon))
+    }
+
+    // 用户在灵动岛 / 锁屏上点了「停止」。应用被系统在后台拉起、当时没有任务在跑时，直接把残留的活动收掉
+    static func userStop() async {
+        let busy = await MainActor.run { Agent.shared.busy }
+        guard busy else {
+            stopBeat()
+            await enqueue {
+                for a in Activity<BotActivityAttributes>.activities where a.attributes.kind == "think" {
+                    await a.end(nil, dismissalPolicy: .immediate)
+                }
+            }.value
+            return
+        }
+        stopped = true
+        await MainActor.run { Agent.shared.stop() }
+    }
+
+    private static var stopped = false
 
     // 语音输入：开始时显示「聆听中」，结束时如果还停在聆听状态就收起
     static func listening(_ on: Bool) {
@@ -116,6 +156,7 @@ enum Live {
     static func thinking(_ on: Bool, query q: String? = nil) {
         if on {
             if let q { query = String(q.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces).prefix(30)) }
+            lastStep = ""
             set(.thinking)
         } else {
             finish()
@@ -124,12 +165,20 @@ enum Live {
 
     static func finish() {
         stopBeat()
+        lastStep = ""
+        let wasStopped = stopped
+        stopped = false
         guard enabled else { return }
-        let sub = L10n.tr(Phase.done.text)
+        let sub = L10n.tr(wasStopped ? "已停止" : Phase.done.text)
         let detail: String? = query.isEmpty ? nil : query
         enqueue {
             guard let a = await assistant() else { return }
-            let st = BotActivityAttributes.ContentState(title: Brand.name, subtitle: sub, end: nil, phase: Phase.done.rawValue, detail: detail, started: a.content.state.started)
+            var st = BotActivityAttributes.ContentState(title: Brand.name, subtitle: sub, end: nil, phase: Phase.done.rawValue, detail: detail, started: a.content.state.started)
+            st.stepCount = a.content.state.stepCount
+            // 完成摘要只给步数和用时，不把回答内容放到锁屏上
+            if !wasStopped, let n = st.stepCount, let s = st.started {
+                st.result = L10n.f("共 {} 步 · 用时 {} 秒", "\(n)", "\(max(1, Int(Date().timeIntervalSince(s))))")
+            }
             await a.update(ActivityContent(state: st, staleDate: Date().addingTimeInterval(30), relevanceScore: 80))
         }
         // 两秒后收起。用后台任务护住这段等待：用户刚好切走应用时也能收掉，不会残留

@@ -79,50 +79,84 @@ private struct Elapsed: View {
     }
 }
 
-// 进度条 + 已用时，放在最下面一行
+// 「停止」小按钮：灵动岛和锁屏上直接中断正在回答的任务（系统在应用进程里执行）
+private struct StopButton: View {
+    var body: some View {
+        Button(intent: StopAssistantIntent()) {
+            Label { Text("Stop") } icon: { Image(systemName: "stop.fill") }
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(BrandPalette.mint.opacity(0.18), in: Capsule())
+                .foregroundStyle(BrandPalette.mint)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private extension BotActivityAttributes.ContentState {
+    // 在跑的阶段才有「停止」；聆听时系统自己管，完成后没有可停的
+    var running: Bool { phase == "thinking" || phase == "searching" || phase == "working" }
+}
+
+// 进度条 + 已用时（完成后换成「共几步 · 用时」）+ 停止，放在最下面一行
 private struct ProgressRow: View {
     let state: BotActivityAttributes.ContentState
+    var stale = false
 
     var body: some View {
-        if state.phase != "listening" {
-            HStack(spacing: 10) {
-                StepBar(phase: state.phase)
-                Elapsed(start: state.started, phase: state.phase)
-            }
-        } else if state.started != nil {
-            HStack {
+        HStack(spacing: 10) {
+            if state.phase != "listening" {
+                StepBar(phase: state.phase).accessibilityHidden(true)
+            } else {
                 Spacer(minLength: 0)
+            }
+            if state.phase == "done", let r = state.result, !stale {
+                Text(r)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(BrandPalette.sub)
+                    .lineLimit(1)
+                    .fixedSize()
+            } else {
                 Elapsed(start: state.started, phase: state.phase)
             }
+            if state.running && !stale { StopButton() }
         }
     }
 }
 
-// 主标题：优先显示这次请求的一句话概述，没有就显示当前状态；状态作为副标题。超时没更新时提示一下
+// 主标题：优先显示这次请求的一句话概述，没有就显示当前步骤或状态；步骤（带图标）作为副标题。超时没更新时提示一下
 private struct Heading: View {
     let state: BotActivityAttributes.ContentState
     var stale = false
     var big: CGFloat = 16
 
     var body: some View {
-        let hasDetail = !(state.detail ?? "").isEmpty
+        let hasDetail = !(state.detail ?? "").isEmpty && !stale
+        let step = (!stale && state.phase != "done") ? (state.step ?? "") : ""
         let sub = stale ? String(localized: "Timed out - open the app") : state.subtitle
         VStack(alignment: .leading, spacing: 2) {
             Text("OSVIA")
                 .font(.system(size: 11, weight: .semibold))
                 .tracking(1.2)
                 .foregroundStyle(BrandPalette.mint)
-            Text(hasDetail && !stale ? (state.detail ?? "") : sub)
+            Text(hasDetail ? (state.detail ?? "") : (step.isEmpty ? sub : step))
                 .font(.system(size: big, weight: .semibold))
                 .foregroundStyle(BrandPalette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            if hasDetail && !stale {
-                Text(sub)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(BrandPalette.sub)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                .contentTransition(.opacity)
+            if hasDetail {
+                HStack(spacing: 5) {
+                    if !step.isEmpty, let icon = state.stepIcon {
+                        Image(systemName: icon).font(.system(size: 11, weight: .medium)).foregroundStyle(BrandPalette.mint)
+                    }
+                    Text(step.isEmpty ? sub : step)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(BrandPalette.sub)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -144,7 +178,7 @@ struct OSVIALiveActivity: Widget {
                     Spacer(minLength: 8)
                     PhaseIcon(phase: ctx.state.phase, size: 28)
                 }
-                ProgressRow(state: ctx.state)
+                ProgressRow(state: ctx.state, stale: ctx.isStale)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 16)
@@ -164,7 +198,7 @@ struct OSVIALiveActivity: Widget {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ProgressRow(state: ctx.state)
+                    ProgressRow(state: ctx.state, stale: ctx.isStale)
                         .padding(.top, 6)
                         .padding(.horizontal, 4)
                 }
