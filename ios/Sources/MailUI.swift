@@ -40,8 +40,9 @@ struct MailView: View {
     @State private var showSenders = false
     @State private var snoozeRow: Row?
     @State private var trSubs: [Int: String] = [:]          // 已翻译的主题（邮件 id → 译文）
+    @State private var trSums: [Int: String] = [:]          // 已翻译的摘要
     @State private var trCfg: TranslationSession.Configuration?
-    @State private var trTodo: [(id: Int, text: String)] = []
+    @State private var trTodo: [(key: String, text: String)] = []
     @State private var trTried = Set<Int>()                  // 这次打开已经试过的，翻不了的不反复试
 
     private func todo(_ r: Row) -> Bool { ["urgent", "reply"].contains(r.s("cat")) }
@@ -180,10 +181,12 @@ struct MailView: View {
             if !accounts.isEmpty { await sync(maxAge: 120) }
         }
         .translationTask(trCfg) { session in
-            let todo = trTodo
-            let out = await MailTr.translateSubjects(todo, with: session)
-            for (id, t) in out { MailTr.saveSubject(id, t) }
-            trSubs.merge(out) { $1 }
+            let out = await MailTr.translateItems(trTodo, with: session)
+            for (k, t) in out {
+                guard let id = Int(k.dropFirst()) else { continue }
+                if k.hasPrefix("s") { MailTr.saveList(id, subject: t); trSubs[id] = t }
+                else { MailTr.saveList(id, sum: t); trSums[id] = t }
+            }
         }
         .confirmationDialog("删除这封邮件？", isPresented: Binding(get: { trashID != nil }, set: { if !$0 { trashID = nil } }), titleVisibility: .visible) {
             Button("删除", role: .destructive) {
@@ -411,7 +414,7 @@ struct MailView: View {
                     Image(systemName: sel.contains(id) ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(sel.contains(id) ? Brand.mint : Brand.sub)
-                    MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id])
+                    MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id], trSummary: trSums[id])
                 }
                 .contentShape(Rectangle())
             }
@@ -420,7 +423,7 @@ struct MailView: View {
             NavigationLink {
                 MailDetailView(id: id, onChange: reload)
             } label: {
-                MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id])
+                MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id], trSummary: trSums[id])
             }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button { quick(id, unread ? "read" : "unread") } label: {
@@ -485,24 +488,38 @@ struct MailView: View {
         prepareTranslations()
     }
 
-    // 列表里外语邮件的主题：先用本机缓存，缺的（语言包已下载的语言）后台批量翻译
+    // 列表里外语邮件的主题和摘要：先用本机缓存，缺的（语言包已下载的语言）后台批量翻译
     private func prepareTranslations() {
-        guard MailTr.auto, MailTr.listOn else { trSubs = [:]; return }
+        guard MailTr.auto, MailTr.listOn else { trSubs = [:]; trSums = [:]; return }
         let rows = Array(items.prefix(60))
-        let ids = rows.map { $0.i("id") }
-        trSubs = MailTr.cachedSubjects(ids)
-        let missing = rows.filter { trSubs[$0.i("id")] == nil && !trTried.contains($0.i("id")) }
-        let cands: [(id: Int, text: String, lang: String)] = missing.prefix(25).compactMap { r in
+        let cache = MailTr.cachedList(rows.map { $0.i("id") })
+        trSubs = cache.subjects
+        trSums = cache.sums
+        var cands: [(key: String, text: String, lang: String)] = []
+        var ids: [Int] = []
+        for r in rows where cands.count < 40 {
+            let id = r.i("id")
+            guard !trTried.contains(id) else { continue }
             let subj = r.s("subject").trimmingCharacters(in: .whitespaces)
-            guard !subj.isEmpty, let lang = MailTr.foreign(subj + ". " + r.s("snippet")) else { return nil }
-            return (r.i("id"), subj, lang)
+            let sum = r.s("summary").trimmingCharacters(in: .whitespaces)
+            var hit = false
+            if trSubs[id] == nil, !subj.isEmpty, let lang = MailTr.foreign(subj + ". " + r.s("snippet")) {
+                cands.append(("s\(id)", subj, lang)); hit = true
+            }
+            // 摘要本来应该是你的语言；旧邮件或本机小模型没照做时，在这里补译
+            if trSums[id] == nil, !sum.isEmpty, let lang = MailTr.foreign(sum) {
+                cands.append(("m\(id)", sum, lang)); hit = true
+            }
+            if hit { ids.append(id) }
         }
         guard !cands.isEmpty else { return }
-        for c in cands { trTried.insert(c.id) }
+        for id in ids { trTried.insert(id) }
         Task {
-            var ready: [(id: Int, text: String)] = []
+            var installed: [String: Bool] = [:]
+            var ready: [(key: String, text: String)] = []
             for c in cands {
-                if await MailTr.status(from: c.lang) == .installed { ready.append((id: c.id, text: c.text)) }
+                if installed[c.lang] == nil { installed[c.lang] = await MailTr.status(from: c.lang) == .installed }
+                if installed[c.lang] == true { ready.append((key: c.key, text: c.text)) }
             }
             guard !ready.isEmpty else { return }
             trTodo = ready
@@ -524,6 +541,7 @@ struct MailRow: View {
     var tag: (name: String, color: Color)?
     var vip = false
     var trSubject: String?      // 自动翻译好的主题；有就显示译文并带一个小标记
+    var trSummary: String?      // 自动翻译好的摘要
 
     var body: some View {
         let unread = r.i("unread") == 1
@@ -564,7 +582,7 @@ struct MailRow: View {
                         .foregroundStyle(Brand.ink)
                         .lineLimit(1)
                 }
-                Text(verbatim: r.s("summary"))
+                Text(verbatim: trSummary ?? r.s("summary"))
                     .fontSz(13)
                     .foregroundStyle(Brand.sub)
                     .lineLimit(2)

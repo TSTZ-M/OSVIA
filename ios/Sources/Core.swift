@@ -56,6 +56,7 @@ final class DB {
             let t = st.trimmingCharacters(in: .whitespacesAndNewlines)
             if !t.isEmpty { exec(t) }
         }
+        exec("ALTER TABLE mail_tr ADD COLUMN sum TEXT DEFAULT ''")
         exec("ALTER TABLE mail_triage ADD COLUMN flagged INTEGER DEFAULT 0")
         exec("ALTER TABLE mail_triage ADD COLUMN to_list TEXT DEFAULT ''")
         exec("ALTER TABLE mail_triage ADD COLUMN cc_list TEXT DEFAULT ''")
