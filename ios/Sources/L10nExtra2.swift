@@ -559,5 +559,20 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 下载后可离线使用。文件较大，建议连 Wi‑Fi。 ⇒ Works offline after download. Large file; use Wi‑Fi.
 系统自带模型 ⇒ Built-in system model
 共 {} 步 · 用时 {} 秒 ⇒ {} steps · {} s
+自动翻译外语邮件 ⇒ Auto-translate foreign-language mail
+在邮件列表里翻译主题 ⇒ Translate subjects in the mail list
+翻译成 ⇒ Translate to
+跟随应用语言 ⇒ Follow app language
+邮件语言和你的语言不同时，用系统翻译在本机把主题和正文译成你选的语言，不上传邮件内容。译文只保存在本机，读信时随时可以切回原文。邮件列表里只翻译已经下载过语言包的语言。 ⇒ When a message isn’t in your language, its subject and body are translated on this device by system translation — nothing is uploaded. Translations stay on this device and you can switch back to the original any time. The mail list only translates languages whose language pack is already downloaded.
+显示原文 ⇒ Show original
+显示译文 ⇒ Show translation
+翻译 ⇒ Translate
+正在把{}翻译成{}… ⇒ Translating from {} to {}…
+已从{}翻译成{} ⇒ Translated from {} to {}
+这封邮件是{} ⇒ This message is in {}
+内容较长，只翻译了前面一部分。 ⇒ Long message — only the first part was translated.
+翻译失败：{} ⇒ Translation failed: {}
+核对译文 ⇒ Check translation
+译文（仅供核对，不会发送） ⇒ Translation (for checking only — not sent)
 """#
 }

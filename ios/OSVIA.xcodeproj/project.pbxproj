@@ -123,6 +123,7 @@
 		E6FD7FA6781E3D17BDC532F2 /* WebSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6ECB48DAE81978A2DF10345 /* WebSearch.swift */; };
 		E7C55FD80BE8922132F38257 /* MoreTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF2CCBA2BAD472E680AACB9E /* MoreTools.swift */; };
 		E87D661954C92F7D2CC16FA0 /* Diag.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6137101BE75E7208EF94B0 /* Diag.swift */; };
+		E909DA22E22CAC784D7DCCAF /* MailTranslate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8F7F71C837C683E8DC3B23 /* MailTranslate.swift */; };
 		EACCDBEEF25F354E01252C9F /* Connectors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B343B947A6B1EFDA0D538B9 /* Connectors.swift */; };
 		EEB5FD6E73D171A090FDCA60 /* BarkUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70FF4931D132D7B4E6105419 /* BarkUI.swift */; };
 		EFF379EB9DAFA6825C3FBEAB /* Markdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B06AA3B230109AB8223DF7 /* Markdown.swift */; };
@@ -263,6 +264,7 @@
 		D63300A5CED6172454291853 /* PageChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageChrome.swift; sourceTree = "<group>"; };
 		D6C69F34E48B2281E6BBB493 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
 		DA6607C2F5CB82A13BB190D0 /* LocalBrain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalBrain.swift; sourceTree = "<group>"; };
+		DC8F7F71C837C683E8DC3B23 /* MailTranslate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailTranslate.swift; sourceTree = "<group>"; };
 		DD7CF1C380639B56BDCF5B83 /* ShareService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareService.swift; sourceTree = "<group>"; };
 		DDBEE5B8CA2F61F0BA1CE1D9 /* Media.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Media.swift; sourceTree = "<group>"; };
 		DE1D20BEED090BA644D407DF /* OSVIALive.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = OSVIALive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -397,6 +399,7 @@
 				55818AB25CD659A5F3F4AF0A /* MailAutoconfig.swift */,
 				7AC56BD002D9CE316C9D8E0B /* MailIMAP.swift */,
 				28F4ADCE07EFD5D0F8A45F41 /* MailMIME.swift */,
+				DC8F7F71C837C683E8DC3B23 /* MailTranslate.swift */,
 				41DAFAB6B8416BD2899F48F3 /* MailUI.swift */,
 				35B06AA3B230109AB8223DF7 /* Markdown.swift */,
 				F5AA26DFFC633BB4831AD0C9 /* MCP.swift */,
@@ -668,6 +671,7 @@
 				68330B29B62091CF65F0A841 /* MailAutoconfig.swift in Sources */,
 				C11177C72C9BEC8D9137F724 /* MailIMAP.swift in Sources */,
 				B869BDAB78C2E6C4D8D1838A /* MailMIME.swift in Sources */,
+				E909DA22E22CAC784D7DCCAF /* MailTranslate.swift in Sources */,
 				22EBE94FA761D11DFADE62EB /* MailUI.swift in Sources */,
 				EFF379EB9DAFA6825C3FBEAB /* Markdown.swift in Sources */,
 				68B9E58757606440C261ADF4 /* Media.swift in Sources */,
