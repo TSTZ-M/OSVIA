@@ -49,6 +49,7 @@ final class DB {
         CREATE TABLE IF NOT EXISTS mail_triage(id INTEGER PRIMARY KEY, mkey TEXT UNIQUE, acct INTEGER, uid INTEGER, validity INTEGER, from_name TEXT, from_addr TEXT, reply_to TEXT, subject TEXT, ts REAL, cat TEXT, summary TEXT, act TEXT, snippet TEXT, msgid TEXT, refs TEXT, unread INTEGER DEFAULT 1);
         CREATE TABLE IF NOT EXISTS mail_log(id INTEGER PRIMARY KEY, ts REAL, acct INTEGER, text TEXT);
         CREATE TABLE IF NOT EXISTS bark_queue(id TEXT PRIMARY KEY, due REAL, title TEXT, body TEXT, ev TEXT, rep INTEGER DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS mail_tr(id INTEGER, target TEXT, subject TEXT DEFAULT '', body TEXT DEFAULT '', ts REAL, PRIMARY KEY(id, target));
         """
         // 一条一条执行：某一条出错时不会连累后面的表没建出来
         for st in schema.components(separatedBy: ";\n") {

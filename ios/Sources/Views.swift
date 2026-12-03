@@ -75,6 +75,7 @@ struct OSVIAApp: App {
                     guard !Safety.safeMode else { return }
                     await Evolve.run()
                     await Mail.autoRunIfDue()
+                    MailTr.trim()
                     await Backup.autoIfDue()
                 }
             }

@@ -1,4 +1,5 @@
 import SwiftUI
+import Translation
 
 // MARK: 邮箱：AI 分拣收件箱、读信、起草回复、账号与自动处理
 
@@ -38,6 +39,10 @@ struct MailView: View {
     @State private var showCompose = false
     @State private var showSenders = false
     @State private var snoozeRow: Row?
+    @State private var trSubs: [Int: String] = [:]          // 已翻译的主题（邮件 id → 译文）
+    @State private var trCfg: TranslationSession.Configuration?
+    @State private var trTodo: [(id: Int, text: String)] = []
+    @State private var trTried = Set<Int>()                  // 这次打开已经试过的，翻不了的不反复试
 
     private func todo(_ r: Row) -> Bool { ["urgent", "reply"].contains(r.s("cat")) }
 
@@ -173,6 +178,12 @@ struct MailView: View {
         .task {
             reload()
             if !accounts.isEmpty { await sync(maxAge: 120) }
+        }
+        .translationTask(trCfg) { session in
+            let todo = trTodo
+            let out = await MailTr.translateSubjects(todo, with: session)
+            for (id, t) in out { MailTr.saveSubject(id, t) }
+            trSubs.merge(out) { $1 }
         }
         .confirmationDialog("删除这封邮件？", isPresented: Binding(get: { trashID != nil }, set: { if !$0 { trashID = nil } }), titleVisibility: .visible) {
             Button("删除", role: .destructive) {
@@ -400,7 +411,7 @@ struct MailView: View {
                     Image(systemName: sel.contains(id) ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(sel.contains(id) ? Brand.mint : Brand.sub)
-                    MailRow(r: r, tag: tag(r), vip: vip)
+                    MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id])
                 }
                 .contentShape(Rectangle())
             }
@@ -409,7 +420,7 @@ struct MailView: View {
             NavigationLink {
                 MailDetailView(id: id, onChange: reload)
             } label: {
-                MailRow(r: r, tag: tag(r), vip: vip)
+                MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id])
             }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button { quick(id, unread ? "read" : "unread") } label: {
@@ -471,6 +482,33 @@ struct MailView: View {
         items = Mail.inbox()
         vips = Set(Mail.vips)
         if acct != 0, !accounts.contains(where: { $0.i("id") == acct }) { acct = 0 }
+        prepareTranslations()
+    }
+
+    // 列表里外语邮件的主题：先用本机缓存，缺的（语言包已下载的语言）后台批量翻译
+    private func prepareTranslations() {
+        guard MailTr.auto, MailTr.listOn else { trSubs = [:]; return }
+        let rows = Array(items.prefix(60))
+        let ids = rows.map { $0.i("id") }
+        trSubs = MailTr.cachedSubjects(ids)
+        let missing = rows.filter { trSubs[$0.i("id")] == nil && !trTried.contains($0.i("id")) }
+        let cands: [(id: Int, text: String, lang: String)] = missing.prefix(25).compactMap { r in
+            let subj = r.s("subject").trimmingCharacters(in: .whitespaces)
+            guard !subj.isEmpty, let lang = MailTr.foreign(subj + ". " + r.s("snippet")) else { return nil }
+            return (r.i("id"), subj, lang)
+        }
+        guard !cands.isEmpty else { return }
+        for c in cands { trTried.insert(c.id) }
+        Task {
+            var ready: [(id: Int, text: String)] = []
+            for c in cands {
+                if await MailTr.status(from: c.lang) == .installed { ready.append((id: c.id, text: c.text)) }
+            }
+            guard !ready.isEmpty else { return }
+            trTodo = ready
+            let new = TranslationSession.Configuration(source: nil, target: Locale.Language(identifier: MailTr.target))
+            if trCfg == new { trCfg?.invalidate() } else { trCfg = new }
+        }
     }
 
     func sync(maxAge: Double = 0) async {
@@ -485,6 +523,7 @@ struct MailRow: View {
     let r: Row
     var tag: (name: String, color: Color)?
     var vip = false
+    var trSubject: String?      // 自动翻译好的主题；有就显示译文并带一个小标记
 
     var body: some View {
         let unread = r.i("unread") == 1
@@ -516,10 +555,15 @@ struct MailRow: View {
                         .fontSz(12.5)
                         .foregroundStyle(unread ? Brand.mint : Brand.sub)
                 }
-                Text(verbatim: r.s("subject").isEmpty ? L10n.tr("（无主题）") : r.s("subject"))
-                    .fontSz(14.5, weight: unread ? .medium : .regular)
-                    .foregroundStyle(Brand.ink)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    if trSubject != nil {
+                        Image(systemName: "translate").fontSz(11).foregroundStyle(Brand.mint).accessibilityHidden(true)
+                    }
+                    Text(verbatim: trSubject ?? (r.s("subject").isEmpty ? L10n.tr("（无主题）") : r.s("subject")))
+                        .fontSz(14.5, weight: unread ? .medium : .regular)
+                        .foregroundStyle(Brand.ink)
+                        .lineLimit(1)
+                }
                 Text(verbatim: r.s("summary"))
                     .fontSz(13)
                     .foregroundStyle(Brand.sub)
@@ -566,6 +610,12 @@ struct MailDetailView: View {
     @State private var showTrash = false
     @State private var showUnsub = false
     @State private var showJunk = false
+    @State private var trConfig: TranslationSession.Configuration?
+    @State private var tr: MailTr.Out?          // 译文（主题 + 正文）
+    @State private var trFrom = ""              // 识别出的邮件语言；空 = 不需要翻译
+    @State private var trShowing = false
+    @State private var trBusy = false
+    @State private var trNote = ""
 
     private var unsub: Mail.UnsubTarget? { mail.flatMap { Mail.unsubTarget($0) } }
     private var isVIP: Bool { Mail.isVIP(row?.s("from_addr") ?? "") }
@@ -586,8 +636,14 @@ struct MailDetailView: View {
                 if loading {
                     HStack(spacing: 8) { ProgressView(); Text("正在读取邮件…").foregroundStyle(Brand.sub) }
                 } else if let m = mail {
+                    if !trFrom.isEmpty {
+                        MailTrBanner(from: trFrom, busy: trBusy, translated: tr != nil, showing: trShowing,
+                                     onToggle: { withAnimation(.snappy) { trShowing.toggle() } },
+                                     onTranslate: startTranslate)
+                    }
+                    if !trNote.isEmpty { Text(verbatim: trNote).fontSz(12.5).foregroundStyle(Brand.sub) }
                     if !m.attachments.isEmpty { attachments(m.attachments) }
-                    Text(verbatim: m.text.isEmpty ? L10n.tr("（这封邮件没有可显示的文字内容）") : m.text)
+                    Text(verbatim: m.text.isEmpty ? L10n.tr("（这封邮件没有可显示的文字内容）") : ((trShowing ? tr?.body : nil) ?? m.text))
                         .fontSz(15.5)
                         .lineSpacing(3)
                         .foregroundStyle(Brand.ink)
@@ -658,6 +714,7 @@ struct MailDetailView: View {
         }
         .disabled(busy)
         .task { await load() }
+        .translationTask(trConfig) { session in await runTranslate(session) }
         .sheet(item: $compose) { m in
             if let r = row {
                 MailComposeView(row: r, original: mail?.text ?? "", mode: m) {
@@ -709,10 +766,18 @@ struct MailDetailView: View {
     private func header(_ r: Row) -> some View {
         let name = r.s("from_name")
         let addr = r.s("from_addr")
+        let subj = r.s("subject")
+        let translatedSubj = (trShowing ? tr?.subject : nil).flatMap { $0.isEmpty ? nil : $0 }
+        let shownSubj = translatedSubj ?? subj
         return VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: r.s("subject").isEmpty ? L10n.tr("（无主题）") : r.s("subject"))
-                .fontSz(22, weight: .semibold)
-                .foregroundStyle(Brand.ink)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: shownSubj.isEmpty ? L10n.tr("（无主题）") : shownSubj)
+                    .fontSz(22, weight: .semibold)
+                    .foregroundStyle(Brand.ink)
+                if translatedSubj != nil, shownSubj != subj, !subj.isEmpty {
+                    Text(verbatim: subj).fontSz(12.5).foregroundStyle(Brand.sub)
+                }
+            }
             HStack(spacing: 12) {
                 SenderAvatar(name: name, addr: addr, size: 46)
                 VStack(alignment: .leading, spacing: 2) {
@@ -797,6 +862,42 @@ struct MailDetailView: View {
             row = Mail.row(id)
             onChange()
         }
+        await prepareTranslation()
+    }
+
+    // 外语邮件：识别语言 → 有缓存直接用 → 开了自动翻译就翻；系统不支持的语言不显示翻译条
+    private func prepareTranslation() async {
+        guard let m = mail, let r = row else { return }
+        guard let from = MailTr.foreign(m.text.isEmpty ? r.s("subject") : m.text) else { return }
+        guard await MailTr.status(from: from) != .unsupported else { return }
+        trFrom = from
+        if let c = MailTr.cached(id), !c.body.isEmpty {
+            tr = c
+            trShowing = MailTr.auto
+            return
+        }
+        if MailTr.auto { startTranslate() }
+    }
+
+    private func startTranslate() {
+        trBusy = true
+        trNote = ""
+        let new = TranslationSession.Configuration(source: nil, target: Locale.Language(identifier: MailTr.target))
+        if trConfig == new { trConfig?.invalidate() } else { trConfig = new }
+    }
+
+    private func runTranslate(_ session: TranslationSession) async {
+        guard let m = mail, let r = row else { trBusy = false; return }
+        do {
+            let out = try await MailTr.translate(m.text, subject: r.s("subject"), with: session)
+            tr = out
+            trShowing = true
+            MailTr.save(id, out)
+            if out.truncated { trNote = L10n.tr("内容较长，只翻译了前面一部分。") }
+        } catch {
+            trNote = L10n.f("翻译失败：{}", error.localizedDescription)
+        }
+        trBusy = false
     }
 
     func act(_ a: String, leave: Bool) {
@@ -1146,6 +1247,9 @@ struct MailAccountsView: View {
     @State private var report = ""
     @AppStorage(SenderLogos.enabledKey) private var logos = true
     @State private var cleared = false
+    @State private var trAuto = MailTr.auto
+    @State private var trList = MailTr.listOn
+    @State private var trTarget = MailTr.targetSetting
 
     var body: some View {
         List {
@@ -1195,6 +1299,20 @@ struct MailAccountsView: View {
             } footer: {
                 Text("开启「自动处理」后，每次打开 OSVIA（系统允许时也会在后台）会：把订阅与营销邮件标为已读并归到「OSVIA-Newsletters」文件夹；紧急和待回复的邮件发通知。不会自动回复、删除或发送任何邮件。iOS 不允许应用一直在后台运行，所以后台处理只是尽力而为。")
             }
+
+            Section {
+                Toggle("自动翻译外语邮件", isOn: $trAuto).tint(Brand.mint)
+                Toggle("在邮件列表里翻译主题", isOn: $trList).tint(Brand.mint).disabled(!trAuto)
+                Picker("翻译成", selection: $trTarget) {
+                    Text("跟随应用语言").tag("auto")
+                    ForEach(L10n.langs, id: \.code) { Text(verbatim: $0.native).tag($0.apple) }
+                }
+            } footer: {
+                Text("邮件语言和你的语言不同时，用系统翻译在本机把主题和正文译成你选的语言，不上传邮件内容。译文只保存在本机，读信时随时可以切回原文。邮件列表里只翻译已经下载过语言包的语言。")
+            }
+            .onChange(of: trAuto) { _, v in MailTr.setAuto(v) }
+            .onChange(of: trList) { _, v in MailTr.setListOn(v) }
+            .onChange(of: trTarget) { _, v in MailTr.setTarget(v) }
 
             Section {
                 Toggle("显示发件人图标", isOn: $logos).tint(Brand.mint)
