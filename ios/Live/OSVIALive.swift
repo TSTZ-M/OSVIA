@@ -61,7 +61,7 @@ struct StepBar: View {
 }
 
 // 已用时：系统自己走字，不需要应用不断更新
-private struct Elapsed: View {
+struct Elapsed: View {
     let start: Date?
     let phase: String
 
@@ -163,28 +163,56 @@ private struct Heading: View {
     }
 }
 
+// 锁屏、通知中心；Apple Watch 智能叠放 / CarPlay 走 .small 紧凑版；常亮屏（降低亮度）时去掉彩色强调，避免烧屏和刺眼
+private struct LockView: View {
+    let ctx: ActivityViewContext<BotActivityAttributes>
+    @Environment(\.activityFamily) private var family
+    @Environment(\.isLuminanceReduced) private var dim
+
+    var body: some View {
+        Group {
+            if family == .small {
+                HStack(spacing: 8) {
+                    PhaseIcon(phase: ctx.state.phase, size: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(ctx.isStale ? String(localized: "Timed out - open the app") : (ctx.state.step ?? ctx.state.subtitle))
+                            .font(.system(size: 14, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Elapsed(start: ctx.state.started, phase: ctx.state.phase)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(BrandPalette.panel)
+                            BrandGlyph(size: 26)
+                        }
+                        .frame(width: 42, height: 42)
+                        Heading(state: ctx.state, stale: ctx.isStale)
+                        Spacer(minLength: 8)
+                        PhaseIcon(phase: ctx.state.phase, size: 28)
+                    }
+                    ProgressRow(state: ctx.state, stale: ctx.isStale)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+            }
+        }
+        .opacity(ctx.isStale ? 0.6 : (dim ? 0.75 : 1))
+        .saturation(dim ? 0.4 : 1)
+        .activityBackgroundTint(BrandPalette.bg)
+        .activitySystemActionForegroundColor(BrandPalette.mint)
+    }
+}
+
 struct OSVIALiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: BotActivityAttributes.self) { ctx in
-            // 锁屏与通知中心
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(BrandPalette.panel)
-                        BrandGlyph(size: 26)
-                    }
-                    .frame(width: 42, height: 42)
-                    Heading(state: ctx.state, stale: ctx.isStale)
-                    Spacer(minLength: 8)
-                    PhaseIcon(phase: ctx.state.phase, size: 28)
-                }
-                ProgressRow(state: ctx.state, stale: ctx.isStale)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .opacity(ctx.isStale ? 0.6 : 1)
-            .activityBackgroundTint(BrandPalette.bg)
-            .activitySystemActionForegroundColor(BrandPalette.mint)
+            LockView(ctx: ctx)
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -205,7 +233,14 @@ struct OSVIALiveActivity: Widget {
             } compactLeading: {
                 BrandGlyph(size: 20)
             } compactTrailing: {
-                PhaseIcon(phase: ctx.state.phase, size: 16)
+                if let icon = ctx.state.stepIcon, ctx.state.running, !ctx.isStale {
+                    Image(systemName: icon)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(BrandPalette.mint)
+                        .contentTransition(.symbolEffect(.replace))
+                } else {
+                    PhaseIcon(phase: ctx.state.phase, size: 16)
+                }
             } minimal: {
                 // 多个活动同时占岛时只露这一小格：完成时给对勾，其余显示品牌圆环
                 if ctx.state.phase == "done" {
@@ -216,5 +251,6 @@ struct OSVIALiveActivity: Widget {
             }
             .keylineTint(BrandPalette.mint)
         }
+        .supplementalActivityFamilies([.small, .medium])
     }
 }

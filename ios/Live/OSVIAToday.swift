@@ -282,7 +282,13 @@ struct TodayView: View {
                 .font(.system(size: 14, weight: .medium))
                 Spacer(minLength: 0)
             } else {
-                ForEach(shown) { ItemRow(item: $0, interactive: family != .systemSmall) }
+                ForEach(shown) { i in
+                    if family != .systemSmall, i.kind == .event, let t = i.time, let u = URL(string: "calshow:\(t.timeIntervalSinceReferenceDate)") {
+                        Link(destination: u) { ItemRow(item: i) }
+                    } else {
+                        ItemRow(item: i, interactive: family != .systemSmall)
+                    }
+                }
                 if more > 0 {
                     Text("+\(more) more")
                         .font(.system(size: 12))
