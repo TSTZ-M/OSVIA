@@ -29,3 +29,29 @@ struct OSVIAChatControl: ControlWidget {
         .description("Open OSVIA and start a new chat.")
     }
 }
+
+struct OSVIAMailControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "OSVIAMailControl") {
+            ControlWidgetButton(action: OpenOSVIAIntent(entry: .mail)) {
+                Label(String(localized: "OSVIA Mail"), systemImage: "envelope.fill")
+            }
+            .tint(BrandPalette.mint)
+        }
+        .displayName("OSVIA Mail")
+        .description("Open your OSVIA mail.")
+    }
+}
+
+struct OSVIATasksControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "OSVIATasksControl") {
+            ControlWidgetButton(action: OpenOSVIAIntent(entry: .tasks)) {
+                Label(String(localized: "OSVIA Tasks"), systemImage: "checklist")
+            }
+            .tint(BrandPalette.mint)
+        }
+        .displayName("OSVIA Tasks")
+        .description("Open today's tasks in OSVIA.")
+    }
+}

@@ -179,7 +179,17 @@ enum Live {
             if !wasStopped, let n = st.stepCount, let s = st.started {
                 st.result = L10n.f("共 {} 步 · 用时 {} 秒", "\(n)", "\(max(1, Int(Date().timeIntervalSince(s))))")
             }
-            await a.update(ActivityContent(state: st, staleDate: Date().addingTimeInterval(30), relevanceScore: 80))
+            let content = ActivityContent(state: st, staleDate: Date().addingTimeInterval(30), relevanceScore: 80)
+            // 用户已经切到别的应用时，让灵动岛短暂展开（手表上会有触感）；还在应用里就不打扰
+            let away = await MainActor.run { UIApplication.shared.applicationState != .active }
+            if away && !wasStopped {
+                await a.update(content, alertConfiguration: AlertConfiguration(
+                    title: LocalizedStringResource(stringLiteral: Brand.name),
+                    body: LocalizedStringResource(stringLiteral: sub),
+                    sound: .default))
+            } else {
+                await a.update(content)
+            }
         }
         // 两秒后收起。用后台任务护住这段等待：用户刚好切走应用时也能收掉，不会残留
         Task { @MainActor in
