@@ -65,26 +65,37 @@ enum MailTr {
         return Out(subject: r.s("subject"), body: r.s("body"))
     }
 
-    static func cachedSubjects(_ ids: [Int]) -> [Int: String] {
-        guard !ids.isEmpty else { return [:] }
+    // 列表用：已翻译好的主题和摘要（邮件 id → 译文）
+    static func cachedList(_ ids: [Int]) -> (subjects: [Int: String], sums: [Int: String]) {
+        guard !ids.isEmpty else { return ([:], [:]) }
         let marks = ids.map { _ in "?" }.joined(separator: ",")
         var args: [Any?] = [target]
         for i in ids { args.append(i) }
-        let rows = DB.shared.rows("SELECT id, subject FROM mail_tr WHERE target=? AND subject<>'' AND id IN (\(marks))", args)
-        var out: [Int: String] = [:]
-        for r in rows { out[r.i("id")] = r.s("subject") }
-        return out
+        let rows = DB.shared.rows("SELECT id, subject, sum FROM mail_tr WHERE target=? AND id IN (\(marks))", args)
+        var subs: [Int: String] = [:]
+        var sums: [Int: String] = [:]
+        for r in rows {
+            if !r.s("subject").isEmpty { subs[r.i("id")] = r.s("subject") }
+            if !r.s("sum").isEmpty { sums[r.i("id")] = r.s("sum") }
+        }
+        return (subs, sums)
     }
 
+    // 读信时翻好的整封译文；不动列表里存的摘要
     static func save(_ id: Int, _ o: Out) {
-        _ = DB.shared.run("INSERT OR REPLACE INTO mail_tr(id,target,subject,body,ts) VALUES(?,?,?,?,?)",
+        _ = DB.shared.run("INSERT INTO mail_tr(id,target,subject,body,ts) VALUES(?,?,?,?,?) ON CONFLICT(id,target) DO UPDATE SET subject=excluded.subject, body=excluded.body, ts=excluded.ts",
                           [id, target, o.subject, o.body, Date().timeIntervalSince1970])
     }
 
-    // 只存主题（列表里翻的），不覆盖已经存好的正文
-    static func saveSubject(_ id: Int, _ subject: String) {
-        _ = DB.shared.run("INSERT INTO mail_tr(id,target,subject,body,ts) VALUES(?,?,?,'',?) ON CONFLICT(id,target) DO UPDATE SET subject=excluded.subject",
-                          [id, target, subject, Date().timeIntervalSince1970])
+    // 列表里翻的主题 / 摘要：只更新给了值的那一项，不覆盖已存的正文和另一项
+    static func saveList(_ id: Int, subject: String = "", sum: String = "") {
+        _ = DB.shared.run("""
+            INSERT INTO mail_tr(id,target,subject,body,sum,ts) VALUES(?,?,?,'',?,?)
+            ON CONFLICT(id,target) DO UPDATE SET
+              subject=CASE WHEN excluded.subject<>'' THEN excluded.subject ELSE subject END,
+              sum=CASE WHEN excluded.sum<>'' THEN excluded.sum ELSE sum END,
+              ts=excluded.ts
+            """, [id, target, subject, sum, Date().timeIntervalSince1970])
     }
 
     // 两个月没看的译文清掉，缓存不会越攒越大
@@ -120,15 +131,15 @@ enum MailTr {
         return Out(subject: s, body: body, truncated: skipped)
     }
 
-    // 列表里的主题：一批一起翻；整批失败（混着不支持的语言）就逐条翻，翻不了的跳过
-    static func translateSubjects(_ items: [(id: Int, text: String)], with session: TranslationSession) async -> [Int: String] {
-        var out: [Int: String] = [:]
-        let reqs = items.map { TranslationSession.Request(sourceText: $0.text, clientIdentifier: String($0.id)) }
+    // 列表里的主题和摘要：一批一起翻（键 s<id> 是主题、m<id> 是摘要）；整批失败（混着不支持的语言）就逐条翻，翻不了的跳过
+    static func translateItems(_ items: [(key: String, text: String)], with session: TranslationSession) async -> [String: String] {
+        var out: [String: String] = [:]
+        let reqs = items.map { TranslationSession.Request(sourceText: $0.text, clientIdentifier: $0.key) }
         if let rs = try? await session.translations(from: reqs) {
-            for r in rs { if let c = r.clientIdentifier, let id = Int(c) { out[id] = r.targetText } }
+            for r in rs { if let k = r.clientIdentifier { out[k] = r.targetText } }
         } else {
             for it in items {
-                if let r = try? await session.translate(it.text) { out[it.id] = r.targetText }
+                if let r = try? await session.translate(it.text) { out[it.key] = r.targetText }
             }
         }
         return out.filter { !$0.value.isEmpty }
