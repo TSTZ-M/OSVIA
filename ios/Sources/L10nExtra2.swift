@@ -572,5 +572,7 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 这封邮件是{} ⇒ This message is in {}
 内容较长，只翻译了前面一部分。 ⇒ Long message — only the first part was translated.
 翻译失败：{} ⇒ Translation failed: {}
+核对译文 ⇒ Check translation
+译文（仅供核对，不会发送） ⇒ Translation (for checking only — not sent)
 """#
 }

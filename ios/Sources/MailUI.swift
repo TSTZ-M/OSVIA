@@ -964,6 +964,10 @@ struct MailComposeView: View {
     @State private var confirm = false
     @State private var error = ""
     @State private var ready = false
+    @State private var pvCfg: TranslationSession.Configuration?   // 核对译文：把写好的外语正文译回你的语言
+    @State private var pvText = ""
+    @State private var pvBusy = false
+    @State private var pvNote = ""
 
     private var isReply: Bool { mode == .reply || mode == .replyAll }
 
@@ -1005,6 +1009,22 @@ struct MailComposeView: View {
         if !signature.isEmpty { b += (b.isEmpty ? "" : "\n\n") + "-- \n" + signature }
         if mode != .new, quote, !original.isEmpty { b += (b.isEmpty ? "" : "\n\n") + quoted }
         return b
+    }
+
+    private func checkTranslation() {
+        pvBusy = true
+        pvNote = ""
+        let new = TranslationSession.Configuration(source: nil, target: Locale.Language(identifier: MailTr.target))
+        if pvCfg == new { pvCfg?.invalidate() } else { pvCfg = new }
+    }
+
+    private func runPreview(_ session: TranslationSession) async {
+        do {
+            pvText = try await MailTr.translate(text, subject: "", with: session).body
+        } catch {
+            pvNote = L10n.f("翻译失败：{}", error.localizedDescription)
+        }
+        pvBusy = false
     }
 
     private var canSend: Bool {
@@ -1058,6 +1078,22 @@ struct MailComposeView: View {
                 }
                 Section("正文") {
                     TextEditor(text: $text).frame(minHeight: 200)
+                    if MailTr.foreign(text) != nil {
+                        Button(action: checkTranslation) {
+                            HStack(spacing: 8) {
+                                if pvBusy { ProgressView() }
+                                Label("核对译文", systemImage: "translate")
+                            }
+                        }
+                        .disabled(pvBusy)
+                        if !pvText.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("译文（仅供核对，不会发送）").fontSz(12).foregroundStyle(Brand.sub)
+                                Text(verbatim: pvText).fontSz(14.5).foregroundStyle(Brand.ink).textSelection(.enabled)
+                            }
+                        }
+                        if !pvNote.isEmpty { Text(verbatim: pvNote).font(.footnote).foregroundStyle(.orange) }
+                    }
                     if mode != .new && !original.isEmpty {
                         Toggle(mode == .forward ? "附上原邮件" : "引用原邮件", isOn: $quote).tint(Brand.mint)
                     }
@@ -1077,6 +1113,8 @@ struct MailComposeView: View {
                     }
                 }
             }
+            .translationTask(pvCfg) { session in await runPreview(session) }
+            .onChange(of: text) { _, _ in pvText = ""; pvNote = "" }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
