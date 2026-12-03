@@ -30,9 +30,17 @@ enum MailTr {
 
     // MARK: 判断是不是外语
     // 只比语言本身（简体和繁体都算中文，不翻）；识别把握不够（太短、夹杂代码）就不翻，宁可少翻也不要翻错
-    static func same(_ a: String, _ b: String) -> Bool {
-        func base(_ s: String) -> String { String(s.split(separator: "-").first ?? Substring(s)).lowercased() }
-        return base(a) == base(b)
+    static func base(_ s: String) -> String { String(s.split(separator: "-").first ?? Substring(s)).lowercased() }
+    static func same(_ a: String, _ b: String) -> Bool { base(a) == base(b) }
+
+    // 不翻译的语言：你也能直接读的（比如中文用户读英文）。存语言前缀，如 en、ja
+    static var skip: Set<String> {
+        Set((DB.shared.kv("mail.tr.skip") ?? "").split(separator: ",").map(String.init))
+    }
+
+    static func setSkip(_ s: Set<String>) {
+        DB.shared.setKV("mail.tr.skip", s.sorted().joined(separator: ","))
+        _ = DB.shared.run("DELETE FROM mail_tr")   // 译文缓存随时能重新生成，改了设置就清掉，列表和读信立刻按新设置显示
     }
 
     static func foreign(_ text: String) -> String? {
@@ -42,7 +50,8 @@ enum MailTr {
         rec.processString(sample)
         guard let dom = rec.dominantLanguage, dom != .undetermined,
               (rec.languageHypotheses(withMaximum: 1)[dom] ?? 0) >= 0.6 else { return nil }
-        return same(dom.rawValue, target) ? nil : dom.rawValue
+        if same(dom.rawValue, target) || skip.contains(base(dom.rawValue)) { return nil }
+        return dom.rawValue
     }
 
     // 语言包状态：还没下载就不在后台悄悄翻列表（避免弹出下载窗口），读信时主动翻译才会提示下载
@@ -134,6 +143,7 @@ struct MailTrBanner: View {
     let showing: Bool
     var onToggle: () -> Void
     var onTranslate: () -> Void
+    var onSkip: () -> Void
 
     var body: some View {
         let src = MailTr.name(from)
@@ -158,10 +168,56 @@ struct MailTrBanner: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(Brand.mint)
             }
+            if !busy {
+                Menu {
+                    Button(action: onSkip) {
+                        Label { Text(verbatim: L10n.f("以后不翻译{}", src)) } icon: { Image(systemName: "nosign") }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle").foregroundStyle(Brand.sub)
+                }
+                .accessibilityLabel("更多")
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(Brand.mint.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+// 设置：不翻译的语言（勾选的语言，邮件不会被翻译）
+struct MailTrSkipView: View {
+    @State private var skip = MailTr.skip
+
+    // 简体和繁体中文算同一种语言，只列一次
+    private var langs: [AppLang] {
+        var seen = Set<String>()
+        return L10n.langs.filter { seen.insert(MailTr.base($0.apple)).inserted }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(langs) { l in
+                    let b = MailTr.base(l.apple)
+                    Button {
+                        if skip.contains(b) { skip.remove(b) } else { skip.insert(b) }
+                        MailTr.setSkip(skip)
+                    } label: {
+                        HStack {
+                            Text(verbatim: l.native).foregroundStyle(Brand.ink)
+                            Spacer()
+                            if skip.contains(b) { Image(systemName: "checkmark").foregroundStyle(Brand.mint) }
+                        }
+                    }
+                    .accessibilityAddTraits(skip.contains(b) ? .isSelected : [])
+                }
+            } footer: {
+                Text("勾选的语言，邮件不会被翻译（比如你能直接读英文）。你的目标语言本来就不会翻译。")
+            }
+        }
+        .navigationTitle("不翻译的语言")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
