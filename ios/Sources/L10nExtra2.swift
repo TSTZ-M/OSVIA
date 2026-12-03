@@ -573,6 +573,10 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 内容较长，只翻译了前面一部分。 ⇒ Long message — only the first part was translated.
 翻译失败：{} ⇒ Translation failed: {}
 核对译文 ⇒ Check translation
+不翻译的语言 ⇒ Languages not translated
+勾选的语言，邮件不会被翻译（比如你能直接读英文）。你的目标语言本来就不会翻译。 ⇒ Mail in the checked languages isn’t translated (for example, if you read English). Your target language is never translated.
+以后不翻译{} ⇒ Never translate {}
+无 ⇒ None
 译文（仅供核对，不会发送） ⇒ Translation (for checking only — not sent)
 """#
 }

@@ -639,7 +639,13 @@ struct MailDetailView: View {
                     if !trFrom.isEmpty {
                         MailTrBanner(from: trFrom, busy: trBusy, translated: tr != nil, showing: trShowing,
                                      onToggle: { withAnimation(.snappy) { trShowing.toggle() } },
-                                     onTranslate: startTranslate)
+                                     onTranslate: startTranslate,
+                                     onSkip: {
+                                         MailTr.setSkip(MailTr.skip.union([MailTr.base(trFrom)]))
+                                         trFrom = ""
+                                         tr = nil
+                                         trShowing = false
+                                     })
                     }
                     if !trNote.isEmpty { Text(verbatim: trNote).fontSz(12.5).foregroundStyle(Brand.sub) }
                     if !m.attachments.isEmpty { attachments(m.attachments) }
@@ -1288,6 +1294,7 @@ struct MailAccountsView: View {
     @State private var trAuto = MailTr.auto
     @State private var trList = MailTr.listOn
     @State private var trTarget = MailTr.targetSetting
+    @State private var skipText = ""
 
     var body: some View {
         List {
@@ -1344,6 +1351,15 @@ struct MailAccountsView: View {
                 Picker("翻译成", selection: $trTarget) {
                     Text("跟随应用语言").tag("auto")
                     ForEach(L10n.langs, id: \.code) { Text(verbatim: $0.native).tag($0.apple) }
+                }
+                NavigationLink {
+                    MailTrSkipView()
+                } label: {
+                    HStack {
+                        Text("不翻译的语言")
+                        Spacer()
+                        Text(verbatim: skipText).foregroundStyle(Brand.sub).lineLimit(1)
+                    }
                 }
             } footer: {
                 Text("邮件语言和你的语言不同时，用系统翻译在本机把主题和正文译成你选的语言，不上传邮件内容。译文只保存在本机，读信时随时可以切回原文。邮件列表里只翻译已经下载过语言包的语言。")
@@ -1402,6 +1418,8 @@ struct MailAccountsView: View {
     func reload() {
         accounts = Mail.accounts()
         logs = Mail.logs()
+        let names = MailTr.skip.map { MailTr.name($0) }.sorted()
+        skipText = names.isEmpty ? L10n.tr("无") : names.joined(separator: "、")
     }
 }
 
