@@ -158,6 +158,31 @@ export async function chatStream(env, messages, maxTokens = 1500) {
   });
 }
 
+// 消息里的网址（最多 2 个，去重，去掉句末标点）：助手会自动去读
+export function urlsIn(text) {
+  const out = [];
+  for (const m of String(text || "").matchAll(/https?:\/\/[^\s<>"'`，。！？、；：（）【】「」]+/gi)) {
+    const u = m[0].replace(/[.,;:!?)\]}>]+$/, "");
+    if (u.length > 8 && !out.includes(u)) out.push(u);
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
+// 在流的最前面加一行事件（「参考了哪些资料」），后面原样透传
+export function withPrefix(stream, line) {
+  const reader = stream.getReader();
+  let sent = false;
+  return new ReadableStream({
+    async pull(c) {
+      if (!sent) { sent = true; c.enqueue(enc.encode(line)); return; }
+      const { done, value } = await reader.read();
+      if (done) c.close(); else c.enqueue(value);
+    },
+    cancel() { reader.cancel().catch(() => {}); },
+  });
+}
+
 // ---------- 小工具的提示词 ----------
 const TOOLS = {
   summarize: "你是中文写作助手。请用中文概括下面的内容：先给一句话总结，再用 3 到 6 条要点列出关键信息。不要编造原文没有的内容。",

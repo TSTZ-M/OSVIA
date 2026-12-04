@@ -23,6 +23,15 @@ enum AppUpdate {
     // SideStore 里添加的源就是这个地址
     static let sourceURL = "https://raw.githubusercontent.com/TSTZ-M/OSVIA/main/OSVIA-source.json"
     // 备用地址只用来测连通性：jsDelivr 的分支文件会缓存一段时间，版本以各地址里最新的为准
+    // SideStore 官方支持的链接：sidestore://source?url=… 一点就把源加进去（不用手敲地址，也就不会填错）
+    static var addSourceLink: URL? {
+        var c = URLComponents()
+        c.scheme = "sidestore"
+        c.host = "source"
+        c.queryItems = [URLQueryItem(name: "url", value: sourceURL)]
+        return c.url
+    }
+
     static let probes: [(name: String, url: String)] = [
         ("GitHub", sourceURL),
         ("jsDelivr", "https://testingcf.jsdelivr.net/gh/TSTZ-M/OSVIA@main/OSVIA-source.json"),
@@ -157,6 +166,9 @@ struct UpdatePage: View {
                     copied = true
                 } label: {
                     Label(copied ? "已复制" : "复制源地址", systemImage: copied ? "checkmark" : "doc.on.doc")
+                }
+                if let u = AppUpdate.addSourceLink {
+                    Link(destination: u) { Label("一键添加到 SideStore", systemImage: "plus.app") }
                 }
                 if let u = URL(string: "sidestore://") {
                     Link(destination: u) { Label("打开 SideStore", systemImage: "arrow.up.forward.app") }

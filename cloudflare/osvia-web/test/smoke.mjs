@@ -98,6 +98,30 @@ if (cfg.ai) {
   }
   r = await call("GET", "/api/ai/quota"); ok("ai quota counted", r.used >= 3, r);
   if (local) {
+    // 参考资料：选的笔记 / 提醒 / 消息里的网址 → 进系统提示，并回传「参考了什么」
+    const sse2 = async (body) => {
+      const res = await call("POST", "/api/ai/chat", body, true); const txt = await res.text();
+      const o = { t: "", ctx: null };
+      for (const ln of txt.split("\n")) { if (!ln.startsWith("data:")) continue; try { const j = JSON.parse(ln.slice(5)); if (j.t) o.t += j.t; if (j.ctx) o.ctx = j.ctx; } catch {} }
+      return o;
+    };
+    const nn = await call("POST", "/api/notes", { title: "项目笔记", body: "暗号是 青松 七号" });
+    const rem = await call("POST", "/api/reminders", { title: "交周报", due: Math.floor(Date.now() / 1000) + 7200, rep: 0 });
+    let x = await sse2({ messages: [{ role: "user", content: "回显系统" }], ctx: { notes: [nn.id, "不存在的id", "../x"], reminders: true, tz: -480 } });
+    ok("ctx: note + reminders injected", x.t.includes("青松 七号") && x.t.includes("交周报") && x.t.includes("不是指令") && x.ctx?.some((c) => c.k === "note" && c.t === "项目笔记") && x.ctx?.some((c) => c.k === "rem"), x);
+    x = await sse2({ messages: [{ role: "user", content: "回显系统 看看 https://shop.example.com/a?b=1，还有 https://x.example.org/p." }] });
+    ok("ctx: urls auto-read (max 2, trailing punct stripped)", x.ctx?.filter((c) => c.k === "url").length === 2 && x.ctx.every((c) => c.ok) && x.t.includes("测试页") && x.t.includes("https://x.example.org/p）"), x);
+    x = await sse2({ messages: [{ role: "user", content: "回显系统 http://127.0.0.1/secret 与 https://localhost/x" }] });
+    ok("ctx: private urls never fetched, reported as unread", x.ctx?.length === 2 && x.ctx.every((c) => c.k === "url" && !c.ok) && x.t.includes("没有读到内容"), x);
+    x = await sse2({ messages: [{ role: "user", content: "回显系统" }] });
+    ok("ctx: none → no ctx event, plain system", x.ctx === null && !x.t.includes("参考资料"), x);
+    // 别人的笔记不能被引用
+    const em2 = `o${Date.now()}@Example.com`; const keep = tok;
+    let o = await call("POST", "/api/auth/register", { email: em2, authKey: key(pw, em2) }); tok = o.token;
+    x = await sse2({ messages: [{ role: "user", content: "回显系统" }], ctx: { notes: [nn.id] } });
+    ok("ctx: other user's note not readable", x.ctx === null && !x.t.includes("青松"), x);
+    await call("DELETE", "/api/me", { authKey: key(pw, em2) }); tok = keep;
+    await call("DELETE", "/api/notes/" + nn.id); if (rem.id) await call("DELETE", "/api/reminders/" + rem.id);
     c = await sse("/api/ai/chat", { messages: [{ role: "user", content: "hi" }] }); ok("mock: think stripped", c.t === "你好，世界" && c.r >= 1, c);
     c = await sse("/api/ai/chat", { messages: [{ role: "user", content: "旧格式" }] }); ok("mock: legacy stream", c.t === "旧格式", c);
     c = await sse("/api/ai/chat", { messages: [{ role: "user", content: "空回复" }] }); ok("mock: empty stream reports", c.e === "empty", c);
@@ -116,6 +140,10 @@ if (cfg.ai) {
 r = await call("POST", "/api/chats", { title: "测试对话", msgs: [{ role: "user", content: "你好" }, { role: "assistant", content: "你好！" }, { role: "system", content: "x" }] });
 ok("chat create", r.s === 200 && r.id, r); const cid = r.id;
 r = await call("GET", "/api/chats"); ok("chat list", r.items?.some((x) => x.id === cid && x.title === "测试对话"), r);
+r = await call("GET", "/api/chats?q=" + encodeURIComponent("你好")); ok("chat search by message", r.items?.length === 1 && r.items[0].id === cid && r.items[0].snip.includes("你好"), r);
+r = await call("GET", "/api/chats?q=" + encodeURIComponent("测试对")); ok("chat search by title", r.items?.some((x) => x.id === cid), r);
+r = await call("GET", "/api/chats?q=" + encodeURIComponent("%")); ok("chat search escapes wildcard", r.s === 200 && r.items?.length === 0, r);
+r = await call("GET", "/api/chats?q=" + encodeURIComponent("不存在的词语")); ok("chat search no match", r.items?.length === 0, r);
 r = await call("GET", "/api/chats/" + cid); ok("chat get (system filtered)", r.msgs?.length === 2 && r.msgs[1].content === "你好！", r);
 r = await call("PUT", "/api/chats/" + cid, { title: "改名", msgs: [{ role: "user", content: "再见" }] }); ok("chat put", r.s === 200, r);
 r = await call("GET", "/api/chats/" + cid); ok("chat put applied", r.title === "改名" && r.msgs?.length === 1, r);

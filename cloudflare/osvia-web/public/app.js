@@ -58,6 +58,10 @@ const EN = {
   "一句话设提醒，例如：明天下午 3 点开会": "Say it in one line, e.g. tomorrow 3 pm team meeting", "识别": "Parse", "识别中…": "Parsing…",
   "已识别，确认无误后点「添加提醒」": "Parsed — check it, then tap “Add reminder”",
   "删除全部对话": "Delete all chats",
+  "添加参考资料": "Add context", "移除": "Remove", "我的提醒": "My reminders", "网页": "Web", "没读到": "Couldn't read", "参考了：": "Used: ",
+  "搜索笔记": "Search notes", "一次最多引用 3 篇笔记": "Up to 3 notes at a time", "完成": "Done", "带上我的待办提醒": "Include my upcoming reminders",
+  "消息里的网址会自动读取。选中的笔记和提醒只发给 AI 用于这一条消息。": "Links in your message are read automatically. Selected notes and reminders are sent to the AI for this one message only.",
+  "搜索对话": "Search chats", "重命名": "Rename", "没有匹配的对话": "No matching chats",
 };
 let LANG = localStorage.getItem("osvia.lang") || ((navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en");
 const t = (s) => (LANG === "en" && EN[s]) || s;
@@ -628,14 +632,54 @@ function viewAssistant() {
   const qline = h("span", { class: "sub small" });
   const settings = h("details", { class: "card", open: !useBuiltin() && !cfg.key },
     h("summary", {}, t("设置")), aiOn() ? field("模式", modeSel) : null, customBox, field("系统提示词", sys));
-  function applyMode() { customBox.classList.toggle("hidden", useBuiltin()); qline.textContent = useBuiltin() ? quotaText() : ""; }
+  function applyMode() { customBox.classList.toggle("hidden", useBuiltin()); qline.textContent = useBuiltin() ? quotaText() : ""; plus.classList.toggle("hidden", !useBuiltin()); }
 
   const chat = h("div", { class: "chat" });
   const input = h("textarea", { placeholder: t("问点什么…"), rows: "1", "aria-label": t("问点什么…"),
     oninput: () => autosize(),
     onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
   const btn = h("button", { class: "btn", onclick: () => (S.abort ? S.abort.abort() : send()) }, t("发送"));
-  const composer = h("div", { class: "composer" }, input, btn);
+  // 参考资料：这一条消息要带上的笔记 / 提醒（消息里的网址会自动读取，不用选）
+  const pick = { notes: [], reminders: false };
+  const refsBar = h("div", { class: "refs-bar hidden" });
+  const plus = h("button", { class: "btn ghost plus", "aria-label": t("添加参考资料"), "aria-haspopup": "dialog", onclick: openPick }, "+");
+  function drawPick() {
+    const chip = (label, off) => h("span", { class: "ref on" }, label, h("button", { "aria-label": t("移除"), onclick: off }, "✕"));
+    refsBar.replaceChildren(
+      ...pick.notes.map((n) => chip(t("笔记") + " · " + (n.title || t("无标题")), () => { pick.notes = pick.notes.filter((x) => x.id !== n.id); drawPick(); })),
+      pick.reminders ? chip(t("我的提醒"), () => { pick.reminders = false; drawPick(); }) : null);
+    const any = pick.notes.length > 0 || pick.reminders;
+    refsBar.classList.toggle("hidden", !any);
+    plus.classList.toggle("active", any);
+  }
+  async function openPick() {
+    let notes = [];
+    const list = h("div", { class: "pick-list" });
+    const q = h("input", { placeholder: t("搜索笔记"), "aria-label": t("搜索笔记"), oninput: paintList });
+    const rem = h("input", { type: "checkbox", onchange: () => { pick.reminders = rem.checked; drawPick(); } });
+    rem.checked = pick.reminders;
+    function paintList() {
+      const k = q.value.trim().toLowerCase();
+      const rows = notes.filter((n) => !k || (n.title + " " + n.body).toLowerCase().includes(k)).slice(0, 60);
+      list.replaceChildren(...(rows.length ? rows.map((n) => {
+        const cb = h("input", { type: "checkbox", onchange: () => {
+          if (cb.checked && pick.notes.length >= 3) { cb.checked = false; return toast(t("一次最多引用 3 篇笔记")); }
+          pick.notes = cb.checked ? [...pick.notes, { id: n.id, title: n.title }] : pick.notes.filter((x) => x.id !== n.id);
+          drawPick();
+        } });
+        cb.checked = pick.notes.some((x) => x.id === n.id);
+        return h("label", { class: "chk" }, cb, h("span", {}, n.title || n.body.split("\n")[0].slice(0, 30) || t("无标题")));
+      }) : [h("div", { class: "empty" }, t("还没有笔记"))]));
+    }
+    const m = modal(t("添加参考资料"), [
+      h("p", { class: "sub small" }, t("消息里的网址会自动读取。选中的笔记和提醒只发给 AI 用于这一条消息。")),
+      h("label", { class: "chk" }, rem, h("span", {}, t("带上我的待办提醒"))),
+      q, list,
+      h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => m.close() }, t("完成")))], { focus: false });
+    paintList();
+    try { notes = (await api("/api/notes")).items || []; paintList(); } catch (e) { toast(e.message || t("出错了")); }
+  }
+  const composer = h("div", { class: "composer" }, plus, h("div", { class: "cbody" }, refsBar, input), btn);
   const main = h("div", {}, chat, composer), histBox = h("div", { class: "hidden" });
   function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
   const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 180;
@@ -645,10 +689,18 @@ function viewAssistant() {
 
   function bubble(m, i, list) {
     const el = h("div", { class: "msg " + (m.role === "user" ? "user" : "ai") });
-    if (m.role === "user") { el.textContent = m.content; return el; }
+    if (m.role === "user") {
+      el.textContent = m.content;
+      if (!S.abort) el.append(h("div", { class: "mact" }, h("button", { onclick: () => editMsg(i) }, t("编辑"))));
+      return el;
+    }
     const live = S.abort && i === list.length - 1;
     if (!m.content && !m.err) { el.append(h("span", { class: "sub" }, t(m.think ? "思考中…" : "正在回答…")), dots()); return el; }
     if (m.content) { const md = h("div", { class: "md" }); md.innerHTML = renderMd(m.content); el.append(md); }
+    if (m.ctx && m.ctx.length) {
+      const lab = (c) => c.k === "note" ? t("笔记") + " · " + c.t : c.k === "rem" ? t("我的提醒") : c.ok ? t("网页") + " · " + c.t : t("没读到") + " · " + (c.h || c.t);
+      el.append(h("div", { class: "refs" }, h("span", { class: "sub small" }, t("参考了：")), m.ctx.map((c) => h("span", { class: "ref" + (c.ok ? "" : " bad") }, lab(c)))));
+    }
     if (m.err) el.append(h("div", { class: "errline" }, "⚠️ " + m.err));
     if (!live && m.content) {
       el.append(h("div", { class: "mact" },
@@ -683,10 +735,11 @@ function viewAssistant() {
   }
   function setBtn() { btn.textContent = t(S.abort ? "停止" : "发送"); btn.classList.toggle("ghost", !!S.abort); }
 
-  async function stream(builtin, hist, reply, signal) {
+  async function stream(builtin, hist, reply, signal, pk) {
     let res;
     if (builtin) {
-      res = await api("/api/ai/chat", { method: "POST", body: { messages: hist, system: cfg.system || undefined }, raw: true, signal });
+      const ctx = pk && (pk.notes.length || pk.reminders) ? { notes: pk.notes.map((n) => n.id), reminders: !!pk.reminders, tz: new Date().getTimezoneOffset() } : undefined;
+      res = await api("/api/ai/chat", { method: "POST", body: { messages: hist, system: cfg.system || undefined, ctx }, raw: true, signal });
     } else {
       const anth = cfg.kind === "anthropic";
       const b0 = cfg.base.replace(/\/+$/, "");
@@ -705,6 +758,7 @@ function viewAssistant() {
     await readSSE(res, (d) => {
       if (builtin) {
         if (d.e) throw new Error(d.e);
+        if (d.ctx) reply.ctx = d.ctx;
         if (d.r && !reply.content && !reply.think) { reply.think = true; paint(); }
         if (d.t) { reply.content += d.t; paint(); }
       } else {
@@ -730,14 +784,20 @@ function viewAssistant() {
     if (!builtin && (!cfg.base || !cfg.model || !cfg.key)) { input.value = text; settings.open = true; return toast(t("先在上面填好模型接口、模型名和密钥。")); }
     if (textArg === undefined) { input.value = ""; autosize(); }
     const C = S.chat;
-    if (!regenerating) C.msgs.push({ role: "user", content: text });
+    let pk = null;
+    if (regenerating) { const u = C.msgs[C.msgs.length - 1]; pk = (u && u.pick) || null; }
+    else {
+      pk = { notes: pick.notes.slice(), reminders: pick.reminders };
+      C.msgs.push({ role: "user", content: text, pick: pk });
+      pick.notes = []; pick.reminders = false; drawPick();
+    }
     const reply = { role: "assistant", content: "" };
     C.msgs.push(reply);
     const ac = new AbortController();
     S.abort = ac; setBtn(); draw(); scrollDown();
     const hist = C.msgs.filter((m) => !m.err && m.content).slice(-20).map((m) => ({ role: m.role, content: m.content }));
     try {
-      await stream(builtin, hist, reply, ac.signal);
+      await stream(builtin, hist, reply, ac.signal, pk);
       if (!reply.content) reply.err = t("没有收到回复，请重试");
     } catch (e) {
       if (e.name === "AbortError") { if (!reply.content) C.msgs.pop(); }
@@ -758,25 +818,58 @@ function viewAssistant() {
     if (u && u.role === "user") send(u.content, true);
   }
 
+  // 编辑重发：把这条消息放回输入框，从这里开始重新来（云端的旧记录等发送后才覆盖）
+  function editMsg(i) {
+    if (S.abort) return;
+    const C = S.chat, m = C.msgs[i];
+    if (!m || m.role !== "user") return;
+    input.value = m.content;
+    pick.notes = (m.pick?.notes || []).slice(); pick.reminders = !!m.pick?.reminders; drawPick();
+    C.msgs.length = i;
+    draw(); autosize(); input.focus();
+  }
+
   async function showHistory() {
     main.classList.add("hidden"); histBox.classList.remove("hidden");
     const list = h("div", {});
-    histBox.replaceChildren(h("div", { class: "top" }, h("button", { class: "btn ghost sm", onclick: back }, "‹ " + t("返回对话")), h("h2", {}, t("对话历史")), h("span", {})), list);
+    let timer = 0;
+    const search = h("input", { type: "search", placeholder: t("搜索对话"), "aria-label": t("搜索对话"), oninput: () => { clearTimeout(timer); timer = setTimeout(() => load(), 250); } });
+    histBox.replaceChildren(h("div", { class: "top" }, h("button", { class: "btn ghost sm", onclick: back }, "‹ " + t("返回对话")), h("h2", {}, t("对话历史")), h("span", {})), search, list);
     list.append(h("div", { class: "empty" }, t("加载中…")));
+    function rename(c, titleEl) {
+      const inp = h("input", { value: c.title || "", "aria-label": t("重命名"), maxlength: "60", onclick: (ev) => ev.stopPropagation() });
+      let done = false;
+      const save = async (ok) => {
+        if (done) return; done = true;
+        const v = inp.value.trim();
+        if (ok && v && v !== c.title) {
+          try { await api("/api/chats/" + c.id, { method: "PUT", body: { title: v } }); } catch (e) { toast(e.message || t("出错了")); }
+        }
+        load();
+      };
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) save(true); else if (ev.key === "Escape") { ev.stopPropagation(); save(false); } });
+      inp.addEventListener("blur", () => save(true));
+      titleEl.replaceChildren(inp); inp.focus(); inp.select();
+    }
     async function load() {
+      const q = search.value.trim();
       try {
-        const { items } = await api("/api/chats");
-        list.replaceChildren(...(items.length ? items.map((c) => h("div", { class: "item go", onclick: async () => {
-          try { const r = await api("/api/chats/" + c.id); S.chat = { id: r.id, msgs: r.msgs.map((m) => ({ role: m.role, content: m.content })) }; render(); }
-          catch (e) { toast(e.message || t("出错了")); }
-        } },
-        h("div", { class: "t" }, h("b", {}, c.title || t("无标题")), h("span", { class: "sub small" }, fmtTime(c.updated))),
-        h("button", { class: "btn ghost sm", "aria-label": t("删除"), onclick: async (ev) => {
-          ev.stopPropagation();
-          await api("/api/chats/" + c.id, { method: "DELETE" }).catch(() => {});
-          if (S.chat.id === c.id) S.chat = { id: null, msgs: [] };
-          load();
-        } }, t("删除")))) : [h("div", { class: "empty" }, t("还没有对话"))]));
+        const { items } = await api("/api/chats" + (q ? "?q=" + encodeURIComponent(q) : ""));
+        list.replaceChildren(...(items.length ? items.map((c) => {
+          const titleEl = h("div", { class: "t" }, h("b", {}, c.title || t("无标题")), c.snip ? h("span", { class: "sub small snip" }, "…" + c.snip + "…") : null, h("span", { class: "sub small" }, fmtTime(c.updated)));
+          return h("div", { class: "item go", onclick: async () => {
+            try { const r = await api("/api/chats/" + c.id); S.chat = { id: r.id, msgs: r.msgs.map((m) => ({ role: m.role, content: m.content })) }; render(); }
+            catch (e) { toast(e.message || t("出错了")); }
+          } },
+          titleEl,
+          h("button", { class: "btn ghost sm", onclick: (ev) => { ev.stopPropagation(); rename(c, titleEl); } }, t("重命名")),
+          h("button", { class: "btn ghost sm", "aria-label": t("删除"), onclick: async (ev) => {
+            ev.stopPropagation();
+            await api("/api/chats/" + c.id, { method: "DELETE" }).catch(() => {});
+            if (S.chat.id === c.id) S.chat = { id: null, msgs: [] };
+            load();
+          } }, t("删除")));
+        }) : [h("div", { class: "empty" }, t(q ? "没有匹配的对话" : "还没有对话"))]));
       } catch (e) { list.textContent = e.message || ""; }
     }
     load();
