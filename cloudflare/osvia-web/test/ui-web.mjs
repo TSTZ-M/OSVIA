@@ -147,7 +147,7 @@ try {
   await p.click(".top button:has-text('分享')");
   ok("share before chat → toast", !!(await p.waitForSelector(".toast", { timeout: 3000 })));
   await p.fill(".composer textarea", "你好");
-  await p.click(".composer .btn");
+  await p.click(".composer .btn:last-child");
   await p.waitForFunction(() => { const m = document.querySelector(".msg.ai"); return m && m.querySelector(".mact"); }, null, { timeout: 15000 });
   ok("assistant has 发到手机", (await text(".msg.ai .mact")).includes("发到手机"));
   await p.waitForTimeout(800);
@@ -159,6 +159,37 @@ try {
   ok("chat share page", cr.status() === 200 && (await cp.content()).includes("你好，世界"));
   await cp.close();
   await p.keyboard.press("Escape");
+
+  // ---- 助手：引用资料、编辑重发、历史搜索 / 重命名 ----
+  await p.click(".composer .plus");
+  await p.waitForSelector(".modal .pick-list .chk");
+  ok("pick: lists notes", (await p.$$(".modal .pick-list .chk")).length >= 1);
+  await p.click(".modal .pick-list .chk >> nth=0");
+  await p.click(".modal label.chk:has-text('待办提醒')");
+  await p.click(".modal button:has-text('完成')");
+  ok("pick: chips shown", (await p.$$(".refs-bar .ref")).length === 2);
+  await p.fill(".composer textarea", "读一下 https://shop.example.com/a 然后总结");
+  await p.click(".composer .btn:last-child");
+  await p.waitForFunction(() => document.querySelectorAll(".msg.ai").length === 2 && document.querySelector(".msg.ai:last-child .mact"), null, { timeout: 15000 });
+  const refs = await text(".msg.ai >> nth=-1 >> .refs");
+  ok("refs: note + reminders + web listed", refs.includes("笔记") && refs.includes("我的提醒") && refs.includes("网页"), refs);
+  ok("refs bar cleared after send", (await p.$$(".refs-bar .ref")).length === 0);
+  await p.click(".msg.user >> nth=-1 >> .mact button");
+  ok("edit: text back in box, later msgs cut", (await p.inputValue(".composer textarea")).includes("shop.example.com") && (await p.$$(".msg.user")).length === 1 && (await p.$$(".msg.ai")).length === 1);
+  ok("edit: picks restored", (await p.$$(".refs-bar .ref")).length === 2);
+  await p.click(".top button:has-text('历史')");
+  await p.waitForSelector(".item.go");
+  await p.fill("input[type=search]", "你好");
+  await p.waitForSelector(".item.go .snip");
+  ok("history search shows snippet", (await text(".item.go .snip")).includes("你好"));
+  await p.click(".item.go button:has-text('重命名')");
+  await p.fill(".item.go input", "改过的标题");
+  await p.keyboard.press("Enter");
+  await p.waitForFunction(() => document.querySelector(".item.go b")?.textContent === "改过的标题");
+  await p.fill("input[type=search]", "绝对不存在的词");
+  await p.waitForFunction(() => document.querySelector(".empty")?.textContent.includes("没有匹配"));
+  ok("history search no match", true);
+  await p.click("button:has-text('返回对话')");
 
   // ---- 手机宽度：单栏 ----
   await p.setViewportSize({ width: 390, height: 844 });

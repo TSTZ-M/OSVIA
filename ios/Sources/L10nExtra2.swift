@@ -587,6 +587,7 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 SideStore 用 GitHub 这个地址读取更新。如果它连不上，SideStore 会一直显示旧版本；换个网络，或开着代理再在 SideStore 里下拉刷新「源」。 ⇒ SideStore reads updates from the GitHub address. If it can’t connect, SideStore keeps showing the old version — switch networks or turn on a proxy, then pull down to refresh the source in SideStore.
 复制源地址 ⇒ Copy source address
 打开 SideStore ⇒ Open SideStore
+一键添加到 SideStore ⇒ Add source to SideStore
 重新检查 ⇒ Check again
 SideStore 不会自动安装更新：打开 SideStore →「源」下拉刷新 →「我的 App」点 OSVIA 的「更新」。如果 OSVIA 是用 Xcode 或导入 IPA 装的，SideStore 不认它来自这个源，需要从源里重新安装一次。 ⇒ SideStore doesn’t install updates automatically: open SideStore, pull down to refresh “Sources”, then tap “Update” next to OSVIA in “My Apps”. If OSVIA was installed with Xcode or by importing an IPA, SideStore doesn’t know it came from this source — reinstall it once from the source.
 OSVIA 有新版本 {} ⇒ OSVIA {} is available

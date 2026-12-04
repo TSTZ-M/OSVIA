@@ -237,3 +237,20 @@ a.btn { text-decoration: none; }
 .card .btn.ghost, .item .btn.ghost { background: var(--bg); border: 1px solid var(--line); }
 .modal .sheet .acts { margin: 10px 0; }
 .item .line .t1 { min-width: 0; overflow-wrap: anywhere; }
+
+/* 助手：参考资料、编辑、历史搜索 */
+.composer .plus { padding: 0 14px; min-height: 46px; font-size: 20px; line-height: 1; }
+.composer .plus.active { border-color: var(--mint); color: var(--mint); }
+.composer .cbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.refs-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.ref { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref.on { border-color: var(--mint); }
+.ref.bad { color: var(--danger); border-color: var(--danger); }
+.ref button { border: 0; background: none; color: var(--sub); cursor: pointer; padding: 0 0 0 2px; font-size: 12px; }
+.refs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.msg.user .mact button { color: var(--on-mint); opacity: .8; }
+.msg.user .mact { justify-content: flex-end; margin-top: 2px; }
+.chk { display: flex; align-items: center; gap: 10px; padding: 9px 2px; cursor: pointer; }
+.chk input { width: 18px; height: 18px; flex: none; accent-color: var(--mint); }
+.pick-list { max-height: 40vh; overflow: auto; margin: 6px 0; }
+.snip { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

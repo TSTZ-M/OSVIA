@@ -13,6 +13,7 @@ export default {
     const sys = (p.messages.find((m) => m.role === "system") || {}).content || "";
     const last = p.messages[p.messages.length - 1].content;
     if (p.stream) {
+      if (/回显系统/.test(last)) return sse([{ choices: [{ delta: { content: sys } }] }, "[DONE]"]);
       if (/旧格式/.test(last)) return sse([{ response: "旧" }, { response: "格式" }, "[DONE]"]);
       if (/空回复/.test(last)) return sse(["[DONE]"]);
       return sse([
