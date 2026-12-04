@@ -74,11 +74,14 @@ enum AppUpdate {
         return (best, out)
     }
 
-    static func isNewer(_ l: Latest?) -> Bool { (l?.build ?? 0) > installedBuild && installedBuild > 0 }
+    // 只有 CI 打出来的安装包 build 号才是运行序号；Xcode / 模拟器构建固定是 1，不拿来比较（也不弹提醒、不干扰自动化测试）
+    static var isRelease: Bool { installedBuild > 1 }
+
+    static func isNewer(_ l: Latest?) -> Bool { isRelease && (l?.build ?? 0) > installedBuild }
 
     // 启动时每 6 小时静默查一次；有新版就提醒一次（同一个版本只提醒一次）。上架版没有 SideStore，不查
     static func autoCheck() async {
-        guard !Flavor.appStore else { return }
+        guard !Flavor.appStore, isRelease else { return }
         let d = UserDefaults.standard
         let now = Date().timeIntervalSince1970
         guard now - d.double(forKey: "update.lastCheck") > 6 * 3600 else { return }
