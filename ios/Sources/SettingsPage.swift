@@ -155,6 +155,9 @@ struct AppSettingsView: View {
                 }
 
                 Section("支持") {
+                    if !Flavor.appStore {
+                        NavigationLink { UpdatePage() } label: { row("arrow.down.circle", .blue, "检查更新", value: "\(AppUpdate.installedVersion)") }
+                    }
                     NavigationLink { DiagView() } label: {
                         HStack(spacing: 12) {
                             badge("stethoscope", .pink)
