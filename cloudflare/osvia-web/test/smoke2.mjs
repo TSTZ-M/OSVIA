@@ -52,7 +52,7 @@ r = await call("POST", "/api/autos", { kind: "brief", prompt: "总结我今天�
 r = await call("GET", "/api/autos"); const b0 = r.items.find((x) => x.id === bid);
 const nowS = Date.now() / 1000;
 ok("brief next within 24h and at 08:30 CST", b0.next > nowS && b0.next <= nowS + 86400 + 5 && (b0.next + 8 * 3600) % 86400 === 8.5 * 3600, b0);
-r = await call("POST", `/api/autos/${bid}/run`); ok("brief run now", r.s === 200 && r.event?.body?.includes("简报"), r);
+r = await call("POST", `/api/autos/${bid}/run`); ok("brief run now", r.s === 200 && (local ? r.event?.body?.includes("简报") : (r.event?.body || "").length > 0), r); // 线上是真模型，措辞不固定，只要求有内容
 if (local) {
   ok("brief includes today's reminder", r.event.body.includes("开会"), r);
   await sql("UPDATE autos SET next=1 WHERE id=?", [bid]);
