@@ -3,7 +3,7 @@ import Translation
 import Combine
 
 enum AppPage: String, Identifiable {
-    case kb, tools, tasks, digest, evolve, settings, translate, memory, mcp, mail
+    case kb, tools, tasks, digest, evolve, settings, translate, memory, mcp, mail, drops, autos
     var id: String { rawValue }
 }
 
@@ -69,6 +69,7 @@ struct RootView: View {
             )
         }
         .overlay(alignment: .top) { SafetyBanner() }
+        .overlay(alignment: .top) { ToastOverlay() }
         .environment(\.locale, L10n.locale)
         .environment(\.layoutDirection, L10n.rtl ? .rightToLeft : .leftToRight)
         .dynamicTypeSize(...DynamicTypeSize.accessibility3)
@@ -106,9 +107,12 @@ struct DrawerView: View {
     @State private var renameId = 0
     @State private var renameText = ""
     @State private var showRename = false
+    @ObservedObject private var drops = DropsBadge.shared
 
+    // 两行五列；「互传」「自动化」和网页版共用账号数据
     private let features: [(String, String, AppPage)] = [
         ("brain.head.profile", "AI 记忆", .memory), ("envelope", "邮箱", .mail),
+        ("arrow.up.arrow.down", "互传", .drops), ("gearshape.2", "自动化", .autos),
         ("puzzlepiece.extension", "MCP 服务", .mcp), ("books.vertical", "知识库", .kb),
         ("square.grid.2x2", "工具箱", .tools), ("clock.badge.checkmark", "任务", .tasks),
         ("sun.max", "今日回顾", .digest), ("leaf", "进化", .evolve)
@@ -205,7 +209,7 @@ struct DrawerView: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Brand.bg)
-        .onChange(of: state.drawer) { _, on in if on { reload() } else { hideKeyboard() } }
+        .onChange(of: state.drawer) { _, on in if on { reload(); DropsBadge.shared.refresh() } else { hideKeyboard() } }
         .onChange(of: q) { _, _ in hits = key.isEmpty ? [:] : agent.search(key) }
         .onReceive(agent.$title.removeDuplicates().dropFirst().receive(on: RunLoop.main)) { _ in reload() }
         .onReceive(agent.$convId.removeDuplicates()) { currentID = $0 }
@@ -221,7 +225,7 @@ struct DrawerView: View {
     }
 
     private var featureGrid: some View {
-        let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: dts.isAccessibilitySize ? 2 : 4)
+        let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: dts.isAccessibilitySize ? 2 : (dts >= .xxLarge ? 4 : 5))
         return LazyVGrid(columns: cols, spacing: 6) {
             ForEach(features, id: \.2) { f in
                 Button { open(f.2) } label: {
@@ -233,8 +237,18 @@ struct DrawerView: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .background(Brand.codeBg)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(alignment: .topTrailing) {
+                        if f.2 == .drops && drops.unread > 0 {
+                            Text(verbatim: drops.unread > 9 ? "9+" : "\(drops.unread)")
+                                .font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                                .padding(.horizontal, 5).frame(minWidth: 16, minHeight: 16)
+                                .background(Color.red, in: Capsule())
+                                .padding(4)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(f.2 == .drops && drops.unread > 0 ? Text(L10n.tr("未读") + " \(drops.unread)") : Text(""))
             }
         }
         .padding(.horizontal, 4)
@@ -321,6 +335,8 @@ struct PageSheet: View {
             case .memory: MemoryHome()
             case .mcp: MCPHome()
             case .mail: MailHome()
+            case .drops: DropsView()
+            case .autos: CloudAutosView()
             }
         }
         .environment(\.isPageRoot, true)

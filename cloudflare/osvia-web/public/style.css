@@ -254,3 +254,32 @@ a.btn { text-decoration: none; }
 .chk input { width: 18px; height: 18px; flex: none; accent-color: var(--mint); }
 .pick-list { max-height: 40vh; overflow: auto; margin: 6px 0; }
 .snip { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 互传 */
+.drops { display: flex; flex-direction: column; gap: 12px; margin: 14px 0; min-height: 30vh; }
+.drop { max-width: 86%; display: flex; flex-direction: column; gap: 4px; }
+.drop.me { align-self: flex-end; align-items: flex-end; }
+.drop.them { align-self: flex-start; }
+.drop .who { padding: 0 4px; }
+.drop .dtext { padding: 10px 14px; border-radius: 16px; background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; }
+.drop.me .dtext { background: var(--mint); color: var(--on-mint); }
+.drop.me .dtext a { color: inherit; }
+.drop.fresh .dtext, .drop.fresh .dfile, .drop.fresh .dimg img { box-shadow: 0 0 0 2px var(--mint); }
+.drop .dimg img { display: block; max-width: min(360px, 100%); max-height: 300px; border-radius: 14px; cursor: zoom-in; background: var(--card); min-width: 60px; min-height: 60px; object-fit: contain; }
+.drop .dimg { display: flex; flex-direction: column; gap: 4px; }
+.drop.me .dimg { align-items: flex-end; }
+.drop .dfile { display: flex; align-items: center; gap: 10px; border: 0; background: var(--card); border-radius: 14px; padding: 10px 14px; cursor: pointer; text-align: left; max-width: 100%; }
+.drop .dfile svg { width: 26px; height: 26px; flex: none; color: var(--mint); }
+.drop .dfile .t { min-width: 0; display: flex; flex-direction: column; }
+.drop .dfile b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.drop .mact { opacity: .5; transition: opacity .12s; }
+.drop:hover .mact, .drop:focus-within .mact { opacity: 1; }
+@media (hover: none) { .drop .mact { opacity: 1; } }
+.drop .mact a { font-size: 13px; color: var(--sub); text-decoration: none; padding: 2px 6px; }
+.drop.pend { min-width: 220px; }
+.prog { height: 6px; border-radius: 99px; background: var(--card); overflow: hidden; width: 100%; }
+.prog i { display: block; height: 100%; background: var(--mint); transition: width .2s; }
+.btn.icon { padding: 0; width: 46px; height: 46px; flex: none; }
+.btn.icon svg { width: 22px; height: 22px; }
+.drop-foot { margin-top: 6px; }
+/* 设置里的「文字 + 开关」行 */
+.line.set { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }

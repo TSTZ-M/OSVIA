@@ -63,6 +63,9 @@
 		6040526B87D1F426A2BE4D03 /* BrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED1AA84663C25D2EB051C07 /* BrandMark.swift */; };
 		60BEE1A076291808FA7621D6 /* BackupUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8C34A88022A2BDD1F8EB86 /* BackupUI.swift */; };
 		62E48EF525361BC98D8282F6 /* AppUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379683F2B9FDA9B6C6E2D93E /* AppUpdate.swift */; };
+		ECCF71FBA7B87ACBE3B730E2 /* Drops.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BABBDBFBABC25F10F1337B8 /* Drops.swift */; };
+		40CA38CBFD28BBF67E5FBD2F /* DropsUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CDD290A3892EBCAED01A3EE /* DropsUI.swift */; };
+		1E83FC1334B23E5ACD6DB7A0 /* CloudAutosUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A073378018E20A0D1458CAF4 /* CloudAutosUI.swift */; };
 		6396737F36C839430D459DDA /* LocalBrain.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6607C2F5CB82A13BB190D0 /* LocalBrain.swift */; };
 		68330B29B62091CF65F0A841 /* MailAutoconfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55818AB25CD659A5F3F4AF0A /* MailAutoconfig.swift */; };
 		68B9E58757606440C261ADF4 /* Media.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDBEE5B8CA2F61F0BA1CE1D9 /* Media.swift */; };
@@ -182,6 +185,9 @@
 		35B06AA3B230109AB8223DF7 /* Markdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Markdown.swift; sourceTree = "<group>"; };
 		36B861B891DF3965072D46FB /* ChatParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatParts.swift; sourceTree = "<group>"; };
 		379683F2B9FDA9B6C6E2D93E /* AppUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdate.swift; sourceTree = "<group>"; };
+		2BABBDBFBABC25F10F1337B8 /* Drops.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Drops.swift; sourceTree = "<group>"; };
+		6CDD290A3892EBCAED01A3EE /* DropsUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropsUI.swift; sourceTree = "<group>"; };
+		A073378018E20A0D1458CAF4 /* CloudAutosUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudAutosUI.swift; sourceTree = "<group>"; };
 		380DB4CBAA3040EC8F80D4E9 /* Hands2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hands2.swift; sourceTree = "<group>"; };
 		385F35EAC7A6F013CFD73513 /* Tools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tools.swift; sourceTree = "<group>"; };
 		3C0993D032B276B0CA207259 /* ProcessUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessUI.swift; sourceTree = "<group>"; };
@@ -353,6 +359,9 @@
 				AAD8C16A8F0D9C20238D8938 /* AICatalog.swift */,
 				6190D38476BDB375229A4A15 /* AIIcon.swift */,
 				379683F2B9FDA9B6C6E2D93E /* AppUpdate.swift */,
+				2BABBDBFBABC25F10F1337B8 /* Drops.swift */,
+				6CDD290A3892EBCAED01A3EE /* DropsUI.swift */,
+				A073378018E20A0D1458CAF4 /* CloudAutosUI.swift */,
 				8C056D018B93423E5C3F5080 /* Assets.xcassets */,
 				99CCE391C784CE87CE760A61 /* AttachTray.swift */,
 				E4BDC6C64A16C27AF9674A6A /* Backup.swift */,
@@ -621,6 +630,9 @@
 				71BDA34C83A521357D42B671 /* AgentTools.swift in Sources */,
 				40720ED00F630BC8DCFB0717 /* AlarmMeta.swift in Sources */,
 				62E48EF525361BC98D8282F6 /* AppUpdate.swift in Sources */,
+				ECCF71FBA7B87ACBE3B730E2 /* Drops.swift in Sources */,
+				40CA38CBFD28BBF67E5FBD2F /* DropsUI.swift in Sources */,
+				1E83FC1334B23E5ACD6DB7A0 /* CloudAutosUI.swift in Sources */,
 				A4CBCBCC6974BB3F94FB42BD /* AttachTray.swift in Sources */,
 				27AB3EF2F601436049FE135C /* Backup.swift in Sources */,
 				60BEE1A076291808FA7621D6 /* BackupUI.swift in Sources */,

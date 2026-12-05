@@ -596,5 +596,71 @@ OSVIA 有新版本 {} ⇒ OSVIA {} is available
 内容无法识别 ⇒ Unrecognized content
 超时 ⇒ Timed out
 译文（仅供核对，不会发送） ⇒ Translation (for checking only — not sent)
+互传 ⇒ Transfer
+自动化 ⇒ Automations
+云端自动化 ⇒ Cloud automations
+手机和电脑互传 ⇒ Phone ↔ computer
+在 iPhone 和任何电脑（Windows、Mac、Linux）之间传文字、链接、照片和文件。电脑上用浏览器打开 OSVIA 网页版，登录同一个账号即可收发，不用装任何软件。 ⇒ Send text, links, photos and files between your iPhone and any computer (Windows, Mac, Linux). Open the OSVIA web app in a browser and sign in to the same account — nothing to install.
+内容保存在 OSVIA 服务器上，只有登录同一账号的设备能看到，7 天后自动删除。 ⇒ Items are stored on the OSVIA server, visible only to devices signed in to the same account, and deleted automatically after 7 days.
+登录 OSVIA 账号 ⇒ Sign in to OSVIA
+还没有内容 ⇒ Nothing here yet
+电脑上用浏览器打开 OSVIA 网页版，登录同一账号，进入「互传」。 ⇒ On your computer, open the OSVIA web app, sign in to the same account and go to “Transfer”.
+已用 ⇒ Used
+天后自动清理 ⇒ days until auto-cleanup
+这台手机 ⇒ This phone
+来自电脑 ⇒ From computer
+存储到「文件」或分享 ⇒ Save to Files or Share
+存到相册 ⇒ Save to Photos
+打开链接 ⇒ Open Link
+交给 AI 处理 ⇒ Ask AI
+正在上传 ⇒ Uploading
+发送剪贴板 ⇒ Send Clipboard
+照片或视频 ⇒ Photos or Videos
+添加照片、文件或剪贴板 ⇒ Add photos, files or clipboard
+发给电脑的文字或链接 ⇒ Text or link for your computer
+复制网页版地址 ⇒ Copy Web App Address
+清空互传 ⇒ Clear Transfer
+清空互传？电脑上也会一起清空。 ⇒ Clear Transfer? It will also be cleared on your computer.
+文件是空的 ⇒ The file is empty
+单个文件最大 50 MB ⇒ Files can be up to 50 MB
+已发到电脑 · 网页版「互传」 ⇒ Sent to computer · web app “Transfer”
+发到电脑（互传） ⇒ Send to Computer (Transfer)
+网页监控 ⇒ Page Watch
+RSS 订阅 ⇒ RSS Feed
+每日简报 ⇒ Daily Brief
+每小时 ⇒ Hourly
+每 6 小时 ⇒ Every 6 hours
+我的自动化 ⇒ My Automations
+新建自动化 ⇒ New Automation
+编辑自动化 ⇒ Edit Automation
+动态 ⇒ Updates
+清空动态 ⇒ Clear Updates
+清空所有动态？ ⇒ Clear all updates?
+在网页版打开 ⇒ Open in Web App
+删除这个自动化？它的动态也会一起删除。 ⇒ Delete this automation? Its updates will be deleted too.
+网页监控：网页内容变了就提醒；RSS 订阅：博客、新闻有新文章就推送，可按关键词过滤并用 AI 摘要；每日简报：每天定时收到 AI 写的简报。 ⇒ Page Watch alerts you when a page changes; RSS Feed pushes new posts from blogs and news, with optional keyword filter and AI summary; Daily Brief sends an AI-written brief at a set time every day.
+让 OSVIA 在服务器上替你盯着：网页有变化、订阅的博客或新闻有新文章、每天早上的简报，都会推送到手机（需在设置里配好 Bark），手机关机也照常运行。 ⇒ Let OSVIA keep watch on the server: page changes, new posts from your feeds and a morning brief are pushed to your phone (set up Bark in Settings) — even when your phone is off.
+上次运行 ⇒ Last run
+立即运行 ⇒ Run Now
+打开网址 ⇒ Open URL
+打开原网页 ⇒ Open Original Page
+有新内容，已加到动态 ⇒ New content added to Updates
+运行完成，没有新内容 ⇒ Done — nothing new
+定时打开网页，内容有变化就提醒你，AI 会说清楚变了什么。 ⇒ Checks a page on a schedule and alerts you when it changes, with an AI summary of what changed.
+博客、新闻、播客有新文章就推送。填网站首页也行，会自动找订阅地址。 ⇒ Get notified of new posts from blogs, news and podcasts. A site’s home page works too — the feed is found automatically.
+每天定时让 AI 写一份简报推送给你。 ⇒ Get an AI-written brief pushed to you at a set time every day.
+订阅地址或网站 ⇒ Feed or website address
+网页地址 ⇒ Page address
+地址 ⇒ Address
+关注什么（可选，例如：有没有降价） ⇒ What to watch for (optional, e.g. a price drop)
+关键词（可选，逗号分隔） ⇒ Keywords (optional, comma-separated)
+AI 摘要 ⇒ AI Summary
+想每天收到什么？例如：总结今天的科技新闻，再给一条学习建议 ⇒ What would you like every day? E.g. summarize today’s tech news and add one learning tip
+推送时间 ⇒ Delivery time
+检查频率 ⇒ Check every
+AI 摘要会占用内置 AI 的每日额度。 ⇒ AI summaries count toward the built-in AI’s daily quota.
+编辑 ⇒ Edit
+出错了 ⇒ Something went wrong
+发到电脑 ⇒ Send to Computer
 """#
 }

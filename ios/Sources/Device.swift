@@ -178,6 +178,9 @@ struct ExportMenu: View {
                     Task { _ = await Export.share([u]) }
                 }
             } label: { Label("以文件发送到 Pages / Word…", systemImage: "doc.richtext") }
+            if Account.signedIn {
+                Button { DropsQuick.send(text: text) } label: { Label("发到电脑（互传）", systemImage: "laptopcomputer") }
+            }
         } label: {
             // 尺寸要写在 label 里，写在 Menu 外面点击区域仍只有图标大小
             Image(systemName: "square.and.arrow.up").frame(minWidth: 40, minHeight: 36).contentShape(Rectangle())

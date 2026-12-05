@@ -71,11 +71,11 @@ enum Account {
     }
 
     // MARK: 网络
-    private static func obj(_ d: Data) -> [String: Any] {
+    static func obj(_ d: Data) -> [String: Any] {
         ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any]) ?? [:]
     }
 
-    private static func call(_ method: String, _ path: String, json: Any? = nil, file: URL? = nil,
+    static func call(_ method: String, _ path: String, json: Any? = nil, file: URL? = nil,
                              auth: Bool = true, timeout: TimeInterval = 30) async throws -> Data {
         guard let url = URL(string: base + path) else {
             throw Err(code: "bad_url", message: L10n.tr("服务器地址不正确"))

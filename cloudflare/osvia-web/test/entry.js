@@ -6,11 +6,18 @@ const fakeFetchPage = async (url) => {
   if (PAGE === "FAIL") throw Object.assign(new Error("http"), { bad: "网页返回了 500" });
   return { title: "测试页", text: PAGE, url: url.href };
 };
-const wrap = (env) => ({ ...env, AI: mock, PAGE_FETCH: fakeFetchPage });
+// 假的订阅源：/__test/feed?path=/x 写入内容，按网址路径返回
+const FEEDS = {};
+const fakeFetchRaw = async (url) => {
+  if (!(url.pathname in FEEDS)) throw Object.assign(new Error("http"), { bad: "订阅地址返回了 404" });
+  return { text: FEEDS[url.pathname], url };
+};
+const wrap = (env) => ({ ...env, AI: mock, PAGE_FETCH: fakeFetchPage, FEED_FETCH: fakeFetchRaw });
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname === "/__test/page" && req.method === "POST") { PAGE = await req.text(); return new Response("ok"); }
+    if (u.pathname === "/__test/feed" && req.method === "POST") { FEEDS[u.searchParams.get("path")] = await req.text(); return new Response("ok"); }
     if (u.pathname === "/__test/sql" && req.method === "POST") { const b = await req.json(); await env.DB.prepare(b.sql).bind(...(b.args || [])).run(); return new Response("ok"); }
     if (u.pathname === "/__test/cron") { await worker.scheduled({ scheduledTime: Date.now() }, wrap(env), ctx); return new Response("ok"); }
     return worker.fetch(req, wrap(env), ctx);

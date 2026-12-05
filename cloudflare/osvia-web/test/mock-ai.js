@@ -30,6 +30,7 @@ export default {
       if (/噪音/.test(last)) return { response: '{"changed":false,"summary":""}' };
       return { response: '{"changed":true,"summary":"价格从 100 降到 90"}' };
     }
+    if (/订阅摘要助手|feed digest assistant/.test(sys)) return { response: "【摘要】新文章讲了" + (last.match(/1\. (\S+)/) || [, ""])[1] };
     if (/每日简报助手/.test(sys)) return { response: "【简报】今天有安排：" + (last.includes("开会") ? "开会" : "无") };
     if (/只输出一行 JSON/.test(sys)) {
       const m = sys.match(/现在是 (\d{4})-(\d{2})-(\d{2})/);
