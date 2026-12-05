@@ -1,0 +1,24 @@
+PASS calc 84
+PASS search_chats 资料整理方法
+PASS read_chat 三步整理好
+PASS save_to_kb 自检
+PASS save_to_kb 自检 2
+PASS read_clipboard 剪贴板自检
+PASS download_file 已下载
+PASS download_file 公网
+PASS cancel_alarm 没有闹钟
+PASS cancel_reminder 没有待发提醒
+PASS list_tasks 没有定时任务
+PASS download_file 不支持下载音视频
+PASS 音视频判定
+PASS echo 相同
+PASS echo 不同
+FLAVOR sideload
+PASS 版本开关-说明
+PASS 版本开关-工具箱
+PASS 版本开关-本地模型
+PASS 清理思考过程
+PASS 无模型引导
+PASS 版本开关-脚本
+PASS 举报内容截断
+DONE

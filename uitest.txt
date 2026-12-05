@@ -1,0 +1,8 @@
+** TEST SUCCEEDED **
+Test Case '-[OSVIAUITests.NotifTapTests testTapNotificationWarmAndCold]' passed (91.584 seconds).
+Test Case '-[OSVIAUITests.NotifTapTests testTapNotificationWarmAndCold]' started.
+Test Case '-[OSVIAUITests.NotifTapTests testZTapMailNotificationOpensThatMail]' passed (27.330 seconds).
+Test Case '-[OSVIAUITests.NotifTapTests testZTapMailNotificationOpensThatMail]' started.
+Test Case '-[OSVIAUITests.NotifTapTests testZZModelGuideOpensSetup]' passed (13.160 seconds).
+Test Case '-[OSVIAUITests.NotifTapTests testZZModelGuideOpensSetup]' started.
+UITEST=0
