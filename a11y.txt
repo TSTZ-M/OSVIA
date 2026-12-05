@@ -1,0 +1,512 @@
+A11Y|chat|hitRegion|48 「1.」  11x20@20,281|Hit area is too small
+A11Y|chat|hitRegion|48 「2.」  14x20@18,313|Hit area is too small
+A11Y|chat|hitRegion|48 「3.」  14x20@18,345|Hit area is too small
+A11Y|chat|hitRegion|48 「项目」  29x17@30,387|Hit area is too small
+A11Y|chat|hitRegion|48 「状态」  29x17@213,387|Hit area is too small
+A11Y|chat|hitRegion|48 「识别」  29x17@30,423|Hit area is too small
+A11Y|chat|hitRegion|48 「完成」  29x17@213,423|Hit area is too small
+A11Y|chat|hitRegion|48 「归类」  29x17@30,459|Hit area is too small
+A11Y|chat|hitRegion|48 「进行中」  43x17@213,459|Hit area is too small
+A11Y|chat|hitRegion|48 「swift」  27x14@30,506|Hit area is too small
+A11Y|chat|dynamicType|48 「2.」  14x20@18,313|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「怎么高效整理一堆截图和文件？给个步骤，再给一段示例代码。」  287x40@81,163|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「资料整理方法」  101x20@141,73|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「三步整理好」  96x24@18,244|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「OSVIA」  63x24@62,82|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「收集：把截图和文件发给我」  202x20@40,281|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「识别」  29x17@30,423|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「整理：自动识别文字并归类」  202x20@40,313|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「需要我现在开始吗？」  143x20@31,599|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「1.」  11x20@20,281|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「swift」  27x14@30,506|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「项目」  29x17@30,387|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「let greeting = "你好"
+A11Y|chat|dynamicType|48 「提醒：需要跟进的事项加到提醒事项」  270x20@40,345|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「复制」  46x31@325,497|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「3.」  14x20@18,345|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「完成」  29x17@213,423|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「设置」  34x20@58,805|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「进行中」  43x17@213,459|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「今天 08:47」  60x14@170,124|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「系统模型」  51x15@140,792|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「归类」  29x17@30,459|Dynamic Type font sizes are partially unsupported
+A11Y|chat|dynamicType|48 「状态」  29x17@213,387|Dynamic Type font sizes are partially unsupported
+A11Y|chat|contrast|48 「OSVIA」  63x24@62,82|Contrast failed
+A11Y|chat|contrast|48 「设置」  34x20@58,805|Contrast failed
+A11Y|chat|contrast|48 「今天 08:47」  60x14@170,124|Contrast nearly passed
+A11Y|chat|contrast|48 「1.」  11x20@20,281|Contrast nearly passed
+A11Y|chat|contrast|48 「2.」  14x20@18,313|Contrast nearly passed
+A11Y|chat|contrast|48 「3.」  14x20@18,345|Contrast nearly passed
+A11Y|chat|contrast|48 「swift」  27x14@30,506|Contrast nearly passed
+A11Y|chat|contrast|48 「需要我现在开始吗？」  143x20@31,599|Contrast nearly passed
+A11Y|chat|contrast|48 「复制」  46x31@325,497|Contrast nearly passed
+A11Y|chat|total|42
+A11Y|chat-dark|hitRegion|48 「1.」  11x20@20,281|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「2.」  14x20@18,313|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「3.」  14x20@18,345|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「项目」  29x17@30,387|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「状态」  29x17@213,387|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「识别」  29x17@30,423|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「完成」  29x17@213,423|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「归类」  29x17@30,459|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「进行中」  43x17@213,459|Hit area is too small
+A11Y|chat-dark|hitRegion|48 「swift」  27x14@30,506|Hit area is too small
+A11Y|chat-dark|dynamicType|48 「let greeting = "你好"
+A11Y|chat-dark|dynamicType|48 「swift」  27x14@30,506|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「识别」  29x17@30,423|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「怎么高效整理一堆截图和文件？给个步骤，再给一段示例代码。」  287x40@81,163|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「今天 08:49」  61x14@170,124|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「完成」  29x17@213,423|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「提醒：需要跟进的事项加到提醒事项」  270x20@40,345|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「1.」  11x20@20,281|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|9 「复制」  36x36@294,78|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「收集：把截图和文件发给我」  202x20@40,281|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「2.」  14x20@18,313|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「3.」  14x20@18,345|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「归类」  29x17@30,459|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「项目」  29x17@30,387|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「设置」  34x20@58,805|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「系统模型」  51x15@140,792|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「整理：自动识别文字并归类」  202x20@40,313|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「复制」  46x31@325,497|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「三步整理好」  96x24@18,244|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「进行中」  43x17@213,459|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「上次异常退出，已记下现场。点「复制」发给开发者，就能定位原因」  207x33@59,78|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「需要我现在开始吗？」  143x20@31,599|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「OSVIA」  63x24@62,82|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「资料整理方法」  101x20@141,73|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|48 「状态」  29x17@213,387|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|dynamicType|9 「忽略」  36x36@340,78|Dynamic Type font sizes are partially unsupported
+A11Y|chat-dark|contrast|9 「忽略」  36x36@340,78|Contrast nearly passed
+A11Y|chat-dark|contrast|48 「设置」  34x20@58,805|Contrast failed
+A11Y|chat-dark|contrast|48 「今天 08:49」  61x14@170,124|Contrast nearly passed
+A11Y|chat-dark|contrast|48 「1.」  11x20@20,281|Contrast nearly passed
+A11Y|chat-dark|contrast|48 「2.」  14x20@18,313|Contrast nearly passed
+A11Y|chat-dark|contrast|48 「3.」  14x20@18,345|Contrast nearly passed
+A11Y|chat-dark|contrast|48 「swift」  27x14@30,506|Contrast nearly passed
+A11Y|chat-dark|contrast|48 「需要我现在开始吗？」  143x20@31,599|Contrast nearly passed
+A11Y|chat-dark|contrast|48 「复制」  46x31@325,497|Contrast nearly passed
+A11Y|chat-dark|total|45
+A11Y|empty|hitRegion|48 「1.」  11x20@20,281|Hit area is too small
+A11Y|empty|hitRegion|48 「2.」  14x20@18,313|Hit area is too small
+A11Y|empty|hitRegion|48 「3.」  14x20@18,345|Hit area is too small
+A11Y|empty|hitRegion|48 「项目」  29x17@30,387|Hit area is too small
+A11Y|empty|hitRegion|48 「状态」  29x17@213,387|Hit area is too small
+A11Y|empty|hitRegion|48 「识别」  29x17@30,423|Hit area is too small
+A11Y|empty|hitRegion|48 「完成」  29x17@213,423|Hit area is too small
+A11Y|empty|hitRegion|48 「归类」  29x17@30,459|Hit area is too small
+A11Y|empty|hitRegion|48 「进行中」  43x17@213,459|Hit area is too small
+A11Y|empty|hitRegion|48 「swift」  27x14@30,506|Hit area is too small
+A11Y|empty|dynamicType|9 「忽略」  36x36@340,78|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「复制」  46x31@325,497|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「2.」  14x20@18,313|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「1.」  11x20@20,281|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「三步整理好」  96x24@18,244|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「收集：把截图和文件发给我」  202x20@40,281|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「OSVIA」  63x24@62,82|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「识别」  29x17@30,423|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「完成」  29x17@213,423|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「提醒：需要跟进的事项加到提醒事项」  270x20@40,345|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「3.」  14x20@18,345|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「归类」  29x17@30,459|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「let greeting = "你好"
+A11Y|empty|dynamicType|48 「整理：自动识别文字并归类」  202x20@40,313|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「怎么高效整理一堆截图和文件？给个步骤，再给一段示例代码。」  287x40@81,163|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「今天 08:49」  61x14@170,124|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「上次异常退出，已记下现场。点「复制」发给开发者，就能定位原因」  207x33@59,78|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「设置」  34x20@58,805|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「swift」  27x14@30,506|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「系统模型」  51x15@140,792|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「需要我现在开始吗？」  143x20@31,599|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「状态」  29x17@213,387|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「项目」  29x17@30,387|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「进行中」  43x17@213,459|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|9 「复制」  36x36@294,78|Dynamic Type font sizes are partially unsupported
+A11Y|empty|dynamicType|48 「资料整理方法」  101x20@141,73|Dynamic Type font sizes are partially unsupported
+A11Y|empty|contrast|9 「忽略」  36x36@340,78|Contrast nearly passed
+A11Y|empty|contrast|48 「设置」  34x20@58,805|Contrast failed
+A11Y|empty|contrast|48 「今天 08:49」  61x14@170,124|Contrast nearly passed
+A11Y|empty|contrast|48 「1.」  11x20@20,281|Contrast nearly passed
+A11Y|empty|contrast|48 「2.」  14x20@18,313|Contrast nearly passed
+A11Y|empty|contrast|48 「3.」  14x20@18,345|Contrast nearly passed
+A11Y|empty|contrast|48 「swift」  27x14@30,506|Contrast nearly passed
+A11Y|empty|contrast|48 「需要我现在开始吗？」  143x20@31,599|Contrast nearly passed
+A11Y|empty|contrast|48 「复制」  46x31@325,497|Contrast nearly passed
+A11Y|empty|total|45
+A11Y|notif|hitRegion|48 「下午三点和设计组过一遍新版界面。」  251x19@27,562|Hit area is too small
+A11Y|notif|hitRegion|48 「•」  7x19@32,593|Hit area is too small
+A11Y|notif|hitRegion|48 「通知点开后能看到全文」  161x19@48,593|Hit area is too small
+A11Y|notif|hitRegion|48 「•」  7x19@32,624|Hit area is too small
+A11Y|notif|hitRegion|48 「可以稍后提醒，或接着聊」  178x19@48,624|Hit area is too small
+A11Y|notif|dynamicType|48 「可以稍后提醒，或接着聊」  178x19@48,624|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「提醒」  36x23@27,501|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「•」  7x19@32,624|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「通知点开后能看到全文」  161x19@48,593|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「稍后提醒」  168x48@27,777|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「继续聊」  168x48@206,777|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「今天 08:51」  61x15@27,536|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「下午三点和设计组过一遍新版界面。」  251x19@27,562|Dynamic Type font sizes are partially unsupported
+A11Y|notif|dynamicType|48 「•」  7x19@32,593|Dynamic Type font sizes are partially unsupported
+A11Y|notif|clipped|48 「通知点开后能看到全文」  161x19@48,593|Text clipped
+A11Y|notif|clipped|48 「今天 08:51」  61x15@27,536|Text clipped
+A11Y|notif|clipped|48 「下午三点和设计组过一遍新版界面。」  251x19@27,562|Text clipped
+A11Y|notif|clipped|48 「稍后提醒」  168x48@27,777|Text clipped
+A11Y|notif|contrast|48 「继续聊」  168x48@206,777|Contrast failed
+A11Y|notif|contrast|48 「今天 08:51」  61x15@27,536|Contrast failed
+A11Y|notif|contrast|48 「•」  7x19@32,593|Contrast failed
+A11Y|notif|contrast|48 「通知点开后能看到全文」  161x19@48,593|Contrast failed
+A11Y|notif|contrast|48 「•」  7x19@32,624|Contrast nearly passed
+A11Y|notif|contrast|48 「稍后提醒」  168x48@27,777|Contrast failed
+A11Y|notif|total|24
+A11Y|drawer|hitRegion|43 「搜索」 magnifyingglass 16x16@28,133|Hit area is too small
+A11Y|drawer|dynamicType|49 「」  249x22@54,131|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「识别」  29x17@360,423|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「08:50」  34x14@276,639|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「08:49」  34x14@276,721|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「MCP 服务」  52x14@263,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「OSVIA」  63x24@62,82|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「邮箱」  23x14@90,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「2.」  14x20@348,313|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「互传」  23x14@153,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「昨天 08:48」  61x14@248,521|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「项目」  29x17@360,387|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「季度汇报提纲」  95x19@20,517|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「资料整理方法」  95x19@20,594|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「昨天 08:52」  61x14@248,355|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「任务」  23x14@153,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「进化」  23x14@278,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「置顶」  26x15@20,320|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「08:51」  34x14@276,598|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「资料整理方法」  95x19@20,676|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|9 「忽略」  36x36@340,78|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「季度汇报提纲」  95x19@20,351|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|9 「复制」  36x36@294,78|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「季度汇报提纲」  95x19@20,434|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「归类」  29x17@360,459|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「季度汇报提纲」  95x19@20,393|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「AI 记忆」  37x14@21,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「swift」  27x14@360,506|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「知识库」  35x14@22,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「08:47」  34x14@276,763|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「资料整理方法」  95x19@20,717|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「今日回顾」  46x14@204,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「今天」  26x15@20,562|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「资料整理方法」  95x19@20,759|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「昨天 08:50」  61x14@248,479|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「工具箱」  35x14@85,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「资料整理方法」  95x19@20,635|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「季度汇报提纲」  95x19@20,475|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「上次异常退出，已记下现场。点「复制」发给开发者，就能定位原因」  207x33@59,78|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「昨天 08:50」  61x14@248,438|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「1.」  11x20@350,281|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「设置」  34x20@58,805|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「08:49」  34x14@276,680|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「昨天 08:51」  61x14@248,397|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「自动化」  35x14@209,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|dynamicType|48 「3.」  14x20@348,345|Dynamic Type font sizes are partially unsupported
+A11Y|drawer|clipped|49 「」  249x22@54,131|Text clipped
+A11Y|drawer|contrast|9 「忽略」  36x36@340,78|Contrast nearly passed
+A11Y|drawer|contrast|48 「置顶」  26x15@20,320|Contrast nearly passed
+A11Y|drawer|contrast|48 「今天」  26x15@20,562|Contrast nearly passed
+A11Y|drawer|contrast|48 「昨天 08:52」  61x14@248,355|Contrast nearly passed
+A11Y|drawer|contrast|48 「昨天 08:51」  61x14@248,397|Contrast nearly passed
+A11Y|drawer|contrast|48 「昨天 08:50」  61x14@248,438|Contrast nearly passed
+A11Y|drawer|contrast|48 「昨天 08:50」  61x14@248,479|Contrast nearly passed
+A11Y|drawer|contrast|48 「昨天 08:48」  61x14@248,521|Contrast nearly passed
+A11Y|drawer|contrast|48 「08:51」  34x14@276,598|Contrast nearly passed
+A11Y|drawer|contrast|48 「08:50」  34x14@276,639|Contrast nearly passed
+A11Y|drawer|contrast|48 「08:49」  34x14@276,680|Contrast nearly passed
+A11Y|drawer|contrast|48 「08:49」  34x14@276,721|Contrast nearly passed
+A11Y|drawer|contrast|48 「08:47」  34x14@276,763|Contrast nearly passed
+A11Y|drawer|contrast|48 「AI 记忆」  37x14@21,210|Contrast nearly passed
+A11Y|drawer|contrast|48 「邮箱」  23x14@90,210|Contrast nearly passed
+A11Y|drawer|contrast|48 「互传」  23x14@153,210|Contrast nearly passed
+A11Y|drawer|contrast|48 「自动化」  35x14@209,210|Contrast nearly passed
+A11Y|drawer|contrast|48 「MCP 服务」  52x14@263,210|Contrast nearly passed
+A11Y|drawer|contrast|48 「知识库」  35x14@22,280|Contrast nearly passed
+A11Y|drawer|contrast|48 「工具箱」  35x14@85,280|Contrast nearly passed
+A11Y|drawer|contrast|48 「任务」  23x14@153,280|Contrast nearly passed
+A11Y|drawer|contrast|48 「今日回顾」  46x14@204,280|Contrast nearly passed
+A11Y|drawer|contrast|48 「进化」  23x14@278,280|Contrast nearly passed
+A11Y|drawer|contrast|48 「1.」  11x20@350,281|Contrast nearly passed
+A11Y|drawer|contrast|48 「2.」  14x20@348,313|Contrast nearly passed
+A11Y|drawer|contrast|48 「3.」  14x20@348,345|Contrast nearly passed
+A11Y|drawer|contrast|48 「swift」  27x14@360,506|Contrast nearly passed
+A11Y|drawer|contrast|48 「需要我现在开始吗？」  143x20@361,599|Contrast nearly passed
+A11Y|drawer|total|75
+A11Y|drawer-dark|hitRegion|43 「搜索」 magnifyingglass 16x16@28,133|Hit area is too small
+A11Y|drawer-dark|dynamicType|48 「3.」  14x20@348,345|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「swift」  27x14@360,506|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「昨天 08:51」  61x14@248,438|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「昨天 08:50」  61x14@248,479|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「置顶」  26x15@20,320|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「上次异常退出，已记下现场。点「复制」发给开发者，就能定位原因」  207x33@59,78|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「OSVIA」  63x24@62,82|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「项目」  29x17@360,387|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「08:50」  34x14@276,721|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「工具箱」  35x14@85,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|49 「」  249x22@54,131|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「昨天 08:50」  61x14@248,521|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「资料整理方法」  95x19@20,717|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「季度汇报提纲」  95x19@20,475|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「知识库」  35x14@22,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「1.」  11x20@350,281|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「进化」  23x14@278,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「昨天 08:53」  61x14@248,355|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「今日回顾」  46x14@204,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「季度汇报提纲」  95x19@20,434|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「识别」  29x17@360,423|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「AI 记忆」  37x14@21,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「任务」  23x14@153,280|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「08:49」  34x14@276,763|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「2.」  14x20@348,313|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「互传」  23x14@153,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「昨天 08:48」  61x14@248,562|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「归类」  29x17@360,459|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「资料整理方法」  95x19@20,635|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|9 「忽略」  36x36@340,78|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「季度汇报提纲」  95x19@20,517|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「08:51」  34x14@276,680|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「季度汇报提纲」  95x19@20,558|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「08:52」  34x14@276,639|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「设置」  34x20@58,805|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「MCP 服务」  52x14@263,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「昨天 08:52」  61x14@248,397|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「资料整理方法」  95x19@20,676|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|9 「复制」  36x36@294,78|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「邮箱」  23x14@90,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「季度汇报提纲」  95x19@20,393|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「季度汇报提纲」  95x19@20,351|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「今天」  26x15@20,603|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「资料整理方法」  95x19@20,759|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|dynamicType|48 「自动化」  35x14@209,210|Dynamic Type font sizes are partially unsupported
+A11Y|drawer-dark|clipped|49 「」  249x22@54,131|Text clipped
+A11Y|drawer-dark|contrast|9 「忽略」  36x36@340,78|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「置顶」  26x15@20,320|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「今天」  26x15@20,603|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「昨天 08:53」  61x14@248,355|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「昨天 08:52」  61x14@248,397|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「昨天 08:51」  61x14@248,438|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「昨天 08:50」  61x14@248,479|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「昨天 08:50」  61x14@248,521|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「昨天 08:48」  61x14@248,562|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「08:52」  34x14@276,639|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「08:51」  34x14@276,680|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「08:50」  34x14@276,721|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「08:49」  34x14@276,763|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「08:49」  34x14@276,804|Contrast failed
+A11Y|drawer-dark|contrast|48 「AI 记忆」  37x14@21,210|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「邮箱」  23x14@90,210|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「互传」  23x14@153,210|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「自动化」  35x14@209,210|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「MCP 服务」  52x14@263,210|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「知识库」  35x14@22,280|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「工具箱」  35x14@85,280|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「任务」  23x14@153,280|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「今日回顾」  46x14@204,280|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「进化」  23x14@278,280|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「1.」  11x20@350,281|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「2.」  14x20@348,313|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「3.」  14x20@348,345|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「swift」  27x14@360,506|Contrast nearly passed
+A11Y|drawer-dark|contrast|48 「需要我现在开始吗？」  143x20@361,599|Contrast nearly passed
+A11Y|drawer-dark|total|76
+A11Y|kb|dynamicType|48 「搜索」  370x40@16,270|Dynamic Type font sizes are partially unsupported
+A11Y|kb|dynamicType|48 「还没有文档，点右上角「导入」」  370x52@16,421|Dynamic Type font sizes are partially unsupported
+A11Y|kb|dynamicType|49 「」  338x22@32,326|Dynamic Type font sizes are partially unsupported
+A11Y|kb|contrast|48 「文档」  30x18@97,215|Contrast nearly passed
+A11Y|kb|contrast|48 「知识片段」  59x18@259,215|Contrast nearly passed
+A11Y|kb|contrast|48 「搜索」  370x40@16,270|Contrast failed
+A11Y|kb|contrast|48 「我的文档」  370x40@16,380|Contrast nearly passed
+A11Y|kb|contrast|48 「还没有文档，点右上角「导入」」  370x52@16,421|Contrast nearly passed
+A11Y|kb|contrast|48 「已授权的文件夹（助理可查找、读取）」  370x40@16,491|Contrast nearly passed
+A11Y|kb|total|9
+A11Y|tasks|dynamicType|?|Dynamic Type font sizes are partially unsupported
+A11Y|tasks|dynamicType|9 「创建」  370x70@16,341|Dynamic Type font sizes are partially unsupported
+A11Y|tasks|contrast|48 「闹钟和定时任务都在这里。右侧开关随时开启或关闭，关闭后不再响」  370x63@16,167|Contrast nearly passed
+A11Y|tasks|contrast|48 「新建」  370x40@16,248|Contrast nearly passed
+A11Y|tasks|contrast|9 「创建」  370x70@16,341|Contrast failed
+A11Y|tasks|contrast|48 「闹钟 · 0/0 个开启」  370x40@16,429|Contrast nearly passed
+A11Y|tasks|contrast|48 「没有闹钟」  370x52@16,469|Contrast nearly passed
+A11Y|tasks|contrast|48 「定时任务 · 0/0 个开启」  370x40@16,539|Contrast nearly passed
+A11Y|tasks|contrast|48 「没有定时任务」  370x52@16,579|Contrast nearly passed
+A11Y|tasks|contrast|48 「进化」  370x40@16,701|Contrast nearly passed
+A11Y|tasks|total|10
+A11Y|digest|dynamicType|48 「今天自动读取到的」  370x40@16,248|Dynamic Type font sizes are partially unsupported
+A11Y|digest|dynamicType|48 「助理：今天和助理对话 10 次」  370x52@16,288|Dynamic Type font sizes are partially unsupported
+A11Y|digest|dynamicType|48 「导入截图」  108x23@31,565|Dynamic Type font sizes are partially unsupported
+A11Y|digest|dynamicType|48 「屏幕使用时间与通知」  370x40@16,410|Dynamic Type font sizes are partially unsupported
+A11Y|digest|clipped|48 「导入截图」  108x23@31,565|Text clipped
+A11Y|digest|contrast|48 「汇总今天本机允许读取的日历、提醒事项、相册、任务和对话，再由」  370x63@16,167|Contrast nearly passed
+A11Y|digest|contrast|48 「今天自动读取到的」  370x40@16,248|Contrast nearly passed
+A11Y|digest|contrast|48 「屏幕使用时间与通知」  370x40@16,410|Contrast nearly passed
+A11Y|digest|contrast|48 「iOS 不允许任何 App 直接读取屏幕使用时间和其他 Ap」  370x99@16,451|Contrast nearly passed
+A11Y|digest|total|9
+A11Y|evolve|dynamicType|48 「助理会从对话里提炼你的长期偏好并存进知识库；对话足够多时，还」  370x88@16,167|Dynamic Type font sizes are partially unsupported
+A11Y|evolve|dynamicType|9 「立即进化」  370x52@16,307|Dynamic Type font sizes are partially unsupported
+A11Y|evolve|dynamicType|48 「系统提示版本」  370x40@16,507|Dynamic Type font sizes are partially unsupported
+A11Y|evolve|dynamicType|48 「每次进化都做了什么」  370x40@16,377|Dynamic Type font sizes are partially unsupported
+A11Y|evolve|dynamicType|48 「上次进化：尚未进行」  370x52@16,255|Dynamic Type font sizes are partially unsupported
+A11Y|evolve|clipped|48 「助理会从对话里提炼你的长期偏好并存进知识库；对话足够多时，还」  370x88@16,167|Text clipped
+A11Y|evolve|contrast|48 「助理会从对话里提炼你的长期偏好并存进知识库；对话足够多时，还」  370x88@16,167|Contrast nearly passed
+A11Y|evolve|contrast|48 「上次进化：尚未进行」  370x52@16,255|Contrast nearly passed
+A11Y|evolve|contrast|48 「每次进化都做了什么」  370x40@16,377|Contrast nearly passed
+A11Y|evolve|contrast|48 「还没有进化记录。多聊几轮会自动进化，也可以点上面的「立即进化」  370x72@16,417|Contrast nearly passed
+A11Y|evolve|contrast|48 「系统提示版本」  370x40@16,507|Contrast nearly passed
+A11Y|evolve|contrast|48 「当前使用默认提示」  370x52@16,547|Contrast nearly passed
+A11Y|evolve|total|12
+A11Y|translate|dynamicType|48 「1. 先截一张屏（侧边键 + 音量加），回到这里点「翻译最新」  330x198@30,364|Dynamic Type font sizes are partially unsupported
+A11Y|translate|dynamicType|48 「选择图片翻译」  370x50@16,212|Dynamic Type font sizes are partially unsupported
+A11Y|translate|dynamicType|48 「怎么用」  50x20@30,335|Dynamic Type font sizes are partially unsupported
+A11Y|translate|dynamicType|48 「翻译最新截图」  128x20@138,163|Dynamic Type font sizes are partially unsupported
+A11Y|translate|clipped|48 「1. 先截一张屏（侧边键 + 音量加），回到这里点「翻译最新」  330x198@30,364|Text clipped
+A11Y|translate|total|5
+A11Y|settings|dynamicType|48 「自动」  34x20@319,344|Dynamic Type font sizes are partially unsupported
+A11Y|settings|dynamicType|48 「当前实际使用：系统模型。聊天输入框里的模型按钮也能随时切换。」  370x45@16,561|Dynamic Type font sizes are partially unsupported
+A11Y|settings|dynamicType|48 「AI 模型」  370x40@16,284|Dynamic Type font sizes are partially unsupported
+A11Y|settings|contrast|48 「搜索 · 思考 · 行动」  119x18@98,213|Contrast nearly passed
+A11Y|settings|contrast|48 「版本 0.9 (1)」  63x14@98,234|Contrast nearly passed
+A11Y|settings|contrast|48 「AI 模型」  370x40@16,284|Contrast nearly passed
+A11Y|settings|contrast|48 「可用」  34x20@336,521|Contrast nearly passed
+A11Y|settings|contrast|48 「当前实际使用：系统模型。聊天输入框里的模型按钮也能随时切换。」  370x45@16,561|Contrast nearly passed
+A11Y|settings|contrast|48 「对话」  370x40@16,607|Contrast nearly passed
+A11Y|settings|contrast|48 「工具与提醒」  370x40@16,841|Contrast nearly passed
+A11Y|settings|contrast|48 「未设置」  50x20@297,403|Contrast nearly passed
+A11Y|settings|contrast|48 「未启用」  50x20@297,462|Contrast nearly passed
+A11Y|settings|total|12
+A11Y|tools|dynamicType|48 「翻译图片」  62x19@29,568|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「粘贴网址，一键取出正文，可翻译、导出」  151x30@29,263|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「提取与识别」  64x15@20,148|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「文档扫描」  62x19@220,402|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「把图里的文字翻成你的语言并贴回原位」  151x30@29,595|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「转文字与字幕」  93x19@29,734|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「表格识别」  62x19@29,402|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「屏幕翻译」  62x19@220,734|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「网页文字」  62x19@29,236|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「截图一键翻译整屏，译文贴回原位」  151x30@220,761|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「录音、视频转成文字，并生成 SRT 字幕」  151x30@29,761|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「二维码」  46x19@220,568|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「识别文字」  62x19@220,236|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「识别图片里的文字，支持多张、PDF 扫描件」  151x30@220,263|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「拍文件自动裁边拉直，生成可搜索的 PDF」  151x30@220,429|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「图片、PDF 里的表格识别成 Excel / CSV」  153x30@29,429|Dynamic Type font sizes are partially unsupported
+A11Y|tools|dynamicType|48 「读取二维码和条形码，也能生成二维码」  151x30@220,595|Dynamic Type font sizes are partially unsupported
+A11Y|tools|contrast|48 「提取与识别」  64x15@20,148|Contrast nearly passed
+A11Y|tools|contrast|48 「转换与处理」  64x15@20,847|Contrast nearly passed
+A11Y|tools|contrast|48 「粘贴网址，一键取出正文，可翻译、导出」  151x30@29,263|Contrast nearly passed
+A11Y|tools|contrast|48 「识别图片里的文字，支持多张、PDF 扫描件」  151x30@220,263|Contrast nearly passed
+A11Y|tools|contrast|48 「图片、PDF 里的表格识别成 Excel / CSV」  153x30@29,429|Contrast nearly passed
+A11Y|tools|contrast|48 「拍文件自动裁边拉直，生成可搜索的 PDF」  151x30@220,429|Contrast nearly passed
+A11Y|tools|contrast|48 「把图里的文字翻成你的语言并贴回原位」  151x30@29,595|Contrast nearly passed
+A11Y|tools|contrast|48 「读取二维码和条形码，也能生成二维码」  151x30@220,595|Contrast nearly passed
+A11Y|tools|contrast|48 「录音、视频转成文字，并生成 SRT 字幕」  151x30@29,761|Contrast nearly passed
+A11Y|tools|contrast|48 「截图一键翻译整屏，译文贴回原位」  151x30@220,761|Contrast nearly passed
+A11Y|tools|total|27
+A11Y|memory|dynamicType|48 「粘贴即导入：自动识别列表、Markdown、JSON，杂乱文」  370x61@16,552|Dynamic Type font sizes are partially unsupported
+A11Y|memory|contrast|48 「条记忆，每次对话都会自然地用上」  223x18@89,298|Contrast nearly passed
+A11Y|memory|contrast|48 「① 选一个 AI，我会复制导出指令并打开它，你在那边发送
+A11Y|memory|contrast|48 「粘贴即导入：自动识别列表、Markdown、JSON，杂乱文」  370x61@16,552|Contrast nearly passed
+A11Y|memory|contrast|48 「更多方式」  370x40@16,613|Contrast nearly passed
+A11Y|memory|contrast|48 「支持 txt、md、json，也支持 ChatGPT、Cla」  370x61@16,811|Contrast nearly passed
+A11Y|memory|total|6
+A11Y|mcp|dynamicType|48 「还没有连接器。从下面挑一个，点一下就能添加。」  320x18@30,261|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Stripe」  34x14@316,740|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「已连接」  39x15@20,224|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Vercel」  35x14@139,553|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Exa」  20x14@234,740|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Canva」  35x14@139,740|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「HF」  16x14@325,553|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「DeepWiki」  53x14@130,460|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Figma」  34x14@51,740|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Notion」  37x14@50,647|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「办公协作」  59x18@213,322|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Slack」  30x14@229,647|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「开发」  29x18@132,322|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Context7」  51x14@219,460|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Supabase」  56x14@217,553|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Linear」  35x14@139,647|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Sentry」  37x14@50,553|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「热门推荐」  51x15@20,359|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Cloudflare」  58x14@303,460|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「Airtable」  44x14@311,647|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「热门」  30x18@46,322|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「GitHub」  39x14@49,460|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「设计建站」  59x18@326,322|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|dynamicType|48 「MCP 让助理连接外部工具和数据：查官方文档、读代码仓库、管」  358x58@20,144|Dynamic Type font sizes are partially unsupported
+A11Y|mcp|contrast|48 「MCP 让助理连接外部工具和数据：查官方文档、读代码仓库、管」  358x58@20,144|Contrast nearly passed
+A11Y|mcp|contrast|48 「已连接」  39x15@20,224|Contrast nearly passed
+A11Y|mcp|contrast|48 「还没有连接器。从下面挑一个，点一下就能添加。」  320x18@30,261|Contrast nearly passed
+A11Y|mcp|contrast|48 「热门推荐」  51x15@20,359|Contrast nearly passed
+A11Y|mcp|contrast|48 「点图标查看介绍并添加。需要登录的会打开系统登录页，授权一次即」  352x30@20,870|Contrast failed
+A11Y|mcp|contrast|48 「高德地图」  48x14@45,833|Contrast failed
+A11Y|mcp|total|30
+A11Y|mail|dynamicType|48 「内置 30 多种邮箱：Gmail、iCloud、QQ、网易、」  370x109@16,467|Dynamic Type font sizes are partially unsupported
+A11Y|mail|clipped|48 「内置 30 多种邮箱：Gmail、iCloud、QQ、网易、」  370x109@16,467|Text clipped
+A11Y|mail|contrast|48 「按紧急程度分拣，每封一句话摘要」  218x17@62,272|Contrast nearly passed
+A11Y|mail|contrast|48 「按你的意思起草回复，确认后才发送」  233x17@62,295|Contrast nearly passed
+A11Y|mail|contrast|48 「订阅和营销邮件自动归档（可选）」  207x17@62,319|Contrast nearly passed
+A11Y|mail|contrast|48 「直接在对话里说：「看看有什么要紧邮件」」  260x17@62,343|Contrast nearly passed
+A11Y|mail|contrast|48 「内置 30 多种邮箱：Gmail、iCloud、QQ、网易、」  370x109@16,467|Contrast nearly passed
+A11Y|mail|total|7
+A11Y|setup|dynamicType|9 「关闭」  58x36@19,82|Dynamic Type font sizes are partially unsupported
+A11Y|setup|dynamicType|48 「下载后可离线使用。文件较大，建议连 Wi‑Fi。」  370x29@16,427|Dynamic Type font sizes are partially unsupported
+A11Y|setup|clipped|48 「下载本地模型」  141x20@31,391|Text clipped
+A11Y|setup|contrast|48 「系统自带模型」  370x40@16,132|Contrast failed
+A11Y|setup|contrast|48 「智谱、硅基流动有免费模型，国内可直连。填好后回到聊天即可使用」  370x45@16,312|Contrast nearly passed
+A11Y|setup|contrast|48 「下载后可离线使用。文件较大，建议连 Wi‑Fi。」  370x29@16,427|Contrast nearly passed
+A11Y|setup|total|6
+A11Y|report|dynamicType|48 「点「提交」后，上面的内容会发送到 OSVIA 服务器，仅用于」  337x31@32,571|Dynamic Type font sizes are partially unsupported
+A11Y|report|dynamicType|9 「隐私政策」  67x20@32,611|Dynamic Type font sizes are partially unsupported
+A11Y|report|dynamicType|9 「取消」  58x36@19,82|Dynamic Type font sizes are partially unsupported
+A11Y|report|dynamicType|9 「提交」  58x36@324,82|Dynamic Type font sizes are partially unsupported
+A11Y|report|clipped|49 「」  338x22@32,526|Text clipped
+A11Y|report|contrast|48 「这是一条示例回答，用来检查举报页面的排版。」  370x52@16,271|Contrast nearly passed
+A11Y|report|contrast|48 「说明」  370x40@16,341|Contrast nearly passed
+A11Y|report|contrast|48 「点「提交」后，上面的内容会发送到 OSVIA 服务器，仅用于」  337x31@32,571|Contrast nearly passed
+A11Y|report|total|8
+A11Y|settings-dark|dynamicType|48 「自动」  34x20@319,344|Dynamic Type font sizes are partially unsupported
+A11Y|settings-dark|dynamicType|48 「当前实际使用：系统模型。聊天输入框里的模型按钮也能随时切换。」  370x45@16,561|Dynamic Type font sizes are partially unsupported
+A11Y|settings-dark|dynamicType|48 「AI 模型」  370x40@16,284|Dynamic Type font sizes are partially unsupported
+A11Y|settings-dark|contrast|48 「搜索 · 思考 · 行动」  119x18@98,213|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「版本 0.9 (1)」  63x14@98,234|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「AI 模型」  370x40@16,284|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「可用」  34x20@336,521|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「当前实际使用：系统模型。聊天输入框里的模型按钮也能随时切换。」  370x45@16,561|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「对话」  370x40@16,607|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「工具与提醒」  370x40@16,841|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「未设置」  50x20@297,403|Contrast nearly passed
+A11Y|settings-dark|contrast|48 「未启用」  50x20@297,462|Contrast nearly passed
+A11Y|settings-dark|total|12
+A11Y|tools-dark|dynamicType|48 「拍文件自动裁边拉直，生成可搜索的 PDF」  151x30@220,429|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「把图里的文字翻成你的语言并贴回原位」  151x30@29,595|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「识别图片里的文字，支持多张、PDF 扫描件」  151x30@220,263|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「读取二维码和条形码，也能生成二维码」  151x30@220,595|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「屏幕翻译」  62x19@220,734|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「文档扫描」  62x19@220,402|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「粘贴网址，一键取出正文，可翻译、导出」  151x30@29,263|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「提取与识别」  64x15@20,148|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「网页文字」  62x19@29,236|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「图片、PDF 里的表格识别成 Excel / CSV」  153x30@29,429|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「识别文字」  62x19@220,236|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「表格识别」  62x19@29,402|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「转文字与字幕」  93x19@29,734|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「二维码」  46x19@220,568|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「翻译图片」  62x19@29,568|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「录音、视频转成文字，并生成 SRT 字幕」  151x30@29,761|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|dynamicType|48 「截图一键翻译整屏，译文贴回原位」  151x30@220,761|Dynamic Type font sizes are partially unsupported
+A11Y|tools-dark|contrast|48 「提取与识别」  64x15@20,148|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「转换与处理」  64x15@20,847|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「粘贴网址，一键取出正文，可翻译、导出」  151x30@29,263|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「识别图片里的文字，支持多张、PDF 扫描件」  151x30@220,263|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「图片、PDF 里的表格识别成 Excel / CSV」  153x30@29,429|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「拍文件自动裁边拉直，生成可搜索的 PDF」  151x30@220,429|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「把图里的文字翻成你的语言并贴回原位」  151x30@29,595|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「读取二维码和条形码，也能生成二维码」  151x30@220,595|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「录音、视频转成文字，并生成 SRT 字幕」  151x30@29,761|Contrast nearly passed
+A11Y|tools-dark|contrast|48 「截图一键翻译整屏，译文贴回原位」  151x30@220,761|Contrast nearly passed
+A11Y|tools-dark|total|27
+A11Y|chat-highcontrast|contrast|48 「设置」  34x20@58,805|Contrast failed
+A11Y|chat-highcontrast|total|1
+A11Y|drawer-highcontrast|total|0
+A11Y|settings-highcontrast|total|0
+A11Y|tools-highcontrast|total|0
