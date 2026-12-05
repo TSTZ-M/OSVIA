@@ -329,4 +329,15 @@ export function briefMessages(prompt, reminders, stamp) {
   ];
 }
 
+// RSS 新文章的整体摘要
+export function feedMessages(items, lang) {
+  const en = lang === "en";
+  return [
+    { role: "system", content: en
+      ? "You are a feed digest assistant. The user's subscribed site published new posts. Summarize what's new in 2-4 sentences. Don't list titles one by one; don't invent anything. Output only the summary."
+      : "你是订阅摘要助手。用户订阅的网站有新文章，用 2-4 句简体中文概括这些新内容的要点。不要逐条复述标题，不要编造。只输出摘要正文。" },
+    { role: "user", content: items.map((it, i) => `${i + 1}. ${it.title}\n${it.summary}`).join("\n\n").slice(0, 6000) },
+  ];
+}
+
 export { friendlyError };

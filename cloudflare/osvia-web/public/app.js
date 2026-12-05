@@ -277,7 +277,7 @@ const ICONS = {
   todos: ST('<path d="M4 6l2 2 3-3M4 15l2 2 3-3M12 7h8M12 16h8"/>'),
   remind: ST('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
 };
-const tabs = () => [["home", "首页"], ["assistant", "助手"], ["notes", "笔记"], ...(aiOn() ? [["auto", "自动化"]] : []), ["reminders", "提醒"], ["me", "我的"]];
+const tabs = () => [["home", "首页"], ["assistant", "助手"], ["notes", "笔记"], ["drops", "互传"], ...(aiOn() ? [["auto", "自动化"]] : []), ["reminders", "提醒"], ["me", "我的"]];
 
 function svg(name) {
   const w = document.createElement("span");
@@ -298,7 +298,7 @@ function render() {
   mount(h("div", { class: "shell" }, nav, content));
   window.scrollTo(0, 0);
   const view = S.sub === "tools" ? viewTools : S.sub === "backups" ? viewBackups : S.sub === "webtools" ? viewWebTools : S.sub === "clip" ? viewClip
-    : { home: viewHome, assistant: viewAssistant, notes: viewNotes, auto: viewAuto, reminders: viewReminders, me: viewAccount }[S.tab];
+    : { home: viewHome, assistant: viewAssistant, notes: viewNotes, drops: viewDrops, auto: viewAuto, reminders: viewReminders, me: viewAccount }[S.tab];
   view();
   paintBadge();
 }
@@ -314,6 +314,7 @@ async function start() {
     takeClip();
     render();
     refreshUnread();
+    if (S.tab !== "drops") refreshDrops();
   } catch { renderAuth(); }
 }
 

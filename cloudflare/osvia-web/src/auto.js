@@ -1,5 +1,6 @@
-// 自动化：服务器 24 小时替你做的事——网页监控（有变化才通知）、每日简报。手机关机、App 被杀也照常运行。
+// 自动化：服务器 24 小时替你做的事——网页监控（有变化才通知）、RSS 订阅（有新文章才通知）、每日简报。手机关机、App 被杀也照常运行。
 import * as AI from "./ai.js";
+import * as FEED from "./feed.js";
 
 export const MAX_AUTOS = 5;
 export const WATCH_EVERY = [60, 360, 1440]; // 监控间隔（分钟）
@@ -59,6 +60,30 @@ async function runWatch(env, a, cfg, st, d, t) {
   return { title: `「${a.title}」有更新`, body: j.summary || "页面内容有变化", url: cfg.url, push: true };
 }
 
+async function runRss(env, a, cfg, st, d) {
+  const target = d.publicHttps(cfg.url);
+  if (!target) throw { bad: "这个订阅地址不能再用了" };
+  const f = await FEED.load(target, d, "", env.FEED_FETCH || FEED.fetchRaw);
+  if (!f.items.length) throw { bad: "订阅源里暂时没有内容" };
+  const ids = await Promise.all(f.items.map(async (it) => (await sha(it.id)).slice(0, 16)));
+  const first = !Array.isArray(st.seen);
+  const seen = new Set(st.seen || []);
+  const fresh = f.items.filter((_, i) => !seen.has(ids[i]));
+  st.seen = [...new Set([...ids, ...(st.seen || [])])].slice(0, 400);
+  if (first) return { title: `开始订阅「${a.title}」`, body: `已记录当前的 ${f.items.length} 篇，之后有新内容会通知你。`, url: f.site || cfg.url, push: false };
+  const hits = fresh.filter((it) => FEED.matches(it, FEED.keywords(cfg.kw))).slice(0, 10);
+  if (!hits.length) return null;
+  const esc = (x) => x.replace(/[[\]]/g, " ");
+  let body = hits.map((it) => "- " + (it.link ? `[${esc(it.title)}](${it.link.replace(/\)/g, "%29")})` : it.title)).join("\n");
+  if (cfg.ai && !(await d.aiGate(env, a.uid))) {
+    try {
+      const sum = await AI.complete(env, AI.feedMessages(hits, cfg.lang), 500);
+      if (sum && sum.trim()) body = sum.trim() + "\n\n" + body;
+    } catch { /* 摘要失败不影响通知 */ }
+  }
+  return { title: `「${a.title}」有 ${hits.length} 篇新内容`, body, url: hits[0].link || f.site || cfg.url, push: true };
+}
+
 async function runBrief(env, a, cfg, d, t) {
   const gate = await d.aiGate(env, a.uid);
   if (gate) throw { gate };
@@ -77,7 +102,7 @@ export async function runAuto(env, a, d, { push = true } = {}) {
   const t = d.now();
   let ev = null, error = "", disable = false;
   try {
-    ev = a.kind === "watch" ? await runWatch(env, a, cfg, st, d, t) : await runBrief(env, a, cfg, d, t);
+    ev = a.kind === "watch" ? await runWatch(env, a, cfg, st, d, t) : a.kind === "rss" ? await runRss(env, a, cfg, st, d) : await runBrief(env, a, cfg, d, t);
     st.fails = 0; delete st.err;
   } catch (e) {
     if (e && e.gate) return { gate: e.gate, skipped: true };

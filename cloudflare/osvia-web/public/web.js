@@ -14,6 +14,9 @@ Object.assign(EN, {
   "上次运行": "Last run", "还没运行过": "Not run yet", "已暂停": "Paused", "已开启": "On", "还没有自动化": "No automations yet",
   "还没有动态": "Nothing yet", "全部已读": "Mark all read", "清空": "Clear", "打开网页": "Open page", "发到手机": "Send to phone", "已发到手机": "Sent to your phone",
   "AI 判断和生成会占用你每天的内置 AI 次数；监控本身不占用。": "AI judging/writing uses your daily built-in AI quota; the watching itself doesn't.",
+  "RSS 订阅": "RSS feed", "订阅地址或网站": "Feed or site URL", "填网站首页也行，会自动找到它的 RSS/Atom 订阅地址。": "A site's homepage works too — its RSS/Atom feed is found automatically.",
+  "只看包含这些关键词的（可留空）": "Only items with these keywords (optional)", "例如：iPhone, 降价": "e.g. iPhone, sale",
+  "AI 摘要新文章": "AI digest of new posts", "每次有新文章时用 1 次内置 AI 写一段摘要": "Uses 1 built-in AI call each time new posts arrive",
   "分享": "Share", "分享链接": "Share link", "生成一个公开的只读网页，任何拿到链接的人都能看到当时的内容。随时可以撤回。": "Creates a public read-only page. Anyone with the link can see the content as of now. You can revoke it anytime.",
   "有效期": "Expires", "永久有效": "Never", "7 天": "7 days", "30 天": "30 days", "生成链接": "Create link", "更新快照": "Update snapshot",
   "复制链接": "Copy link", "撤回": "Revoke", "已撤回": "Revoked", "已复制": "Copied", "链接是生成时的快照；改了内容后点「更新快照」。": "The link shows a snapshot; tap “Update snapshot” after editing.",
@@ -59,10 +62,7 @@ function download(name, text, type = "text/markdown") {
 }
 const safeName = (s) => (String(s || "").replace(/[\\/:*?"<>|\n\r]+/g, " ").trim().slice(0, 60) || "OSVIA");
 
-async function pushPhone(title, body, url) {
-  try { await api("/api/push", { method: "POST", body: { title, body: String(body).replace(/\s+/g, " ").trim().slice(0, 400), url } }); toast(t("已发到手机")); }
-  catch (e) { toast(e.message || t("出错了")); }
-}
+// pushPhone（发到手机）在 drops.js：放进互传，设置了 Bark 时同时推送
 
 // ---------- 拖文件导入 ----------
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|html?|xml|ya?ml|log|js|ts|py|swift|java|c|h|cpp|go|rs|rb|php|sh|sql|css|ini|toml|srt|vtt)$/i;
@@ -142,6 +142,7 @@ async function openPalette() {
     [t("首页"), "home", "home", () => go("home")], [t("助手"), "assistant", "assistant", () => go("assistant")], [t("笔记"), "notes", "notes", () => go("notes")],
     [t("提醒"), "reminders", "reminders", () => go("reminders")], [t("自动化"), "auto automation watch", "auto", () => go("auto")], [t("我的"), "me account", "me", () => go("me")],
     [t("网页工具箱"), "toolbox share clip bookmarklet", "toolbox", () => go("me", "webtools")],
+    [t("互传"), "transfer drop send phone file", "drops", () => go("drops")],
     [t("新建笔记"), "new note", "notes", async () => { const r = await api("/api/notes", { method: "POST", body: { title: "", body: "" } }); go("notes", null, { openNote: r.id }); }],
     [t("新对话"), "new chat", "assistant", () => { S.chat = { id: null, msgs: [] }; go("assistant"); }],
     ...(aiOn() ? [
@@ -189,10 +190,12 @@ document.addEventListener("keydown", (e) => {
 // ---------- 动态角标 ----------
 S.unread = 0;
 function paintBadge() {
-  const b = document.querySelector('.nav button[data-tab="auto"]');
-  if (!b) return;
-  b.querySelector(".badge")?.remove();
-  if (S.unread > 0) b.append(h("i", { class: "badge", "aria-label": `${S.unread}` }, S.unread > 9 ? "9+" : String(S.unread)));
+  for (const [tab, n] of [["auto", S.unread], ["drops", S.dropUnread]]) {
+    const b = document.querySelector(`.nav button[data-tab="${tab}"]`);
+    if (!b) continue;
+    b.querySelector(".badge")?.remove();
+    if (n > 0) b.append(h("i", { class: "badge", "aria-label": `${n}` }, n > 9 ? "9+" : String(n)));
+  }
 }
 let unreadAt = 0;
 async function refreshUnread(force) {
@@ -331,10 +334,13 @@ async function viewAuto() {
     } catch (e) { feedBox.textContent = e.message || ""; }
   }
   const short = (u) => { try { const x = new URL(u); return (x.hostname + x.pathname + x.search).replace(/\/$/, "").slice(0, 60); } catch { return u; } };
-  const sched = (a) => a.kind === "brief" ? `${t("每天")} ${a.hm}` : `${short(a.url)} · ${t(PERIODS[a.period] || "每天")}`;
+  const sched = (a) => a.kind === "brief" ? `${t("每天")} ${a.hm}` : `${short(a.url)} · ${t(PERIODS[a.period] || "每天")}${a.kind === "rss" && a.kw ? " · " + a.kw : ""}`;
+  const KIND = { watch: "网页监控", rss: "RSS 订阅", brief: "每日简报" };
   function autoRow(a) {
     const tz = new Date().getTimezoneOffset();
     const goal = h("input", { value: a.goal, maxlength: "200", placeholder: t("例如：价格、库存、新公告") });
+    const kw = h("input", { value: a.kw, maxlength: "200", placeholder: t("例如：iPhone, 降价") });
+    const aiSw = h("input", { type: "checkbox", checked: a.ai });
     const prompt = h("textarea", { class: "short", maxlength: "500" }); prompt.value = a.prompt;
     const hm = h("input", { type: "time", value: a.hm || "08:00" });
     const per = h("select", {}, Object.entries(PERIODS).map(([v, l]) => h("option", { value: v }, t(l)))); per.value = String(a.period);
@@ -348,13 +354,16 @@ async function viewAuto() {
       try { await api("/api/autos/" + a.id, { method: "PUT", body: { enabled: sw.checked } }); loadAutos(); } catch (e) { sw.checked = !sw.checked; toast(e.message || ""); }
     } });
     return h("div", { class: "card auto" + (a.enabled ? "" : " off") },
-      h("div", { class: "line" }, h("div", { class: "t" }, h("b", {}, a.title), h("span", { class: "tag" }, t(a.kind === "brief" ? "每日简报" : "网页监控"))), h("label", { class: "switch" }, sw, h("i"))),
+      h("div", { class: "line" }, h("div", { class: "t" }, h("b", {}, a.title), h("span", { class: "tag" }, t(KIND[a.kind] || a.kind))), h("label", { class: "switch" }, sw, h("i"))),
       h("div", { class: "sub small" }, sched(a)),
       h("div", { class: "small " + (a.err ? "err" : "sub") }, a.err ? (a.enabled ? "" : t("已暂停") + "：") + a.err : (a.last ? `${t("上次运行")}：${fmtTime(a.last)}` : t("还没运行过"))),
       h("details", {}, h("summary", { class: "small sub" }, t("编辑")),
-        a.kind === "watch" ? [field("关注什么（可留空）", goal), field("检查频率", per)] : [field("写下你想每天收到什么", prompt), field("每天几点", hm)], msg,
+        a.kind === "watch" ? [field("关注什么（可留空）", goal), field("检查频率", per)]
+          : a.kind === "rss" ? [field("只看包含这些关键词的（可留空）", kw), aiRow(aiSw), field("检查频率", per)]
+          : [field("写下你想每天收到什么", prompt), field("每天几点", hm)], msg,
         h("button", { class: "btn sm", onclick: async () => {
-          const body = a.kind === "watch" ? { goal: goal.value, period: Number(per.value) } : { prompt: prompt.value, hm: hm.value, tz };
+          const body = a.kind === "watch" ? { goal: goal.value, period: Number(per.value) }
+            : a.kind === "rss" ? { kw: kw.value, ai: aiSw.checked, period: Number(per.value) } : { prompt: prompt.value, hm: hm.value, tz };
           try { await api("/api/autos/" + a.id, { method: "PUT", body }); toast(t("已保存")); loadAutos(); } catch (e) { msg.className = "err small"; msg.textContent = e.message || t("出错了"); }
         } }, t("保存"))),
       h("div", { class: "acts" }, run, h("button", { class: "btn ghost sm", onclick: async () => {
@@ -373,25 +382,31 @@ async function viewAuto() {
   }
   let kind = "watch", cnt = null, addBtn = null;
   const syncForm = () => { if (cnt) { cnt.textContent = `${autos.length}/${max}`; addBtn.disabled = autos.length >= max; } };
-  const f = { url: "", goal: "", period: "1440", prompt: "", hm: "08:00" };
+  const f = { url: "", goal: "", period: "1440", prompt: "", hm: "08:00", kw: "", ai: false };
+  const aiRow = (sw) => h("div", { class: "line set" }, h("div", {}, h("div", {}, t("AI 摘要新文章")), h("div", { class: "sub small" }, t("每次有新文章时用 1 次内置 AI 写一段摘要"))), h("label", { class: "switch" }, sw, h("i")));
   function drawForm() {
     const msg = h("p", { class: "small" });
-    const chips = h("div", { class: "chips" }, [["watch", "网页监控"], ["brief", "每日简报"]].map(([k, l]) => h("button", { class: "chip" + (k === kind ? " on" : ""), onclick: () => { kind = k; drawForm(); } }, t(l))));
+    const chips = h("div", { class: "chips" }, [["watch", "网页监控"], ["rss", "RSS 订阅"], ["brief", "每日简报"]].map(([k, l]) => h("button", { class: "chip" + (k === kind ? " on" : ""), onclick: () => { kind = k; drawForm(); } }, t(l))));
     const url = h("input", { type: "url", inputmode: "url", placeholder: "https://…", autocapitalize: "none", value: f.url, oninput: (e) => { f.url = e.target.value; } });
     const goal = h("input", { value: f.goal, maxlength: "200", placeholder: t("例如：价格、库存、新公告"), oninput: (e) => { f.goal = e.target.value; } });
     const per = h("select", { onchange: (e) => { f.period = e.target.value; } }, Object.entries(PERIODS).map(([v, l]) => h("option", { value: v }, t(l)))); per.value = f.period;
     const prompt = h("textarea", { class: "short", maxlength: "500", oninput: (e) => { f.prompt = e.target.value; } }); prompt.value = f.prompt;
     const hm = h("input", { type: "time", value: f.hm, oninput: (e) => { f.hm = e.target.value; } });
+    const kw = h("input", { value: f.kw, maxlength: "200", placeholder: t("例如：iPhone, 降价"), oninput: (e) => { f.kw = e.target.value; } });
+    const aiSw = h("input", { type: "checkbox", checked: f.ai, onchange: (e) => { f.ai = e.target.checked; } });
     const add = h("button", { class: "btn", onclick: async () => {
-      add.disabled = true; msg.className = "sub small"; msg.textContent = kind === "watch" ? t("正在检查网页…") : "…";
+      add.disabled = true; msg.className = "sub small"; msg.textContent = kind !== "brief" ? t("正在检查网页…") : "…";
       try {
-        const body = kind === "watch" ? { kind, url: f.url, goal: f.goal, period: Number(f.period) } : { kind, prompt: f.prompt, hm: f.hm, tz: new Date().getTimezoneOffset() };
+        const body = kind === "watch" ? { kind, url: f.url, goal: f.goal, period: Number(f.period) }
+          : kind === "rss" ? { kind, url: f.url, kw: f.kw, ai: f.ai, period: Number(f.period), lang: LANG }
+          : { kind, prompt: f.prompt, hm: f.hm, tz: new Date().getTimezoneOffset() };
         await api("/api/autos", { method: "POST", body });
-        toast(t("已添加")); Object.assign(f, { url: "", goal: "", prompt: "" }); drawForm(); loadAutos(); loadFeed();
+        toast(t("已添加")); Object.assign(f, { url: "", goal: "", prompt: "", kw: "" }); drawForm(); loadAutos(); loadFeed();
       } catch (e) { msg.className = "err small"; msg.textContent = e.message || t("出错了"); add.disabled = false; }
     } }, t("添加"));
     formBox.replaceChildren(h("div", { class: "card" }, chips,
       kind === "watch" ? [field("网址", url), field("关注什么（可留空）", goal), field("检查频率", per)]
+        : kind === "rss" ? [field("订阅地址或网站", url), h("p", { class: "sub small" }, t("填网站首页也行，会自动找到它的 RSS/Atom 订阅地址。")), field("只看包含这些关键词的（可留空）", kw), aiRow(aiSw), field("检查频率", per)]
         : [field("写下你想每天收到什么", prompt),
           h("div", { class: "chips" }, ["总结我今天的安排，并给一条提高效率的建议", "每天学一个实用的英语表达", "用一段话鼓励我开始新的一天"].map((p) => h("button", { class: "chip", onclick: () => { f.prompt = t(p); prompt.value = f.prompt; } }, t(p)))),
           field("每天几点", hm)],
@@ -414,8 +429,8 @@ function homeExtras() {
     if (fresh.length && document.body.contains(feed)) feed.replaceChildren(h("h3", {}, t("动态")), ...fresh.map((e) => h("div", { class: "item go fresh", onclick: () => go("auto") },
       h("div", { class: "t" }, h("b", {}, e.title), h("span", { class: "sub small" }, e.body.replace(/\s+/g, " ").slice(0, 70))), h("span", { class: "sub small" }, fmtTime(e.created)))));
   }).catch(() => {});
-  return [feed, h("h3", {}, t("网页独有")),
-    h("div", { class: "tiles" }, aiOn() ? tile("auto", "自动化", () => go("auto")) : null, tile("toolbox", "网页工具箱", () => go("me", "webtools")), tile("key", "快速跳转", openPalette))];
+  return [homeDrops(), feed, h("h3", {}, t("网页独有")),
+    h("div", { class: "tiles" }, tile("drops", "互传", () => go("drops")), aiOn() ? tile("auto", "自动化", () => go("auto")) : null, tile("toolbox", "网页工具箱", () => go("me", "webtools")), tile("key", "快速跳转", openPalette))];
 }
 
 // ---------- 笔记：桌面双栏工作台 + 分享 / 发到手机 / 导出 / 拖文件导入 ----------

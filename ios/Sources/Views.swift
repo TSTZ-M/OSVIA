@@ -122,6 +122,10 @@ enum URLRouter {
             AppState.shared.voiceTick += 1
         case "mail":
             NotifRouter.show(.mail)
+        case "drops":
+            NotifRouter.show(.drops)
+        case "autos":
+            NotifRouter.show(.autos)
         case "tasks":
             NotifRouter.show(.tasks)
         case "new":
@@ -209,5 +213,8 @@ struct FileCard: View {
     private var menu: some View {
         Button { preview = url } label: { Label("预览", systemImage: "eye") }
         ShareLink(item: url) { Label("分享", systemImage: "square.and.arrow.up") }
+        if Account.signedIn {
+            Button { DropsQuick.send(file: url) } label: { Label("发到电脑（互传）", systemImage: "laptopcomputer") }
+        }
     }
 }

@@ -23,7 +23,7 @@ try {
   await p.click("button[type=submit]");
   await p.waitForSelector(".tiles");
   const tabs = await p.$$eval(".nav button", (bs) => bs.map((x) => x.textContent.trim()));
-  ok("6 tabs incl. 自动化", tabs.join() === "首页,助手,笔记,自动化,提醒,我的", tabs);
+  ok("7 tabs incl. 互传 + 自动化", tabs.join() === "首页,助手,笔记,互传,自动化,提醒,我的", tabs);
   ok("home 网页独有 tiles", (await text(".main")).includes("网页独有") && (await text(".main")).includes("网页工具箱"));
 
   // ---- 笔记：双栏 + 自动保存 + 切换不丢 ----
@@ -137,8 +137,43 @@ try {
   ok("dropped file imported", (await p.inputValue(".note-body")).includes("第二行"));
   ok("non-text file rejected with toast", (await p.$$eval(".toast", (e) => e.map((x) => x.textContent).join())).includes("pic.png"));
 
+  // ---- 互传 ----
+  {
+    const tk = await p.evaluate(() => localStorage.getItem("osvia.token"));
+    await fetch(B + "/api/drops", { method: "POST", headers: { authorization: "Bearer " + tk, "content-type": "application/json" }, body: JSON.stringify({ text: "手机发来的 https://example.com/x", side: "app", device: "iPhone" }) });
+    await nav(1); await p.waitForSelector(".tiles");
+    await p.waitForSelector('.nav button[data-tab="drops"] .badge', { timeout: 5000 });
+    ok("drops unread badge", true);
+    ok("home shows phone item", (await text(".main")).includes("收到来自手机的内容"));
+    await p.click('.nav button[data-tab="drops"]'); await p.waitForSelector(".drop.them");
+    ok("phone text shown with link", !!(await p.$(".drop.them .dtext a[href='https://example.com/x']")));
+    await p.waitForFunction(() => !document.querySelector('.nav button[data-tab="drops"] .badge'), null, { timeout: 5000 });
+    ok("badge cleared on view", true);
+    await p.fill(".composer textarea", "电脑发出的文字");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector(".drop.me .dtext:has-text('电脑发出的文字')");
+    ok("send text", true);
+    await p.setInputFiles(".main input[type=file]", { name: "报告.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(5000, 1) });
+    await p.waitForSelector(".drop.me .dfile:has-text('报告.pdf')", { timeout: 10000 });
+    ok("upload file", (await text(".drop-foot")).includes("KB"));
+    await p.evaluate(() => {
+      const dt = new DataTransfer();
+      const b = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+      dt.items.add(new File([b], "image.png", { type: "image/png" }));
+      document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await p.waitForSelector(".drop.me .dimg:has-text('截图')", { timeout: 10000 });
+    ok("paste screenshot uploads", !!(await p.$(".drop.me .dimg img[src^='blob:']")));
+    const before = (await p.$$(".drop")).length;
+    await p.click(".drop.me:last-child .mact button:has-text('删除')");
+    await p.waitForFunction((n) => document.querySelectorAll(".drop").length === n - 1, before, { timeout: 5000 });
+    ok("delete drop", true);
+    const r = await (await fetch(B + "/api/drops?side=app", { headers: { authorization: "Bearer " + tk } })).json();
+    ok("app side sees web items unread", r.unread === 2 && r.items.some((x) => x.kind === "file" && x.name === "报告.pdf"), r);
+  }
+
   // ---- 网页工具箱 + 助手分享 ----
-  await nav(6); await p.waitForSelector(".item:has-text('网页工具箱')");
+  await nav(7); await p.waitForSelector(".item:has-text('网页工具箱')");
   await p.click(".item:has-text('网页工具箱')");
   await p.waitForSelector("a.bm");
   ok("bookmarklet href", ((await p.getAttribute("a.bm", "href")) || "").startsWith("javascript:"));
@@ -199,7 +234,7 @@ try {
   await p.waitForSelector(".note-title");
   ok("mobile: back button", !!(await p.$("button:has-text('返回')")));
   const navw = await p.$$eval(".nav button", (bs) => bs.map((x) => Math.round(x.getBoundingClientRect().width)));
-  ok("mobile nav fits 6 tabs", navw.length === 6 && navw.every((w) => w >= 52), navw);
+  ok("mobile nav fits 7 tabs", navw.length === 7 && navw.every((w) => w >= 52), navw);
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   ok("mobile: no horizontal scroll", !overflow);
   await p.screenshot({ path: process.env.SHOT ? process.env.SHOT + "/mobile-notes.png" : "/dev/null" }).catch(() => {});

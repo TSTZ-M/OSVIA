@@ -8,9 +8,10 @@
 import * as AI from "./ai.js";
 import * as AUTO from "./auto.js";
 import { renderMd } from "./md.js";
+import * as FEED from "./feed.js";
 
 const enc = new TextEncoder();
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users(
@@ -59,6 +60,11 @@ const SCHEMA = [
     id TEXT PRIMARY KEY, kind TEXT NOT NULL, reason TEXT DEFAULT '', content TEXT DEFAULT '', note TEXT DEFAULT '',
     contact TEXT DEFAULT '', source TEXT DEFAULT '', ref TEXT DEFAULT '', version TEXT DEFAULT '', created INTEGER NOT NULL, handled INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_reports_created ON reports(created)`,
+  // 互传：手机 ↔ 电脑。src 是发送方（web / app），seen 表示另一端是否看过；文件放在 R2 的 u/<uid>/d/<id>
+  `CREATE TABLE IF NOT EXISTS drops(
+    id TEXT PRIMARY KEY, uid TEXT NOT NULL, src TEXT NOT NULL, kind TEXT NOT NULL, text TEXT DEFAULT '',
+    name TEXT DEFAULT '', size INTEGER DEFAULT 0, mime TEXT DEFAULT '', device TEXT DEFAULT '', created INTEGER NOT NULL, seen INTEGER DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS idx_drops_uid ON drops(uid, created)`,
 ];
 
 let ready = null;
@@ -304,7 +310,7 @@ function cleanMsgs(list, maxCount, maxChars) {
 }
 
 // ---------- Bark ----------
-async function barkSend(env, u, title, text, level = "timeSensitive", link = "") {
+async function barkSend(env, u, title, text, level = "timeSensitive", link = "", extra = null) {
   const keys = (await open(env, u.bark_key)).split(/[\s,]+/).filter(Boolean);
   if (!keys.length) return "no_key";
   const base = publicHttps(u.bark_server || "https://api.day.app");
@@ -314,6 +320,7 @@ async function barkSend(env, u, title, text, level = "timeSensitive", link = "")
   for (const k of keys) {
     const payload = { title: clip(title, 80), body: clip(text, 400), group: "OSVIA", level, icon: "" };
     if (link) payload.url = link;
+    if (extra) Object.assign(payload, extra);
     let data;
     if (encKey) {
       const kb = enc.encode(encKey);
@@ -383,6 +390,38 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM autoevents WHERE created<?").bind(t - 60 * 86400),
     env.DB.prepare("DELETE FROM reports WHERE created<?").bind(t - 180 * 86400),
   ]);
+  // 互传只保留 7 天：先删 R2 里的文件再删记录
+  for (let i = 0; i < 10; i++) {
+    const { results } = await env.DB.prepare("SELECT id,uid,kind FROM drops WHERE created<? LIMIT 200").bind(t - DROP_DAYS * 86400).all();
+    if (!results.length) break;
+    const keys = results.filter((r) => r.kind === "file").map((r) => dropKey(r.uid, r.id));
+    if (keys.length) await env.R2.delete(keys);
+    await env.DB.batch(results.map((r) => env.DB.prepare("DELETE FROM drops WHERE id=?").bind(r.id)));
+  }
+}
+
+// ---------- 互传 ----------
+const DROP_DAYS = 7;
+const DROP_FILE_MAX = 50_000_000;
+const DROP_TOTAL_MAX = 300_000_000;
+const DROP_KEEP = 200;
+const dropKey = (uid, id) => `u/${uid}/d/${id}`;
+const side = (s) => (s === "app" ? "app" : "web");
+const pubDrop = (d) => ({ id: d.id, src: d.src, kind: d.kind, text: d.text, name: d.name, size: d.size, mime: d.mime, device: d.device, created: d.created, seen: !!d.seen });
+async function trimDrops(env, uid) {
+  const old = (await env.DB.prepare("SELECT id,kind FROM drops WHERE uid=? ORDER BY created DESC LIMIT -1 OFFSET ?").bind(uid, DROP_KEEP).all()).results;
+  if (!old.length) return;
+  const keys = old.filter((r) => r.kind === "file").map((r) => dropKey(uid, r.id));
+  if (keys.length) await env.R2.delete(keys);
+  await env.DB.batch(old.map((r) => env.DB.prepare("DELETE FROM drops WHERE id=?").bind(r.id)));
+}
+// 网页发出的内容用 Bark 提醒手机（点通知打开 App 的互传；单独一个链接就直接打开链接）
+async function dropPush(env, me, d) {
+  if (!me.bark_key || d.src !== "web") return;
+  const one = d.kind === "text" && /^https?:\/\/\S+$/.test(d.text.trim()) && publicHttps(d.text.trim());
+  const body = d.kind === "text" ? d.text : `${d.name}（${d.size > 1e6 ? (d.size / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(d.size / 1e3)) + " KB"}）`;
+  await barkSend(env, me, d.kind === "text" ? "互传 · 来自网页" : "互传 · 收到文件", body, "active", one ? one.href : "osvia://drops",
+    d.kind === "text" ? { copy: clip(d.text, 2000) } : null).catch(() => {});
 }
 
 // ---------- 路由 ----------
@@ -499,14 +538,15 @@ async function handle(req, env) {
   }
 
   if (path === "/api/me" && method === "GET") {
-    const [r, n, b, ch, au] = await Promise.all([
+    const [r, n, b, ch, au, dr] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) c FROM reminders WHERE uid=? AND sent=0").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c FROM notes WHERE uid=? AND deleted=0").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c, COALESCE(SUM(size),0) s FROM backups WHERE uid=?").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c FROM chats WHERE uid=?").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c FROM autos WHERE uid=?").bind(uid).first(),
+      env.DB.prepare("SELECT COUNT(*) c FROM drops WHERE uid=?").bind(uid).first(),
     ]);
-    return json({ user: publicUser(me), counts: { reminders: r.c, notes: n.c, backups: b.c, backupBytes: b.s, chats: ch.c, autos: au.c } });
+    return json({ user: publicUser(me), counts: { reminders: r.c, notes: n.c, backups: b.c, backupBytes: b.s, chats: ch.c, autos: au.c, drops: dr.c } });
   }
 
   if (path === "/api/me" && method === "PATCH") {
@@ -545,6 +585,7 @@ async function handle(req, env) {
       env.DB.prepare("DELETE FROM autos WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM autoevents WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM shares WHERE uid=?").bind(uid),
+      env.DB.prepare("DELETE FROM drops WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM backups WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM sessions WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM otps WHERE email=?").bind(me.email),
@@ -939,7 +980,7 @@ async function handle(req, env) {
   // ----- 自动化：服务器 24 小时替你做的事 -----
   const pubAuto = (a) => {
     const cfg = JSON.parse(a.cfg || "{}"), st = JSON.parse(a.state || "{}");
-    return { id: a.id, kind: a.kind, title: a.title, url: cfg.url || "", goal: cfg.goal || "", prompt: cfg.prompt || "", hm: cfg.hm || "", period: a.period,
+    return { id: a.id, kind: a.kind, title: a.title, url: cfg.url || "", goal: cfg.goal || "", prompt: cfg.prompt || "", hm: cfg.hm || "", period: a.period, kw: cfg.kw || "", ai: !!cfg.ai,
       next: a.next, last: a.last, enabled: !!a.enabled, runs: a.runs, fails: st.fails || 0, err: st.err || "", baseline: !!st.h };
   };
   if (path === "/api/autos" && method === "GET") {
@@ -969,6 +1010,26 @@ async function handle(req, env) {
       }
       return json({ id });
     }
+    if (b.kind === "rss") {
+      const target = webUrl(b.url);
+      if (!target || target.hostname === new URL(req.url).hostname) return fail(400, "bad_url", "请输入公开的订阅地址或网站地址，例如 https://example.com/feed");
+      let f;
+      try {
+        f = await FEED.load(target, DEPS, new URL(req.url).hostname, env.FEED_FETCH || FEED.fetchRaw);
+      } catch (e) {
+        return fail(502, "fetch_failed", (e && e.bad) || "打不开这个订阅地址，换一个试试");
+      }
+      const period = AUTO.WATCH_EVERY.includes(Number(b.period)) ? Number(b.period) : 360;
+      const cfg = { url: f.url, kw: clip(b.kw, 200).trim(), ai: !!b.ai, lang: b.lang === "en" ? "en" : "zh" };
+      const title = clip(b.title, 40).trim() || f.title || target.hostname;
+      await ins("rss", title, cfg, period, t + period * 60);
+      const r = await AUTO.runAuto(env, { id, uid, kind: "rss", title, cfg: JSON.stringify(cfg), state: "{}", enabled: 1, period }, DEPS, { push: false });
+      if (r.error) {
+        await env.DB.batch([env.DB.prepare("DELETE FROM autos WHERE id=?").bind(id), env.DB.prepare("DELETE FROM autoevents WHERE aid=?").bind(id)]);
+        return fail(502, "fetch_failed", r.error);
+      }
+      return json({ id });
+    }
     if (b.kind === "brief") {
       const prompt = clip(b.prompt, 500).trim();
       if (!prompt) return fail(400, "bad_request", "请写下你想每天收到什么，例如「总结我今天的安排，并给一条学习建议」");
@@ -987,8 +1048,10 @@ async function handle(req, env) {
     const cfg = JSON.parse(a.cfg || "{}"), st = JSON.parse(a.state || "{}");
     let title = a.title, period = a.period, enabled = a.enabled, next = a.next, resched = false;
     if (typeof b.title === "string" && b.title.trim()) title = clip(b.title, 40).trim();
-    if (a.kind === "watch") {
-      if (typeof b.goal === "string") cfg.goal = clip(b.goal, 200).trim();
+    if (a.kind === "watch" || a.kind === "rss") {
+      if (a.kind === "watch" && typeof b.goal === "string") cfg.goal = clip(b.goal, 200).trim();
+      if (a.kind === "rss" && typeof b.kw === "string") cfg.kw = clip(b.kw, 200).trim();
+      if (a.kind === "rss" && typeof b.ai === "boolean") cfg.ai = b.ai;
       if (AUTO.WATCH_EVERY.includes(Number(b.period))) { period = Number(b.period); resched = true; }
     } else {
       if (typeof b.prompt === "string" && b.prompt.trim()) cfg.prompt = clip(b.prompt, 500).trim();
@@ -1085,6 +1148,88 @@ async function handle(req, env) {
   const msh = /^\/api\/shares\/([\w-]{8,24})$/.exec(path);
   if (msh && method === "DELETE") {
     await env.DB.prepare("DELETE FROM shares WHERE id=? AND uid=?").bind(msh[1], uid).run();
+    return json({ ok: true });
+  }
+
+  // ----- 互传：手机 ↔ 电脑传文字、链接和文件（7 天后自动清理） -----
+  if (path === "/api/drops" && method === "GET") {
+    const me2 = side(url.searchParams.get("side"));
+    const [l, u, used] = await Promise.all([
+      env.DB.prepare("SELECT * FROM drops WHERE uid=? ORDER BY created DESC LIMIT 100").bind(uid).all(),
+      env.DB.prepare("SELECT COUNT(*) c FROM drops WHERE uid=? AND src<>? AND seen=0").bind(uid, me2).first(),
+      env.DB.prepare("SELECT COALESCE(SUM(size),0) s FROM drops WHERE uid=? AND kind='file'").bind(uid).first(),
+    ]);
+    return json({ items: l.results.reverse().map(pubDrop), unread: u.c, used: used.s, max: DROP_TOTAL_MAX, fileMax: DROP_FILE_MAX, days: DROP_DAYS });
+  }
+  if (path === "/api/drops" && method === "POST") {
+    if (!(await limit(env, `dr:${uid}`, 120, 3600))) return fail(429, "rate_limited", "发送太频繁，请稍后再试");
+    const b = await body(req);
+    const text = clip(b.text, 20000);
+    if (!text.trim()) return fail(400, "bad_request", "没有要发送的内容");
+    const d = { id: uuid(), uid, src: side(b.side), kind: "text", text, name: "", size: 0, mime: "", device: clip(b.device, 40), created: now(), seen: 0 };
+    await env.DB.prepare("INSERT INTO drops(id,uid,src,kind,text,name,size,mime,device,created,seen) VALUES(?,?,?,?,?,?,?,?,?,?,0)")
+      .bind(d.id, uid, d.src, d.kind, d.text, "", 0, "", d.device, d.created).run();
+    await trimDrops(env, uid);
+    await dropPush(env, me, d);
+    return json({ item: pubDrop(d) });
+  }
+  if (path === "/api/drops/file" && method === "PUT") {
+    if (!(await limit(env, `drf:${uid}`, 60, 3600))) return fail(429, "rate_limited", "发送太频繁，请稍后再试");
+    const len = Number(req.headers.get("content-length") || 0);
+    if (!len) return fail(411, "length_required", "文件是空的");
+    if (len > DROP_FILE_MAX) return fail(413, "too_large", `单个文件最大 ${DROP_FILE_MAX / 1e6} MB`);
+    const used = await env.DB.prepare("SELECT COALESCE(SUM(size),0) s FROM drops WHERE uid=? AND kind='file'").bind(uid).first();
+    if (used.s + len > DROP_TOTAL_MAX) return fail(413, "quota", `互传空间已满（${DROP_TOTAL_MAX / 1e6} MB），先删掉一些文件，或等 ${DROP_DAYS} 天后自动清理`);
+    const name = clip((url.searchParams.get("name") || "文件").replace(/[\\/\r\n\t\0]+/g, " ").trim(), 120) || "文件";
+    const mime = /^[\w.+-]+\/[\w.+-]+$/.test(url.searchParams.get("type") || "") ? url.searchParams.get("type") : "application/octet-stream";
+    const d = { id: uuid(), uid, src: side(url.searchParams.get("side")), kind: "file", text: "", name, size: len, mime, device: clip(url.searchParams.get("device"), 40), created: now(), seen: 0 };
+    const obj = await env.R2.put(dropKey(uid, d.id), req.body, { httpMetadata: { contentType: mime } });
+    if (!obj || obj.size !== len) {
+      await env.R2.delete(dropKey(uid, d.id));
+      return fail(400, "incomplete", "文件没有传完整，请重试");
+    }
+    await env.DB.prepare("INSERT INTO drops(id,uid,src,kind,text,name,size,mime,device,created,seen) VALUES(?,?,?,?,?,?,?,?,?,?,0)")
+      .bind(d.id, uid, d.src, "file", "", name, len, mime, d.device, d.created).run();
+    await trimDrops(env, uid);
+    await dropPush(env, me, d);
+    return json({ item: pubDrop(d) });
+  }
+  if (path === "/api/drops/seen" && method === "POST") {
+    const b = await body(req);
+    await env.DB.prepare("UPDATE drops SET seen=1 WHERE uid=? AND src<>? AND seen=0").bind(uid, side(b.side)).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/drops" && method === "DELETE") {
+    let cursor;
+    do {
+      const l = await env.R2.list({ prefix: `u/${uid}/d/`, cursor, limit: 500 });
+      if (l.objects.length) await env.R2.delete(l.objects.map((o) => o.key));
+      cursor = l.truncated ? l.cursor : undefined;
+    } while (cursor);
+    await env.DB.prepare("DELETE FROM drops WHERE uid=?").bind(uid).run();
+    return json({ ok: true });
+  }
+  const md = /^\/api\/drops\/([\w-]{8,64})(\/file)?$/.exec(path);
+  if (md && md[2] && method === "GET") {
+    const row = await env.DB.prepare("SELECT name,mime FROM drops WHERE id=? AND uid=? AND kind='file'").bind(md[1], uid).first();
+    const obj = row && (await env.R2.get(dropKey(uid, md[1])));
+    if (!obj) return fail(404, "not_found", "文件不存在或已过期");
+    const inline = url.searchParams.get("inline") === "1" && /^image\/(png|jpe?g|gif|webp|heic|avif)$/.test(row.mime);
+    return new Response(obj.body, {
+      headers: {
+        "content-type": row.mime || "application/octet-stream",
+        "content-length": String(obj.size),
+        "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(row.name)}`,
+        "content-security-policy": "sandbox; default-src 'none'",
+        "x-content-type-options": "nosniff",
+        "cache-control": "private, max-age=3600",
+      },
+    });
+  }
+  if (md && !md[2] && method === "DELETE") {
+    const row = await env.DB.prepare("SELECT kind FROM drops WHERE id=? AND uid=?").bind(md[1], uid).first();
+    if (row && row.kind === "file") await env.R2.delete(dropKey(uid, md[1]));
+    await env.DB.prepare("DELETE FROM drops WHERE id=? AND uid=?").bind(md[1], uid).run();
     return json({ ok: true });
   }
 
