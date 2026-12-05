@@ -50,10 +50,13 @@ try {
     await p.click(".nav button[data-tab=assistant]");
     await p.fill(".composer textarea", "用一句话介绍你自己");
     await p.click(".composer .btn");
-    await p.waitForFunction(() => { const m = document.querySelector(".msg.ai"); return m && m.querySelector(".mact"); }, null, { timeout: 90000 });
+    // 等到出回答（有操作按钮）或出错（错误行）；内置 AI 忙或当天额度用完属于外部容量，不算网页故障
+    await p.waitForFunction(() => { const m = document.querySelector(".msg.ai"); return m && (m.querySelector(".mact") || m.querySelector(".errline")); }, null, { timeout: 120000 });
     const reply = (await p.textContent(".msg.ai")).trim();
+    const errLine = await p.$(".msg.ai .errline");
     console.log("AI reply:", reply.slice(0, 160));
-    ok("real AI chat replied", reply.length > 3 && !(await p.$(".msg.ai .errline")), reply);
+    if (errLine && /忙|额度|稍后|busy|limit|quota/i.test(await errLine.textContent())) console.log("SKIP real AI chat: " + (await errLine.textContent()).trim());
+    else ok("real AI chat replied", reply.length > 3 && !errLine, reply);
   }
 } catch (e) {
   ok("flow", false, String(e.message || e));
