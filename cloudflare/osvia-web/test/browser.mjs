@@ -49,7 +49,7 @@ try {
   if (cfg.ai) {
     await p.click(".nav button[data-tab=assistant]");
     await p.fill(".composer textarea", "用一句话介绍你自己");
-    await p.click(".composer .btn");
+    await p.click(".composer .btn:last-child");
     // 等到出回答（有操作按钮）或出错（错误行）；内置 AI 忙或当天额度用完属于外部容量，不算网页故障
     await p.waitForFunction(() => { const m = document.querySelector(".msg.ai"); return m && (m.querySelector(".mact") || m.querySelector(".errline")); }, null, { timeout: 120000 });
     const reply = (await p.textContent(".msg.ai")).trim();
