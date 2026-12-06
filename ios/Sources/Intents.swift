@@ -71,7 +71,7 @@ struct AgentShortcuts: AppShortcutsProvider {
         AppShortcut(intent: WebTextIntent(), phrases: ["Extract web text with \(.applicationName)"], shortTitle: "提取网页文字", systemImageName: "doc.plaintext")
         AppShortcut(intent: CompressImageIntent(), phrases: ["Compress image with \(.applicationName)"], shortTitle: "压缩图片", systemImageName: "arrow.down.right.and.arrow.up.left")
         AppShortcut(intent: RemoveBackgroundIntent(), phrases: ["Remove background with \(.applicationName)"], shortTitle: "抠图换底色", systemImageName: "person.crop.rectangle")
-        AppShortcut(intent: RedactImageIntent(), phrases: ["Redact image with \(.applicationName)"], shortTitle: "图片自动打码", systemImageName: "eye.slash")
+        AppShortcut(intent: SendTextToComputerIntent(), phrases: ["Send to computer with \(.applicationName)", "\(.applicationName) send to computer"], shortTitle: "发到电脑", systemImageName: "laptopcomputer")
         AppShortcut(intent: ConvertFileIntent(), phrases: ["Convert file with \(.applicationName)"], shortTitle: "转换文件格式", systemImageName: "arrow.triangle.2.circlepath")
         AppShortcut(intent: TranscribeIntent(), phrases: ["Transcribe audio with \(.applicationName)"], shortTitle: "录音转文字", systemImageName: "waveform")
     }

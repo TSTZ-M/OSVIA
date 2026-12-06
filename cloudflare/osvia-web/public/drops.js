@@ -31,7 +31,8 @@ async function pushPhone(title, body, url) {
   try {
     await api("/api/drops", { method: "POST", body: { text, side: "web", device: DEVICE } });
     toast(t(S.user && S.user.barkOn ? "已发到手机" : "已放进互传"));
-  } catch (e) { toast(e.message || t("出错了")); }
+    return true;
+  } catch (e) { toast(e.message || t("出错了")); return false; }
 }
 
 function uploadDrop(file, onProgress) {

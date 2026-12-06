@@ -662,5 +662,13 @@ AI 摘要会占用内置 AI 的每日额度。 ⇒ AI summaries count toward the
 编辑 ⇒ Edit
 出错了 ⇒ Something went wrong
 发到电脑 ⇒ Send to Computer
+把文件发到电脑 ⇒ Send Files to Computer
+把文字发到电脑 ⇒ Send Text to Computer
+把文字或链接发到电脑上的 OSVIA 网页版「互传」（登录同一账号的浏览器能收到） ⇒ Send text or a link to OSVIA Transfer on your computer (any browser signed in to the same account)
+把照片或文件发到电脑上的 OSVIA 网页版「互传」，单个最大 50 MB，7 天后自动清理 ⇒ Send photos or files to OSVIA Transfer on your computer; up to 50 MB each, removed after 7 days
+文字或链接 ⇒ Text or link
+正在发送 ⇒ Sending
+没有要发送的内容 ⇒ Nothing to send
+请先在 OSVIA 里登录账号：设置 → 隐私与数据 → OSVIA 账号 ⇒ Sign in first in OSVIA: Settings → Privacy & Data → OSVIA Account
 """#
 }
