@@ -3,7 +3,7 @@ import Foundation
 
 // 小组件、控制中心按钮、锁屏按钮、操作按钮共用的「打开 OSVIA 的某个入口」。
 enum OSVIAEntry: String, AppEnum {
-    case chat, voice, mail, tasks
+    case chat, voice, mail, tasks, drops
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Entry")
     static var caseDisplayRepresentations: [OSVIAEntry: DisplayRepresentation] = [
@@ -11,6 +11,7 @@ enum OSVIAEntry: String, AppEnum {
         .voice: DisplayRepresentation(title: "Voice", image: .init(systemName: "mic.fill")),
         .mail: DisplayRepresentation(title: "Mail", image: .init(systemName: "envelope.fill")),
         .tasks: DisplayRepresentation(title: "Tasks", image: .init(systemName: "checklist")),
+        .drops: DisplayRepresentation(title: "Transfer", image: .init(systemName: "arrow.up.arrow.down")),
     ]
 
     // 对应 osvia:// 链接的 host（URLRouter 处理）
@@ -20,6 +21,7 @@ enum OSVIAEntry: String, AppEnum {
         case .voice: return "voice"
         case .mail: return "mail"
         case .tasks: return "tasks"
+        case .drops: return "drops"
         }
     }
 
@@ -29,6 +31,7 @@ enum OSVIAEntry: String, AppEnum {
         case .voice: return "mic.fill"
         case .mail: return "envelope.fill"
         case .tasks: return "checklist"
+        case .drops: return "arrow.up.arrow.down"
         }
     }
 }

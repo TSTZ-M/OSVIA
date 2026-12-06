@@ -182,3 +182,39 @@ struct TranscribeIntent: AppIntent {
         return .result(value: r.text)
     }
 }
+
+// 互传：在「快捷指令」里把文字、链接或文件发到电脑上的 OSVIA 网页版（可做成分享菜单里的快捷指令）
+private func dropsReady() throws {
+    guard Account.signedIn else { throw Convert.err(L10n.tr("请先在 OSVIA 里登录账号：设置 → 隐私与数据 → OSVIA 账号")) }
+}
+
+struct SendTextToComputerIntent: AppIntent {
+    static let title: LocalizedStringResource = "把文字发到电脑"
+    static let description = IntentDescription("把文字或链接发到电脑上的 OSVIA 网页版「互传」（登录同一账号的浏览器能收到）")
+    @Parameter(title: "文字或链接") var text: String
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        try dropsReady()
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { throw Convert.err(L10n.tr("没有要发送的内容")) }
+        _ = try await Drops.sendText(t)
+        return .result(dialog: "\(L10n.tr("已发到电脑 · 网页版「互传」"))")
+    }
+}
+
+struct SendFilesToComputerIntent: AppIntent {
+    static let title: LocalizedStringResource = "把文件发到电脑"
+    static let description = IntentDescription("把照片或文件发到电脑上的 OSVIA 网页版「互传」，单个最大 50 MB，7 天后自动清理")
+    @Parameter(title: "文件") var files: [IntentFile]
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        try dropsReady()
+        guard !files.isEmpty else { throw Convert.err(L10n.tr("没有要发送的内容")) }
+        for f in files {
+            let u = try IntentIO.stage(f)
+            defer { IntentIO.cleanup(u) }
+            _ = try await Drops.sendFile(u)
+        }
+        return .result(dialog: "\(L10n.tr("已发到电脑 · 网页版「互传」"))")
+    }
+}

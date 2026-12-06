@@ -186,6 +186,7 @@ details.card[open] summary { margin-bottom: 10px; }
 .item .md p, .item .md ul, .item .md ol { margin: 4px 0; }
 .item .md h3, .item .md h4 { margin: 8px 0 2px; color: var(--ink); font-size: 15px; }
 .acts.stack { flex-direction: column; align-items: stretch; }
+.acts.start { justify-content: flex-start; }
 kbd { font: 12px ui-monospace, "SF Mono", Menlo, monospace; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--bg); }
 .btn.bm { cursor: grab; }
 

@@ -437,11 +437,19 @@ struct DropsView: View {
 @MainActor
 enum DropsQuick {
     static func send(text: String? = nil, file: URL? = nil) {
+        send(text: text, files: file.map { [$0] } ?? [])
+    }
+
+    static func send(text: String? = nil, files: [URL], done: (@MainActor () -> Void)? = nil) {
         Task {
             do {
                 if let text, !text.isEmpty { _ = try await Drops.sendText(text) }
-                if let file { _ = try await Drops.sendFile(file) }
+                for (i, f) in files.enumerated() {
+                    if files.count > 1 { Toast.shared.show(L10n.tr("正在发送") + " \(i + 1)/\(files.count)") }
+                    _ = try await Drops.sendFile(f)
+                }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
+                done?()
                 Toast.shared.show(L10n.tr("已发到电脑 · 网页版「互传」"))
             } catch {
                 UINotificationFeedbackGenerator().notificationOccurred(.error)

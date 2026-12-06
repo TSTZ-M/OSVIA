@@ -11,7 +11,7 @@ import { renderMd } from "./md.js";
 import * as FEED from "./feed.js";
 
 const enc = new TextEncoder();
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users(
@@ -418,7 +418,9 @@ async function trimDrops(env, uid) {
 // 网页发出的内容用 Bark 提醒手机（点通知打开 App 的互传；单独一个链接就直接打开链接）
 async function dropPush(env, me, d) {
   if (!me.bark_key || d.src !== "web") return;
-  const one = d.kind === "text" && /^https?:\/\/\S+$/.test(d.text.trim()) && publicHttps(d.text.trim());
+  // 文字里只有一个链接（例如剪藏的「标题 + 网址」）：点通知直接打开这个网页
+  const urls = d.kind === "text" ? [...new Set(d.text.match(/https?:\/\/[^\s<>"'）\]，。！？；」』]+/g) || [])] : [];
+  const one = urls.length === 1 && publicHttps(urls[0]);
   const body = d.kind === "text" ? d.text : `${d.name}（${d.size > 1e6 ? (d.size / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(d.size / 1e3)) + " KB"}）`;
   await barkSend(env, me, d.kind === "text" ? "互传 · 来自网页" : "互传 · 收到文件", body, "active", one ? one.href : "osvia://drops",
     d.kind === "text" ? { copy: clip(d.text, 2000) } : null).catch(() => {});

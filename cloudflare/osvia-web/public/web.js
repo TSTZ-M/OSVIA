@@ -24,6 +24,11 @@ Object.assign(EN, {
   "松开即可导入": "Drop to import", "不是文本文件或超过 1 MB": "not a text file or over 1 MB", "已导入": "Imported",
   "搜索或输入命令…": "Search or type a command…", "没有匹配的内容": "No matches", "问 AI：": "Ask AI: ", "笔记": "Notes", "对话": "Chats", "命令": "Command",
   "新建笔记": "New note", "一句话设提醒": "Quick reminder", "新对话": "New chat",
+  "关闭此页": "Close this page", "打开互传": "Open Transfer", "复制「发到手机」书签代码": "Copy “Send to phone” bookmarklet",
+  "拖到书签栏后，在任意网页点一下，就把这个网页（和选中的文字）发到手机。": "Drag it to your bookmarks bar, then click it on any page to send that page (and any selected text) to your phone.",
+  "把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字）：「存到 OSVIA」摘要并存进笔记，「发到手机」把这个网页推到手机上接着看。": "Drag the buttons above to your bookmarks bar. Then on any page (optionally select text first): “Save to OSVIA” summarizes and saves to notes; “Send to phone” pushes the page to your phone to keep reading.",
+  "手机会收到推送，点一下直接打开这个网页。": "Your phone gets a notification — tap it to open this page.",
+  "打开手机上的 OSVIA →「互传」就能看到。在「我的」里配好 Bark 后，手机还会收到推送。": "Open OSVIA → Transfer on your phone to see it. Set up Bark under Me to also get a notification.",
   "网页剪藏": "Web clipper", "存到 OSVIA": "Save to OSVIA", "把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字），就能摘要并存进笔记。": "Drag the button above to your bookmarks bar. Then click it on any page (optionally select text first) to summarize and save to notes.",
   "复制书签代码": "Copy bookmarklet code", "快捷键": "Keyboard shortcuts", "命令面板：搜索笔记、对话，跳转、新建": "Command palette: search notes & chats, jump, create",
   "发送 / 换行": "Send / new line", "把文本文件拖进笔记、AI 工具或助手页即可导入": "Drag text files into Notes, AI tools or Assistant to import",
@@ -210,7 +215,7 @@ setInterval(() => { if (!document.hidden) refreshUnread(true); }, 5 * 60000);
 function readClip() {
   let c = null;
   const h0 = location.hash;
-  if (h0.startsWith("#clip?")) { const p = new URLSearchParams(h0.slice(6)); c = { u: p.get("u") || "", ti: p.get("ti") || "", t: p.get("t") || "" }; }
+  if (h0.startsWith("#clip?")) { const p = new URLSearchParams(h0.slice(6)); c = { u: p.get("u") || "", ti: p.get("ti") || "", t: p.get("t") || "", to: p.get("to") || "" }; }
   else {
     const p = new URLSearchParams(location.search);
     if (p.has("u") || p.has("t") || p.has("ti")) c = { u: p.get("u") || "", ti: p.get("ti") || "", t: p.get("t") || "" };
@@ -259,26 +264,49 @@ function viewClip() {
       toast(t("已添加提醒")); S.clip = null; go("reminders");
     } catch (e) { msg.className = "err small"; msg.textContent = e.message || t("出错了"); }
   }
+  // 发到手机：标题 + 网址 + 选中的文字放进互传；手机收到推送，点一下直接打开这个网页接着看
+  async function toPhone() {
+    if (!url.value.trim() && !text.value.trim()) return toast(t("没有可剪藏的内容"));
+    btns.forEach((b) => b && (b.disabled = true));
+    const sel = text.value.trim();
+    const ok = await pushPhone(title.value.trim(), sel ? sel.split("\n").map((l) => "> " + l).join("\n") : "", url.value.trim());
+    btns.forEach((b) => b && (b.disabled = false));
+    if (!ok) return;
+    S.clip = null;
+    content.replaceChildren(h("div", { class: "card center" }, h("h2", {}, t("已发到手机")),
+      h("p", { class: "sub" }, t(S.user && S.user.barkOn ? "手机会收到推送，点一下直接打开这个网页。" : "打开手机上的 OSVIA →「互传」就能看到。在「我的」里配好 Bark 后，手机还会收到推送。")),
+      h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { window.close(); go("drops"); } }, t("关闭此页")),
+        h("button", { class: "btn ghost", onclick: () => go("drops") }, t("打开互传")))));
+  }
   btns.push(
-    aiOn() ? h("button", { class: "btn", onclick: () => save(true) }, t("AI 摘要并存为笔记")) : null,
-    h("button", { class: aiOn() ? "btn ghost" : "btn", onclick: () => save(false) }, t("仅存为笔记")),
+    h("button", { class: "btn", onclick: toPhone }, "📱 " + t("发到手机")),
+    aiOn() ? h("button", { class: "btn ghost", onclick: () => save(true) }, t("AI 摘要并存为笔记")) : null,
+    h("button", { class: "btn ghost", onclick: () => save(false) }, t("仅存为笔记")),
     h("button", { class: "btn ghost", onclick: later }, t("稍后读（明早 9 点提醒）")));
   addc(h("div", { class: "top" }, h("h2", {}, t("网页剪藏")), h("button", { class: "btn ghost sm", onclick: () => { S.clip = null; go("home"); } }, t("关闭"))),
     h("div", { class: "card" }, field("网址", url), field("标题", title), field("选中的文字", text), msg, h("div", { class: "acts stack" }, btns)));
+  if (c.to === "phone") { c.to = ""; toPhone(); } // 「发到手机」书签：打开就发
 }
 
 // ---------- 网页工具箱：剪藏书签、快捷键、分享链接管理 ----------
 async function viewWebTools() {
   const mine = content;
-  const code = `javascript:(()=>{var s=String(getSelection()).slice(0,6000);window.open(${JSON.stringify(location.origin)}+'/#clip?'+new URLSearchParams({u:location.href,ti:document.title,t:s}),'_blank')})()`;
-  const bm = h("a", { class: "btn bm", draggable: "true", title: "OSVIA" }, "📎 " + t("存到 OSVIA"));
-  bm.setAttribute("href", code); // 只放在书签里使用；页面自身的 CSP 会拦截在本页点击
-  bm.addEventListener("click", (e) => { e.preventDefault(); toast(t("把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字），就能摘要并存进笔记。")); });
+  const mk = (to) => `javascript:(()=>{var s=String(getSelection()).slice(0,6000);window.open(${JSON.stringify(location.origin)}+'/#clip?'+new URLSearchParams({u:location.href,ti:document.title,t:s${to ? ",to:'" + to + "'" : ""}}),'_blank')})()`;
+  const code = mk(""), codePhone = mk("phone");
+  const bmk = (href, label, tip) => {
+    const a = h("a", { class: "btn bm", draggable: "true", title: "OSVIA" }, label);
+    a.setAttribute("href", href); // 只放在书签里使用；页面自身的 CSP 会拦截在本页点击
+    a.addEventListener("click", (e) => { e.preventDefault(); toast(tip); });
+    return a;
+  };
+  const bm = bmk(code, "📎 " + t("存到 OSVIA"), t("把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字），就能摘要并存进笔记。"));
+  const bmPhone = bmk(codePhone, "📱 " + t("发到手机"), t("拖到书签栏后，在任意网页点一下，就把这个网页（和选中的文字）发到手机。"));
   const shares = h("div", {});
   addc(h("button", { class: "btn ghost sm back", onclick: () => go("me") }, "‹ " + t("返回")), h("h2", {}, t("网页工具箱")),
     h("h3", {}, t("网页剪藏")),
-    h("div", { class: "card" }, h("p", {}, bm), h("p", { class: "sub small" }, t("把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字），就能摘要并存进笔记。")),
-      h("button", { class: "btn ghost sm", onclick: () => copyText(code) }, t("复制书签代码"))),
+    h("div", { class: "card" }, h("p", { class: "acts start" }, bm, bmPhone), h("p", { class: "sub small" }, t("把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字）：「存到 OSVIA」摘要并存进笔记，「发到手机」把这个网页推到手机上接着看。")),
+      h("div", { class: "acts start" }, h("button", { class: "btn ghost sm", onclick: () => copyText(code) }, t("复制书签代码")),
+        h("button", { class: "btn ghost sm", onclick: () => copyText(codePhone) }, t("复制「发到手机」书签代码")))),
     h("h3", {}, t("快捷键")),
     h("div", { class: "card" }, h("p", {}, h("kbd", {}, "⌘/Ctrl"), " + ", h("kbd", {}, "K"), "  ", t("命令面板：搜索笔记、对话，跳转、新建")),
       h("p", {}, h("kbd", {}, "Enter"), " / ", h("kbd", {}, "Shift"), "+", h("kbd", {}, "Enter"), "  ", t("发送 / 换行")),

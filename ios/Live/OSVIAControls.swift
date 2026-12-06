@@ -55,3 +55,16 @@ struct OSVIATasksControl: ControlWidget {
         .description("Open today's tasks in OSVIA.")
     }
 }
+
+struct OSVIADropsControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "OSVIADropsControl") {
+            ControlWidgetButton(action: OpenOSVIAIntent(entry: .drops)) {
+                Label(String(localized: "OSVIA Transfer"), systemImage: "arrow.up.arrow.down")
+            }
+            .tint(BrandPalette.mint)
+        }
+        .displayName("OSVIA Transfer")
+        .description("Send text and files between your phone and computer.")
+    }
+}

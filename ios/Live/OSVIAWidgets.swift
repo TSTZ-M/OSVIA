@@ -37,6 +37,7 @@ private extension OSVIAEntry {
         case .voice: return String(localized: "Voice")
         case .mail: return String(localized: "Mail")
         case .tasks: return String(localized: "Tasks")
+        case .drops: return String(localized: "Transfer")
         }
     }
 
@@ -46,6 +47,7 @@ private extension OSVIAEntry {
         case .voice: return String(localized: "Tap and speak")
         case .mail: return String(localized: "Review your mail")
         case .tasks: return String(localized: "See today's tasks")
+        case .drops: return String(localized: "Phone ↔ computer")
         }
     }
 
@@ -55,6 +57,7 @@ private extension OSVIAEntry {
         case .voice: return String(localized: "Say it")
         case .mail: return String(localized: "Mail")
         case .tasks: return String(localized: "Tasks")
+        case .drops: return String(localized: "Send to computer")
         }
     }
 
@@ -184,5 +187,6 @@ struct OSVIALiveBundle: WidgetBundle {
         OSVIAChatControl()
         OSVIAMailControl()
         OSVIATasksControl()
+        OSVIADropsControl()
     }
 }

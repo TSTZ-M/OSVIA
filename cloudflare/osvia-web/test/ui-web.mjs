@@ -172,11 +172,24 @@ try {
     ok("app side sees web items unread", r.unread === 2 && r.items.some((x) => x.kind === "file" && x.name === "报告.pdf"), r);
   }
 
+  // ---- 剪藏书签「发到手机」：打开就发，手机侧收到 标题 + 网址 + 摘录 ----
+  {
+    const tk = await p.evaluate(() => localStorage.getItem("osvia.token"));
+    await p.goto(B + "/?r=1#clip?" + new URLSearchParams({ u: "https://example.com/article", ti: "好文章", t: "选中的一句话", to: "phone" }));
+    await p.waitForSelector("h2:has-text('已发到手机')", { timeout: 10000 });
+    const r = await (await fetch(B + "/api/drops?side=app", { headers: { authorization: "Bearer " + tk } })).json();
+    const last = r.items.at(-1)?.text || "";
+    ok("clip → phone drop", last.includes("好文章") && last.includes("https://example.com/article") && last.includes("> 选中的一句话"), last);
+    await p.click("button:has-text('打开互传')"); await p.waitForSelector(".drops");
+    ok("clip → open drops", !!(await p.$(".drop.me .dtext a[href='https://example.com/article']")));
+  }
+
   // ---- 网页工具箱 + 助手分享 ----
   await nav(7); await p.waitForSelector(".item:has-text('网页工具箱')");
   await p.click(".item:has-text('网页工具箱')");
   await p.waitForSelector("a.bm");
   ok("bookmarklet href", ((await p.getAttribute("a.bm", "href")) || "").startsWith("javascript:"));
+  ok("send-to-phone bookmarklet", (await p.$$eval("a.bm", (l) => l.map((x) => x.getAttribute("href")))).some((h) => h.startsWith("javascript:") && h.includes("to:'phone'")));
   ok("share list empty/ok", (await text(".main")).includes("我的分享链接"));
   await nav(2); await p.waitForSelector(".composer textarea");
   await p.click(".top button:has-text('分享')");

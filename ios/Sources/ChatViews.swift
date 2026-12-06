@@ -559,8 +559,14 @@ struct ChatView: View {
         }
     }
 
-    // 根据附件类型给出一键操作：不经过大模型，点了直接做
+    // 根据附件类型给出一键操作：不经过大模型，点了直接做。登录 OSVIA 账号后第二个是「发到电脑」（互传）
     var chipItems: [(String, String)] {
+        var list = typeChips
+        if !list.isEmpty && Account.signedIn { list.insert(("发到电脑", "drops"), at: 1) }
+        return list
+    }
+
+    private var typeChips: [(String, String)] {
         let urls = agent.attachments.map { $0.url }
         guard let f = urls.first else { return [] }
         let e = f.pathExtension.lowercased()
@@ -645,6 +651,8 @@ struct ChatView: View {
         case "transcribe": state.tool = ToolRequest(kind: .transcribe, files: urls)
         case "media": state.tool = ToolRequest(kind: .media, files: urls)
         case "more": state.tool = ToolRequest(kind: .convert, files: urls)
+        case "drops":
+            DropsQuick.send(files: urls) { agent.attachments.removeAll { a in urls.contains(a.url) } }
         default:
             if key.hasPrefix("conv:") {
                 let t = String(key.dropFirst(5))
