@@ -28,7 +28,7 @@ Object.assign(EN, {
   "拖到书签栏后，在任意网页点一下，就把这个网页（和选中的文字）发到手机。": "Drag it to your bookmarks bar, then click it on any page to send that page (and any selected text) to your phone.",
   "把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字）：「存到 OSVIA」摘要并存进笔记，「发到手机」把这个网页推到手机上接着看。": "Drag the buttons above to your bookmarks bar. Then on any page (optionally select text first): “Save to OSVIA” summarizes and saves to notes; “Send to phone” pushes the page to your phone to keep reading.",
   "手机会收到推送，点一下直接打开这个网页。": "Your phone gets a notification — tap it to open this page.",
-  "打开手机上的 OSVIA →「互传」就能看到。在「我的」里配好 Bark 后，手机还会收到推送。": "Open OSVIA → Transfer on your phone to see it. Set up Bark under Me to also get a notification.",
+  "打开手机上的 OSVIA →「互传」就能看到。在手机浏览器里开启「我的」→「浏览器提醒」后，手机还会收到推送。": "Open OSVIA → Transfer on your phone to see it. Turn on Me → Browser reminders in your phone's browser to also get a notification.",
   "网页剪藏": "Web clipper", "存到 OSVIA": "Save to OSVIA", "把上面的按钮拖到浏览器书签栏。之后在任意网页点一下（可先选中文字），就能摘要并存进笔记。": "Drag the button above to your bookmarks bar. Then click it on any page (optionally select text first) to summarize and save to notes.",
   "复制书签代码": "Copy bookmarklet code", "快捷键": "Keyboard shortcuts", "命令面板：搜索笔记、对话，跳转、新建": "Command palette: search notes & chats, jump, create",
   "发送 / 换行": "Send / new line", "把文本文件拖进笔记、AI 工具或助手页即可导入": "Drag text files into Notes, AI tools or Assistant to import",
@@ -67,7 +67,7 @@ function download(name, text, type = "text/markdown") {
 }
 const safeName = (s) => (String(s || "").replace(/[\\/:*?"<>|\n\r]+/g, " ").trim().slice(0, 60) || "OSVIA");
 
-// pushPhone（发到手机）在 drops.js：放进互传，设置了 Bark 时同时推送
+// pushPhone（发到手机）在 drops.js：放进互传，别的设备开启了浏览器提醒（或设置了 Bark）时同时推送
 
 // ---------- 拖文件导入 ----------
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|html?|xml|ya?ml|log|js|ts|py|swift|java|c|h|cpp|go|rs|rb|php|sh|sql|css|ini|toml|srt|vtt)$/i;
@@ -274,7 +274,7 @@ function viewClip() {
     if (!ok) return;
     S.clip = null;
     content.replaceChildren(h("div", { class: "card center" }, h("h2", {}, t("已发到手机")),
-      h("p", { class: "sub" }, t(S.user && S.user.barkOn ? "手机会收到推送，点一下直接打开这个网页。" : "打开手机上的 OSVIA →「互传」就能看到。在「我的」里配好 Bark 后，手机还会收到推送。")),
+      h("p", { class: "sub" }, t(pushReady() ? "手机会收到推送，点一下直接打开这个网页。" : "打开手机上的 OSVIA →「互传」就能看到。在手机浏览器里开启「我的」→「浏览器提醒」后，手机还会收到推送。")),
       h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { window.close(); go("drops"); } }, t("关闭此页")),
         h("button", { class: "btn ghost", onclick: () => go("drops") }, t("打开互传")))));
   }

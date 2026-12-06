@@ -3,8 +3,9 @@ import CryptoKit
 import UIKit
 import BackgroundTasks
 
-// MARK: Bark：把提醒、闹钟、定时任务、重要邮件同步推送到 Bark（iPhone、iPad、Mac、手表上的 Bark 都能收到）
-// 本机通知照常发出；Bark 只是多一条通道。推送内容可选 AES-GCM 加密，服务器看不到正文。
+// MARK: 提醒推送：把提醒、闹钟、定时任务、重要邮件同步推送到你的其他设备
+// 通道一（默认）：浏览器提醒（Web Push）。在任何设备的浏览器里打开 OSVIA 网页版并开启，就能收到——Chrome、Edge、Firefox、Safari、
+// 手机、电脑、平板都行，不需要再装别的 App。通道二（可选）：Bark。本机通知照常发出，这里只是多一条通道。
 // 到点推送在 App 运行时（前台每 15 秒检查一次）和系统给的后台刷新机会里发出；App 被完全关闭时，系统不允许它联网，
 // 所以「准时」靠本机通知保证，Bark 是尽力而为。
 enum Bark {
@@ -58,7 +59,8 @@ enum Bark {
         SecretStore.get("bark.keys").components(separatedBy: CharacterSet(charactersIn: ",;，；\n ")).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
     static var encryptionKey: String { SecretStore.get("bark.enc") }
-    static var ready: Bool { enabled && !keys.isEmpty }
+    // 登录了 OSVIA 账号就能走浏览器提醒；填了设备密钥就能走 Bark；两个都有就两个都发
+    static var ready: Bool { enabled && (Account.signedIn || !keys.isEmpty) }
 
     // 用户可能直接粘贴 Bark 里复制的完整推送地址：https://api.day.app/AbCdEf/这里改成推送内容
     // 返回（服务器，密钥）；只是一串密钥时服务器为空
@@ -94,15 +96,30 @@ enum Bark {
 
     // MARK: 发送。返回错误文字，空串表示成功
     @discardableResult
-    static func send(_ e: Event?, title: String, body: String, url: String = "", call: Bool = false, force: Bool = false) async -> String {
+    static func send(_ e: Event?, title: String, body: String, url: String = "", call: Bool = false, force: Bool = false, webChannel: Bool = true) async -> String {
         if !force {
-            guard enabled else { return "Bark 提醒没有开启。" }
+            guard enabled else { return "提醒推送没有开启。" }
             if let e, !on(e) { return "" }
         }
         let ks = keys
-        guard !ks.isEmpty else { return "还没有填写 Bark 设备密钥。" }
-        guard let base = normalizedServer(server) else { return "服务器地址需要以 https:// 开头。" }
+        let useWeb = webChannel && Account.signedIn
+        guard useWeb || !ks.isEmpty else { return "还没有登录 OSVIA 账号，也没有填写 Bark 设备密钥。" }
         var errors: [String] = []
+        var delivered = false
+        var webTried = false
+        if useWeb {
+            webTried = true
+            let r = await Account.pushWeb(title: title, body: body, url: url)
+            if r.sent > 0 { delivered = true } else if !r.error.isEmpty { errors.append(r.error) }
+        }
+        if ks.isEmpty {
+            let err = delivered ? "" : (errors.first ?? (webTried ? "还没有设备开启浏览器提醒：在另一台设备的浏览器里打开 OSVIA 网页版，登录同一个账号后开启。" : ""))
+            ud.set(err, forKey: "bark.lastErr")
+            if err.isEmpty { ud.set(Date().timeIntervalSince1970, forKey: "bark.lastOK") }
+            return err
+        }
+        guard let base = normalizedServer(server) else { return delivered ? "" : "服务器地址需要以 https:// 开头。" }
+        var barkErrs: [String] = []
         for k in ks {
             var obj: [String: Any] = ["title": title, "body": body, "level": level, "group": group, "isArchive": "1",
                                       "icon": "https://raw.githubusercontent.com/TSTZ-M/OSVIA/main/assets/icon-192.png"]
@@ -116,13 +133,14 @@ enum Bark {
                 obj["device_key"] = k
                 payload = obj
             } else {
-                guard let c = encrypt(obj, key: enc) else { return "加密密钥长度必须是 16、24 或 32 个字符。" }
+                guard let c = encrypt(obj, key: enc) else { return delivered ? "" : "加密密钥长度必须是 16、24 或 32 个字符。" }
                 payload = ["device_key": k, "ciphertext": c.cipher, "iv": c.iv]
             }
             let err = await post(base.appendingPathComponent("push"), payload)
-            if !err.isEmpty { errors.append(err) }
+            if !err.isEmpty { barkErrs.append(err) }
         }
-        let err = errors.first ?? ""
+        if barkErrs.count < ks.count { delivered = true } // 至少有一条通道送达
+        let err = delivered ? "" : (barkErrs.first ?? errors.first ?? (webTried ? "还没有设备开启浏览器提醒：在另一台设备的浏览器里打开 OSVIA 网页版，登录同一个账号后开启。" : ""))
         ud.set(err, forKey: "bark.lastErr")
         if err.isEmpty { ud.set(Date().timeIntervalSince1970, forKey: "bark.lastOK") }
         return err
@@ -188,7 +206,7 @@ enum Bark {
 
     // 把到期的都发出去。重复提醒推进到下一次；错过超过 12 小时的不补发
     static func flush() async {
-        guard enabled, !keys.isEmpty else { return }
+        guard ready else { return }
         lock.lock()
         if busy { lock.unlock(); return }
         busy = true
@@ -262,10 +280,10 @@ enum Bark {
         t.setTaskCompleted(success: true)
     }
 
-    // MARK: 给助理用的工具：用户说「推送到我的 Bark」「用 Bark 通知我」
+    // MARK: 给助理用的工具：用户说「推送到我的手机/电脑」「通知我」「用 Bark 通知我」
     static func doc() -> String {
         guard ready else { return "" }
-        return "- bark_send {\"title\":\"标题\",\"body\":\"内容\"}：把一条消息推送到用户的 Bark（其他设备、手表上能收到）。用户要求「通知我」「推送到手机」时用\n"
+        return "- bark_send {\"title\":\"标题\",\"body\":\"内容\"}：把一条消息推送到用户其他设备的浏览器提醒（电脑、平板、手机的任意浏览器）或 Bark。用户要求「通知我」「推送到手机/电脑」时用\n"
     }
 
     @MainActor static func run(_ c: ToolCall, trace: Tracer) async -> ToolResult? {
@@ -273,11 +291,11 @@ enum Bark {
         let a = c.args
         let title = ((a["title"] as? String) ?? "OSVIA").trimmingCharacters(in: .whitespacesAndNewlines)
         let body = ((a["body"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard ready else { return ToolResult(text: "用户还没有开启 Bark 提醒。请告诉用户到 设置 → Bark 提醒 里填好设备密钥并开启。", ok: false) }
+        guard ready else { return ToolResult(text: "用户还没有开启提醒推送。请告诉用户到 设置 → 浏览器提醒 里登录账号并开启。", ok: false) }
         guard !body.isEmpty else { return ToolResult(text: "缺少推送内容。", ok: false) }
-        let sid = trace.begin(.phone, "推送到 Bark", String(body.prefix(40)))
+        let sid = trace.begin(.phone, "推送到其他设备", String(body.prefix(40)))
         let e = await send(.agent, title: title.isEmpty ? "OSVIA" : String(title.prefix(60)), body: String(body.prefix(400)), force: true)
         trace.end(sid, ok: e.isEmpty, detail: e.isEmpty ? nil : e)
-        return e.isEmpty ? ToolResult(text: "已推送到 Bark。") : ToolResult(text: "推送失败：" + e, ok: false)
+        return e.isEmpty ? ToolResult(text: "已推送到用户的其他设备。") : ToolResult(text: "推送失败：" + e, ok: false)
     }
 }

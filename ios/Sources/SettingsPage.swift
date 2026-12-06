@@ -118,11 +118,11 @@ struct AppSettingsView: View {
                     Button { showClock = true } label: { row("alarm", .orange, "系统时钟闹钟与自检") }
                     Toggle(isOn: $liveOn) { row("capsule.portrait", .black, "灵动岛与实时活动") }
                         .toggleStyle(SwitchToggleStyle(tint: .green))
-                    Toggle(isOn: $barkOn) { row("bell.badge.fill", .orange, "Bark 提醒") }
+                    Toggle(isOn: $barkOn) { row("bell.badge.fill", .orange, "提醒推送") }
                         .toggleStyle(SwitchToggleStyle(tint: .green))
                         .onChange(of: barkOn) { _, v in if v { Task { await Sys.ensureNotif(); Bark.scheduleBG() } } }
                     NavigationLink { BarkPage() } label: {
-                        row("slider.horizontal.3", .gray, "Bark 设置", value: Bark.keys.isEmpty ? L10n.tr("未填写密钥") : L10n.tr(barkOn ? "已开启" : "已配置"))
+                        row("slider.horizontal.3", .gray, "浏览器提醒与 Bark", value: L10n.tr(barkOn ? "已开启" : (Account.signedIn || !Bark.keys.isEmpty ? "已配置" : "未设置")))
                     }
                 } header: {
                     Text("工具与提醒")

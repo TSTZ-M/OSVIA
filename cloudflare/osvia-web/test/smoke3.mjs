@@ -17,7 +17,7 @@ const em = `d${Date.now()}@example.com`, pw = "password-123";
 let r = await call("POST", "/api/auth/register", { email: em, authKey: key(pw, em) });
 if (r.s === 429) { console.log("SKIP 注册被限流（同一 IP 每小时 5 次），本次不测"); process.exit(0); }
 ok("register", r.s === 200 && r.token, r); tok = r.token;
-r = await call("GET", "/api/config"); ok("version 1.4", /^1\.4/.test(r.version), r);
+r = await call("GET", "/api/config"); ok("version 1.5", /^1\.5/.test(r.version), r);
 
 // ---------- 互传 ----------
 r = await call("GET", "/api/drops?side=web"); ok("drops empty", r.s === 200 && r.items.length === 0 && r.unread === 0 && r.max > 0 && r.days === 7, r);

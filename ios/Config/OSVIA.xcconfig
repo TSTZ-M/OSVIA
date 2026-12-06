@@ -7,6 +7,9 @@ OSVIA_ID_SUFFIX = .$(DEVELOPMENT_TEAM)
 // 上架版：OSVIA_FLAVOR = APPSTORE（关闭脚本与去水印）；留空 = 侧载版
 OSVIA_FLAVOR =
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(OSVIA_FLAVOR)
+// 用 iOS 27 SDK（Xcode 27+）编译时自动打开折叠屏专用代码（铰链保留区）；旧 SDK 不编译这部分，行为不变
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27*] = $(inherited) $(OSVIA_FLAVOR) OSVIA_SDK27
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator27*] = $(inherited) $(OSVIA_FLAVOR) OSVIA_SDK27
 #include? "Local.xcconfig"
 // 代码文件夹上上级的 OSVIA-Local.xcconfig（tools/setup-signing.sh 生成）：下载新版本后团队 ID 仍然有效
 #include? "../../../OSVIA-Local.xcconfig"

@@ -179,12 +179,12 @@ private struct AccountHome: View {
                 .tint(Brand.mint)
                 .disabled(busy)
                 if !Bark.ready {
-                    Text("需要先开启 Bark 提醒并填写设备密钥。").font(.footnote).foregroundStyle(.orange)
+                    Text("需要先在 设置 → 提醒推送 里开启。").font(.footnote).foregroundStyle(.orange)
                 }
             } header: {
                 Text("提醒")
             } footer: {
-                Text("开启后，排队中的 Bark 提醒会交给云端，到点由服务器推送。即使 App 被系统结束或手机没网，只要 Bark 能收到就会准时提醒。Bark 密钥会加密保存在服务器上。")
+                Text("开启后，排队中的提醒会交给云端，到点由服务器推送到你开启了浏览器提醒的所有设备（配置了 Bark 的话也会推到 Bark）。即使 App 被系统结束或手机没网，也会准时提醒。Bark 密钥会加密保存在服务器上。")
             }
 
             Section {

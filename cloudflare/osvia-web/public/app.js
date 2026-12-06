@@ -62,6 +62,21 @@ const EN = {
   "搜索笔记": "Search notes", "一次最多引用 3 篇笔记": "Up to 3 notes at a time", "完成": "Done", "带上我的待办提醒": "Include my upcoming reminders",
   "消息里的网址会自动读取。选中的笔记和提醒只发给 AI 用于这一条消息。": "Links in your message are read automatically. Selected notes and reminders are sent to the AI for this one message only.",
   "搜索对话": "Search chats", "重命名": "Rename", "没有匹配的对话": "No matching chats",
+  "浏览器提醒": "Browser reminders", "到点推送到你的任何设备：手机、电脑、平板，任何主流浏览器都行。": "Pushed to any of your devices — phone, computer, tablet — in any major browser.",
+  "高级：Bark 推送（可选）": "Advanced: Bark push (optional)",
+  "这个浏览器不支持网页推送": "This browser doesn't support web push",
+  "没有获得通知权限。请在浏览器的网站设置里允许通知，再回来开启。": "Notification permission wasn't granted. Allow notifications in your browser's site settings, then try again.",
+  "这台设备已开启": "Enabled on this device", "发送测试通知": "Send a test notification", "已发送，几秒内会收到通知": "Sent — you should get it in a few seconds",
+  "在这台设备关闭": "Turn off on this device", "在这台设备开启": "Turn on for this device",
+  "开启后，到点的提醒、互传消息和自动化结果会推送到这台设备的浏览器，网页关着也能收到。": "Once on, due reminders, transfers and automation results are pushed to this browser — even when the page is closed.",
+  "这个网站的通知被浏览器拦截了。": "Notifications for this site are blocked by your browser.",
+  "点地址栏左侧的图标（锁或设置图标）": "Click the icon at the left of the address bar (lock or settings)", "找到「通知」，改为「允许」": "Find “Notifications” and set it to “Allow”", "刷新页面后回到这里开启": "Reload the page, then come back here to turn it on",
+  "iPhone 和 iPad 要先把 OSVIA 添加到主屏幕，才能接收网页推送（需要 iOS / iPadOS 16.4 或更高）：": "On iPhone and iPad, add OSVIA to the Home Screen first to receive web push (iOS / iPadOS 16.4 or later):",
+  "在 Safari 里点底部的分享按钮": "In Safari, tap the Share button", "选择「添加到主屏幕」": "Choose “Add to Home Screen”", "从主屏幕打开 OSVIA，登录后回到这里开启": "Open OSVIA from the Home Screen, sign in, and turn it on here",
+  "当前浏览器不支持网页推送（常见于 App 内置浏览器或较旧的浏览器）。可以换用 Chrome、Edge、Firefox 或 Safari 打开，或者把提醒导出到日历：": "This browser doesn't support web push (common in in-app browsers and older browsers). Open OSVIA in Chrome, Edge, Firefox or Safari, or export your reminders to a calendar:",
+  "导出到日历（.ics）": "Export to calendar (.ics)", "没有待提醒的事项": "Nothing to export", "已开启的设备": "Devices with reminders on", "未命名设备": "Unnamed device",
+  "上次送达": "Last delivered", "还没有送达过": "Not delivered yet", "这台设备": "This device", "移除": "Remove",
+  "还没有开启浏览器提醒：到点时不会有推送。": "Browser reminders are off — nothing will be pushed when a reminder is due.", "去开启": "Turn on",
 };
 let LANG = localStorage.getItem("osvia.lang") || ((navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en");
 const t = (s) => (LANG === "en" && EN[s]) || s;
@@ -104,6 +119,7 @@ function resetState() {
 async function api(path, opts = {}) {
   const headers = { ...(opts.headers || {}) };
   if (S.token) headers.authorization = "Bearer " + S.token;
+  if (typeof PUSH !== "undefined" && (path === "/api/drops" || path === "/api/push") && PUSH.myId()) headers["x-push-skip"] = PUSH.myId();
   let body = opts.body;
   if (body && typeof body === "object" && !(body instanceof ArrayBuffer) && !(body instanceof Blob)) {
     body = JSON.stringify(body);
@@ -206,7 +222,7 @@ const FEATS = [
   [true, "web", "网页摘要与翻译", "贴一个链接或一段文字，几秒给出要点或译文。"],
   [true, "remind", "一句话设提醒", "说「明天下午 3 点开会」，自动识别时间。"],
   [true, "notes", "笔记 + AI", "总结、润色、翻译、续写、提取待办，一键完成。"],
-  [false, "reminders", "Bark 推送提醒", "到点推送到 iPhone，App 不在后台也准时。"],
+  [false, "reminders", "浏览器提醒", "到点推送到你的任何设备：手机、电脑、平板，任何主流浏览器都行。"],
   [false, "backups", "加密云备份", "iPhone 端加密后上传，服务器无法读取内容。"],
 ];
 
@@ -315,6 +331,10 @@ async function start() {
     render();
     refreshUnread();
     if (S.tab !== "drops") refreshDrops();
+    if (typeof PUSH !== "undefined") {
+      PUSH.sync();
+      if (location.hash) { PUSH.openHash(location.hash); history.replaceState(null, "", location.pathname + location.search); }
+    }
   } catch { renderAuth(); }
 }
 
@@ -360,8 +380,8 @@ async function viewReminders() {
   if (S.focusNl) { S.focusNl = false; nl.focus(); }
   async function load() {
     try {
-      const [{ items }, b] = await Promise.all([api("/api/reminders"), api("/api/bark")]);
-      banner.replaceChildren(b.keySet ? "" : h("div", { class: "banner" }, t("还没有设置 Bark：到点时不会有推送。去「我的」里填写 Bark 设备密钥。")));
+      const [{ items }, pb] = await Promise.all([api("/api/reminders"), PUSH.banner().catch(() => null)]);
+      banner.replaceChildren(pb || "");
       const upcoming = items.filter((r) => !r.sent), done = items.filter((r) => r.sent);
       const row = (r) => {
         const box = h("div", { class: "item col" + (r.sent ? " done" : "") });
@@ -927,7 +947,9 @@ async function viewAccount() {
       field("显示名称", name),
       h("button", { class: "btn sm", onclick: async () => { await api("/api/me", { method: "PATCH", body: { name: name.value } }); toast(t("已保存")); } }, t("保存"))),
     langSwitch(),
-    h("h3", {}, t("Bark 推送")),
+    h("h3", {}, t("浏览器提醒")),
+    PUSH.card(),
+    h("details", { class: "adv", open: bark.keySet }, h("summary", {}, t("高级：Bark 推送（可选）")),
     h("div", { class: "card" }, field("服务器（留空用官方）", server), field("设备密钥（多个用逗号或换行分开）", bkey), field("加密密钥（可选）", benc), barkMsg,
       h("div", { class: "row" },
         h("button", { class: "btn", onclick: async () => {
@@ -937,7 +959,7 @@ async function viewAccount() {
         } }, t("保存")),
         h("button", { class: "btn ghost", onclick: async () => {
           try { await api("/api/bark/test", { method: "POST" }); say(barkMsg, true, t("已发送")); } catch (e) { say(barkMsg, false, e.message || t("出错了")); }
-        } }, t("发送测试推送")))),
+        } }, t("发送测试推送"))))),
     h("h3", {}, t("修改密码")),
     h("div", { class: "card" }, field("当前密码", cur), field("新密码", nw), pwMsg,
       h("button", { class: "btn sm", onclick: async () => {

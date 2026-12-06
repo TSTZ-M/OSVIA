@@ -284,3 +284,10 @@ a.btn { text-decoration: none; }
 .drop-foot { margin-top: 6px; }
 /* 设置里的「文字 + 开关」行 */
 .line.set { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
+
+/* 浏览器提醒 */
+.steps { margin: 6px 0 12px; padding-inline-start: 22px; line-height: 1.7; }
+.mt { margin-top: 14px; }
+details.adv { margin: 10px 0 0; }
+details.adv > summary { cursor: pointer; color: var(--sub); font-size: 14px; padding: 8px 0; }
+details.adv[open] > summary { margin-bottom: 6px; }
