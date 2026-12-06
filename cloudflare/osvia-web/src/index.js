@@ -1,4 +1,4 @@
-// OSVIA Web — 账号、提醒云端中转（Bark）、笔记、加密云备份、网页助手代理
+// OSVIA Web — 账号、提醒云端中转（浏览器 Web Push，Bark 可选）、笔记、加密云备份、网页助手代理
 // 设计要点：
 //  - 密码不上传：客户端用 PBKDF2(210k) 从「密码 + 邮箱」派生 authKey，服务器只存 authKey 的加盐哈希
 //  - 会话令牌随机 256 位，服务器只存它的 SHA-256；通过 Authorization: Bearer 传递（无 Cookie，天然免 CSRF）
@@ -9,9 +9,10 @@ import * as AI from "./ai.js";
 import * as AUTO from "./auto.js";
 import { renderMd } from "./md.js";
 import * as FEED from "./feed.js";
+import * as WP from "./webpush.js";
 
 const enc = new TextEncoder();
-const VERSION = "1.4.1";
+const VERSION = "1.5.0";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users(
@@ -65,6 +66,12 @@ const SCHEMA = [
     id TEXT PRIMARY KEY, uid TEXT NOT NULL, src TEXT NOT NULL, kind TEXT NOT NULL, text TEXT DEFAULT '',
     name TEXT DEFAULT '', size INTEGER DEFAULT 0, mime TEXT DEFAULT '', device TEXT DEFAULT '', created INTEGER NOT NULL, seen INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_drops_uid ON drops(uid, created)`,
+  // 浏览器提醒（Web Push）：一台浏览器 / 一个主屏幕网页一条订阅。id = endpoint 的哈希，同一台设备重复订阅只会更新
+  `CREATE TABLE IF NOT EXISTS push_subs(
+    id TEXT PRIMARY KEY, uid TEXT NOT NULL, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+    origin TEXT DEFAULT '', label TEXT DEFAULT '', ua TEXT DEFAULT '', created INTEGER NOT NULL,
+    last_ok INTEGER DEFAULT 0, fails INTEGER DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS idx_push_uid ON push_subs(uid, created)`,
 ];
 
 let ready = null;
@@ -348,9 +355,72 @@ async function barkSend(env, u, title, text, level = "timeSensitive", link = "",
   return errors === keys.length ? "failed" : "";
 }
 
+// ---------- 浏览器提醒（Web Push）：VAPID 密钥、订阅、发送 ----------
+const PUSH_MAX_SUBS = 10; // 每个账号最多保留的设备数
+const PUSH_FAIL_LIMIT = 30; // 连续失败这么多次就认为这台设备不再可用
+const DEFAULT_ORIGIN = "https://osvia.tstzrm.workers.dev";
+let vapidCache = null;
+async function getVapid(env) {
+  if (vapidCache) return vapidCache;
+  let pub = await env.DB.prepare("SELECT v FROM meta WHERE k='vapid_pub'").first();
+  let priv = await env.DB.prepare("SELECT v FROM meta WHERE k='vapid_priv'").first();
+  if (!pub || !priv) {
+    const g = await WP.generateVapid();
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO meta(k,v) VALUES('vapid_pub',?)").bind(g.pub),
+      env.DB.prepare("INSERT OR IGNORE INTO meta(k,v) VALUES('vapid_priv',?)").bind(await seal(env, g.priv)),
+    ]);
+    pub = await env.DB.prepare("SELECT v FROM meta WHERE k='vapid_pub'").first();
+    priv = await env.DB.prepare("SELECT v FROM meta WHERE k='vapid_priv'").first();
+  }
+  const sub = env.VAPID_SUBJECT || DEFAULT_ORIGIN;
+  vapidCache = { pub: pub.v, priv: await open(env, priv.v), sub };
+  if (!vapidCache.priv) { vapidCache = null; throw new Error("vapid_unreadable"); }
+  return vapidCache;
+}
+const subId = async (endpoint) => b64u((await sha256(endpoint)).slice(0, 16));
+const pubSub = (s) => ({ id: s.id, label: s.label, ua: s.ua, created: s.created, lastOk: s.last_ok, fails: s.fails });
+
+// 给一个账号的所有浏览器 / 设备发一条。budget 用来限制一次 Cron 里的外部请求数，skip 是要跳过的订阅 id（比如发起操作的那台）
+async function webPushUser(env, uid, m, budget = null, skip = "") {
+  const { results } = await env.DB.prepare("SELECT * FROM push_subs WHERE uid=? ORDER BY created DESC LIMIT ?").bind(uid, PUSH_MAX_SUBS).all();
+  const subs = results.filter((s) => s.id !== skip);
+  if (!subs.length) return { total: 0, sent: 0 };
+  const vapid = await getVapid(env);
+  const t = now();
+  let sent = 0;
+  const stmts = [];
+  await Promise.all(subs.map(async (s) => {
+    if (budget && budget.n <= 0) return;
+    if (budget) budget.n--;
+    const send = env.PUSH_SEND || WP.sendPush;
+    const r = await send({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth }, vapid, m, { origin: s.origin || DEFAULT_ORIGIN, urgency: m.urgency || "high" });
+    if (r.ok) { sent++; stmts.push(env.DB.prepare("UPDATE push_subs SET last_ok=?, fails=0 WHERE id=?").bind(t, s.id)); }
+    else if (r.gone || s.fails + 1 >= PUSH_FAIL_LIMIT) stmts.push(env.DB.prepare("DELETE FROM push_subs WHERE id=?").bind(s.id));
+    else stmts.push(env.DB.prepare("UPDATE push_subs SET fails=fails+1 WHERE id=?").bind(s.id));
+  }));
+  if (stmts.length) await env.DB.batch(stmts).catch(() => {});
+  return { total: subs.length, sent };
+}
+
+// 统一发送：浏览器提醒（所有已订阅的设备）+ 可选的 Bark（老用户已经配好的话继续用）
+// m: { title, body, url（网页里的地址或绝对网址）, tag, bark: { level, link, extra } }
+async function deliver(env, uid, u, m, budget = null, skip = "") {
+  const out = { web: { total: 0, sent: 0 }, bark: null };
+  try { out.web = await webPushUser(env, uid, m, budget, skip); } catch (e) { console.error("webpush", e && e.message ? e.message : e); }
+  if (u && u.bark_key && !m.noBark) { // noBark：调用方（iOS App）已经自己发过 Bark 了，别重复
+    const b = m.bark || {};
+    out.bark = await barkSend(env, u, m.title, m.body, b.level || "timeSensitive", b.link || "", b.extra || null).catch(() => "failed");
+  }
+  out.ok = out.web.sent > 0 || out.bark === "";
+  out.any = out.web.total > 0 || out.bark !== null;
+  return out;
+}
+
 // ---------- 到期提醒（Cron，每分钟） ----------
 async function runDue(env) {
   const t = now();
+  const budget = { n: 40 }; // 免费版每次调用最多约 50 个外部请求：留余量，剩下的下一分钟接着发
   const { results } = await env.DB.prepare(
     `SELECT r.*, u.bark_server, u.bark_key, u.bark_enc FROM reminders r JOIN users u ON u.id=r.uid
      WHERE r.sent=0 AND r.due<=? ORDER BY r.due LIMIT 100`
@@ -358,6 +428,7 @@ async function runDue(env) {
     .bind(t)
     .all();
   for (const r of results) {
+    if (budget.n <= 0) break;
     // 先「认领」再发送，保证同一条只推一次
     let claimed;
     if (r.rep > 0) {
@@ -370,11 +441,11 @@ async function runDue(env) {
       claimed = await env.DB.prepare("UPDATE reminders SET sent=1, updated=? WHERE id=? AND sent=0").bind(t, r.id).run();
     }
     if (!claimed.meta || claimed.meta.changes !== 1) continue;
-    if (r.bark_key) await barkSend(env, r, r.title, r.body || r.title);
+    await deliver(env, r.uid, r, { title: r.title, body: r.body || r.title, url: "/#reminders", tag: "r-" + r.id }, budget);
   }
 }
 
-const DEPS = { now, uuid, publicHttps, aiGate, barkSend };
+const DEPS = { now, uuid, publicHttps, aiGate, barkSend, deliver };
 // 用户输入的网址 → 公开 https 地址（没写协议就补 https）
 const webUrl = (u) => publicHttps(/^https?:\/\//i.test(String(u || "")) ? String(u).replace(/^http:/i, "https:") : "https://" + String(u || ""));
 
@@ -389,6 +460,7 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM shares WHERE exp>0 AND exp<?").bind(t),
     env.DB.prepare("DELETE FROM autoevents WHERE created<?").bind(t - 60 * 86400),
     env.DB.prepare("DELETE FROM reports WHERE created<?").bind(t - 180 * 86400),
+    env.DB.prepare("DELETE FROM push_subs WHERE last_ok<? AND created<?").bind(t - 120 * 86400, t - 120 * 86400), // 四个月都没送达成功过的设备
   ]);
   // 互传只保留 7 天：先删 R2 里的文件再删记录
   for (let i = 0; i < 10; i++) {
@@ -416,14 +488,16 @@ async function trimDrops(env, uid) {
   await env.DB.batch(old.map((r) => env.DB.prepare("DELETE FROM drops WHERE id=?").bind(r.id)));
 }
 // 网页发出的内容用 Bark 提醒手机（点通知打开 App 的互传；单独一个链接就直接打开链接）
-async function dropPush(env, me, d) {
-  if (!me.bark_key || d.src !== "web") return;
+async function dropPush(env, me, d, skip = "") {
+  if (d.src !== "web") return;
   // 文字里只有一个链接（例如剪藏的「标题 + 网址」）：点通知直接打开这个网页
   const urls = d.kind === "text" ? [...new Set(d.text.match(/https?:\/\/[^\s<>"'）\]，。！？；」』]+/g) || [])] : [];
   const one = urls.length === 1 && publicHttps(urls[0]);
   const body = d.kind === "text" ? d.text : `${d.name}（${d.size > 1e6 ? (d.size / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(d.size / 1e3)) + " KB"}）`;
-  await barkSend(env, me, d.kind === "text" ? "互传 · 来自网页" : "互传 · 收到文件", body, "active", one ? one.href : "osvia://drops",
-    d.kind === "text" ? { copy: clip(d.text, 2000) } : null).catch(() => {});
+  await deliver(env, me.id, me, {
+    title: d.kind === "text" ? "互传 · 来自网页" : "互传 · 收到文件", body, url: one ? one.href : "/#drops", tag: "drop", urgency: "normal",
+    bark: { level: "active", link: one ? one.href : "osvia://drops", extra: d.kind === "text" ? { copy: clip(d.text, 2000) } : null },
+  }, null, skip).catch(() => {});
 }
 
 // ---------- 路由 ----------
@@ -540,15 +614,16 @@ async function handle(req, env) {
   }
 
   if (path === "/api/me" && method === "GET") {
-    const [r, n, b, ch, au, dr] = await Promise.all([
+    const [r, n, b, ch, au, dr, ps] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) c FROM reminders WHERE uid=? AND sent=0").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c FROM notes WHERE uid=? AND deleted=0").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c, COALESCE(SUM(size),0) s FROM backups WHERE uid=?").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c FROM chats WHERE uid=?").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c FROM autos WHERE uid=?").bind(uid).first(),
       env.DB.prepare("SELECT COUNT(*) c FROM drops WHERE uid=?").bind(uid).first(),
+      env.DB.prepare("SELECT COUNT(*) c FROM push_subs WHERE uid=?").bind(uid).first(),
     ]);
-    return json({ user: publicUser(me), counts: { reminders: r.c, notes: n.c, backups: b.c, backupBytes: b.s, chats: ch.c, autos: au.c, drops: dr.c } });
+    return json({ user: publicUser(me), counts: { reminders: r.c, notes: n.c, backups: b.c, backupBytes: b.s, chats: ch.c, autos: au.c, drops: dr.c, push: ps.c } });
   }
 
   if (path === "/api/me" && method === "PATCH") {
@@ -582,6 +657,7 @@ async function handle(req, env) {
     } while (cursor);
     await env.DB.batch([
       env.DB.prepare("DELETE FROM reminders WHERE uid=?").bind(uid),
+      env.DB.prepare("DELETE FROM push_subs WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM notes WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM chats WHERE uid=?").bind(uid),
       env.DB.prepare("DELETE FROM autos WHERE uid=?").bind(uid),
@@ -608,11 +684,13 @@ async function handle(req, env) {
     const args = [server];
     if (typeof b.key === "string") {
       sets.push("bark_key=?");
-      args.push(await seal(env, clip(b.key, 600).trim()));
+      const bk = clip(b.key, 600).trim();
+      args.push(bk ? await seal(env, bk) : ""); // 清空 = 不再使用 Bark
     }
     if (typeof b.enc === "string") {
       sets.push("bark_enc=?");
-      args.push(await seal(env, clip(b.enc, 40).trim()));
+      const be = clip(b.enc, 40).trim();
+      args.push(be ? await seal(env, be) : "");
     }
     await env.DB.prepare(`UPDATE users SET ${sets.join(",")} WHERE id=?`).bind(...args, uid).run();
     return json({ ok: true });
@@ -622,6 +700,65 @@ async function handle(req, env) {
     const u = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(uid).first();
     const e = await barkSend(env, u, "OSVIA", "这是一条测试推送，收到说明 Bark 已连通。");
     return e ? fail(400, e, "推送失败：请检查设备密钥、服务器地址和加密密钥") : json({ ok: true });
+  }
+
+  // ----- 浏览器提醒（Web Push）：任何支持 Push API 的浏览器、任何设备 -----
+  if (path === "/api/webpush/key" && method === "GET") {
+    return json({ key: (await getVapid(env)).pub });
+  }
+  if (path === "/api/webpush/subs" && method === "GET") {
+    const { results } = await env.DB.prepare("SELECT * FROM push_subs WHERE uid=? ORDER BY created DESC LIMIT ?").bind(uid, PUSH_MAX_SUBS).all();
+    return json({ items: results.map(pubSub), max: PUSH_MAX_SUBS });
+  }
+  if (path === "/api/webpush/subscribe" && method === "POST") {
+    if (!(await limit(env, `ws:${uid}`, 30, 3600))) return fail(429, "rate_limited", "操作太频繁，请稍后再试");
+    const b = await body(req);
+    const ep = publicHttps(clip(b.endpoint, 1000));
+    const k = b.keys || {};
+    if (!ep || typeof k.p256dh !== "string" || typeof k.auth !== "string") return fail(400, "bad_subscription", "订阅信息不完整");
+    let ok = false;
+    try { ok = unb64u(k.p256dh).length === 65 && unb64u(k.auth).length >= 16; } catch { /* 不是 Base64 */ }
+    if (!ok) return fail(400, "bad_subscription", "订阅密钥不正确");
+    const id = await subId(ep.href);
+    const t = now();
+    // 同一台设备换了账号：订阅归到当前账号
+    await env.DB.prepare(
+      `INSERT INTO push_subs(id,uid,endpoint,p256dh,auth,origin,label,ua,created,last_ok,fails) VALUES(?,?,?,?,?,?,?,?,?,0,0)
+       ON CONFLICT(id) DO UPDATE SET uid=excluded.uid, p256dh=excluded.p256dh, auth=excluded.auth, origin=excluded.origin,
+         label=excluded.label, ua=excluded.ua, fails=0`
+    ).bind(id, uid, ep.href, k.p256dh, k.auth, new URL(req.url).origin, clip(b.label, 60).trim(), clip(req.headers.get("user-agent"), 160), t).run();
+    await env.DB.prepare(
+      "DELETE FROM push_subs WHERE uid=? AND id NOT IN (SELECT id FROM push_subs WHERE uid=? ORDER BY created DESC LIMIT ?)"
+    ).bind(uid, uid, PUSH_MAX_SUBS).run();
+    return json({ id });
+  }
+  if (path === "/api/webpush/unsubscribe" && method === "POST") {
+    const b = await body(req);
+    const ep = publicHttps(clip(b.endpoint, 1000));
+    if (ep) await env.DB.prepare("DELETE FROM push_subs WHERE id=? AND uid=?").bind(await subId(ep.href), uid).run();
+    return json({ ok: true });
+  }
+  let wm = /^\/api\/webpush\/subs\/([\w-]{1,40})$/.exec(path);
+  if (wm && method === "DELETE") {
+    await env.DB.prepare("DELETE FROM push_subs WHERE id=? AND uid=?").bind(wm[1], uid).run();
+    return json({ ok: true });
+  }
+  // 测试：发给这个账号下所有设备；iOS App 的即时消息（助理主动消息、重要邮件）也走 /send
+  if ((path === "/api/webpush/test" || path === "/api/webpush/send") && method === "POST") {
+    const isTest = path.endsWith("/test");
+    if (!(await limit(env, `wt:${uid}:${isTest ? "t" : "s"}`, isTest ? 20 : 120, 3600))) return fail(429, "rate_limited", "发送太频繁，请稍后再试");
+    const b = await body(req);
+    const text = isTest ? "这是一条测试通知。收到它，说明这台设备的浏览器提醒已经连通。" : clip(b.body, 400).trim();
+    if (!text) return fail(400, "bad_request", "没有要发送的内容");
+    let link = "/#reminders";
+    if (!isTest && b.url) {
+      const u = publicHttps(clip(b.url, 500));
+      if (!u) return fail(400, "bad_url", "链接需要是公开的 https 地址");
+      link = u.href;
+    }
+    const r = await deliver(env, uid, me, { title: isTest ? "OSVIA" : clip(b.title, 80).trim() || "OSVIA", body: text, url: link, tag: isTest ? "test" : clip(b.tag, 40) || undefined, noBark: b.noBark === true, bark: { level: "active", link: !isTest && b.url ? link : "" } });
+    if (!r.any) return fail(400, "no_device", "还没有设备开启浏览器提醒");
+    return r.ok ? json({ ok: true, sent: r.web.sent, total: r.web.total }) : fail(502, "push_failed", "没有送达：设备可能离线，或浏览器已撤销通知权限。请在那台设备上重新开启。");
   }
 
   // ----- 提醒 -----
@@ -1172,7 +1309,7 @@ async function handle(req, env) {
     await env.DB.prepare("INSERT INTO drops(id,uid,src,kind,text,name,size,mime,device,created,seen) VALUES(?,?,?,?,?,?,?,?,?,?,0)")
       .bind(d.id, uid, d.src, d.kind, d.text, "", 0, "", d.device, d.created).run();
     await trimDrops(env, uid);
-    await dropPush(env, me, d);
+    await dropPush(env, me, d, clip(req.headers.get("x-push-skip"), 40));
     return json({ item: pubDrop(d) });
   }
   if (path === "/api/drops/file" && method === "PUT") {
@@ -1193,7 +1330,7 @@ async function handle(req, env) {
     await env.DB.prepare("INSERT INTO drops(id,uid,src,kind,text,name,size,mime,device,created,seen) VALUES(?,?,?,?,?,?,?,?,?,?,0)")
       .bind(d.id, uid, d.src, "file", "", name, len, mime, d.device, d.created).run();
     await trimDrops(env, uid);
-    await dropPush(env, me, d);
+    await dropPush(env, me, d, clip(req.headers.get("x-push-skip"), 40));
     return json({ item: pubDrop(d) });
   }
   if (path === "/api/drops/seen" && method === "POST") {
@@ -1247,9 +1384,9 @@ async function handle(req, env) {
       if (!u) return fail(400, "bad_url", "链接需要是公开的 https 地址");
       link = u.href;
     }
-    if (!me.bark_key) return fail(400, "no_bark", "还没有设置 Bark，请先在「我的」里填写设备密钥");
-    const e = await barkSend(env, me, clip(b.title, 80).trim() || "OSVIA", text, "active", link);
-    return e ? fail(400, e, "推送失败：请检查 Bark 的设备密钥、服务器地址和加密密钥") : json({ ok: true });
+    const r = await deliver(env, uid, me, { title: clip(b.title, 80).trim() || "OSVIA", body: text, url: link || "/#drops", tag: "phone", bark: { level: "active", link } }, null, clip(req.headers.get("x-push-skip"), 40));
+    if (!r.any) return fail(400, "no_device", "还没有开启浏览器提醒：请先在手机的浏览器里打开 OSVIA 网页版，进入「我的」→「浏览器提醒」开启");
+    return r.ok ? json({ ok: true, sent: r.web.sent }) : fail(502, "push_failed", "推送没有送达，请检查设备是否在线，或在「我的」里重新开启浏览器提醒");
   }
 
   // ----- 网页助手：转发到用户自己配置的模型接口（密钥只在这一次请求里经过，不保存） -----

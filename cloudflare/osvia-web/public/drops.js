@@ -25,12 +25,12 @@ const DEVICE = (() => {
 const isUrl = (s) => /^https?:\/\/\S+$/i.test(String(s).trim());
 const thumbs = new Map(); // id → objectURL（同一会话里只下载一次）
 
-// 发到手机：放进互传（手机 App 里能看到、能复制），设置了 Bark 时服务器顺带推送通知
+// 发到手机：放进互传（手机 App 里能看到、能复制），开启了浏览器提醒（或 Bark）时服务器顺带推送通知
 async function pushPhone(title, body, url) {
   const text = [title && title !== "OSVIA" ? title : "", String(body || "").trim(), url || ""].filter(Boolean).join("\n\n").slice(0, 20000);
   try {
     await api("/api/drops", { method: "POST", body: { text, side: "web", device: DEVICE } });
-    toast(t(S.user && S.user.barkOn ? "已发到手机" : "已放进互传"));
+    toast(t(pushReady() ? "已发到手机" : "已放进互传"));
     return true;
   } catch (e) { toast(e.message || t("出错了")); return false; }
 }

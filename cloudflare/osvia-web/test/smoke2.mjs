@@ -115,7 +115,7 @@ tok = ""; r = await call("GET", "/api/shares"); ok("shares need login", r.s === 
 tok = (await call("POST", "/api/auth/login", { email: em, authKey: key(pw, em) })).token;
 
 // ---------- 发到手机 ----------
-r = await call("POST", "/api/push", { body: "hi" }); ok("push without bark → no_bark", r.s === 400 && r.error === "no_bark", r);
+r = await call("POST", "/api/push", { body: "hi" }); ok("push without any device → no_device", r.s === 400 && r.error === "no_device", r);
 r = await call("PUT", "/api/bark", { server: "https://api.day.app", key: "abcDEF123", enc: "" }); ok("bark set", r.s === 200, r);
 r = await call("POST", "/api/push", { body: "hi", url: "http://insecure.example.com" }); ok("push rejects non-https url", r.s === 400 && r.error === "bad_url", r);
 r = await call("POST", "/api/push", { body: "  " }); ok("push needs body", r.s === 400, r);

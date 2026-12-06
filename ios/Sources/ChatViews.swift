@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct ChatView: View {
     @ObservedObject var agent = Agent.shared
     @ObservedObject var state = AppState.shared
+    @Environment(\.pinnedSidebar) private var pinnedSidebar
     @StateObject private var voice = Voice()
     @AppStorage("autoSend") private var autoSend = false
     @State private var input = ""
@@ -98,11 +99,14 @@ struct ChatView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            hideKeyboard()
-                            state.drawer = true
-                        } label: { Image(systemName: "line.3.horizontal").foregroundStyle(Brand.ink) }
-                        .accessibilityLabel("菜单")
+                        // 侧栏常驻（宽屏 / 折叠屏内屏）时不需要菜单按钮
+                        if !pinnedSidebar {
+                            Button {
+                                hideKeyboard()
+                                state.drawer = true
+                            } label: { Image(systemName: "line.3.horizontal").foregroundStyle(Brand.ink) }
+                            .accessibilityLabel("菜单")
+                        }
                     }
                     ToolbarItem(placement: .principal) { titleMenu }
                     ToolbarItemGroup(placement: .topBarTrailing) {
@@ -213,7 +217,7 @@ struct ChatView: View {
     // MARK: 消息列表
     @ViewBuilder var messageList: some View {
         if agent.msgs.isEmpty {
-            ScrollView { emptyState.padding(.bottom, 12) }
+            ScrollView { emptyState.padding(.bottom, 12).frame(maxWidth: Adaptive.readable).frame(maxWidth: .infinity) }
                 .scrollDismissesKeyboard(.interactively)
                 .simultaneousGesture(TapGesture().onEnded { if showTray { showTray = false } })
         } else {
@@ -254,6 +258,9 @@ struct ChatView: View {
             .padding(.horizontal, 18)
             .padding(.top, 8)
             .padding(.bottom, 12)
+            // 宽屏上内容限宽居中，一行字不会拉得太长
+            .frame(maxWidth: Adaptive.readable)
+            .frame(maxWidth: .infinity)
         }
         .scrollPosition($pos)
         .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -410,6 +417,8 @@ struct ChatView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .frame(maxWidth: Adaptive.readable)
+        .frame(maxWidth: .infinity)
         .background(showTray ? Brand.bg : Color.clear)
         .animation(.spring(response: 0.3, dampingFraction: 0.88), value: showTray)
     }

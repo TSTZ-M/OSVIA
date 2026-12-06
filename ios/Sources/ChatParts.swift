@@ -269,7 +269,15 @@ struct ShareView: View {
             UIPasteboard.general.string = u.absoluteString
             linkCopied = true
             let vc = UIActivityViewController(activityItems: [u], applicationActivities: nil)
-            UIApplication.shared.topVC?.present(vc, animated: true)
+            if let top = UIApplication.shared.topVC {
+                // iPad / Mac 上分享面板是浮层，必须指定出现的位置，否则会崩溃
+                if let p = vc.popoverPresentationController {
+                    p.sourceView = top.view
+                    p.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+                    p.permittedArrowDirections = []
+                }
+                top.present(vc, animated: true)
+            }
         }
     }
 

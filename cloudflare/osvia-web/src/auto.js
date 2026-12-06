@@ -122,7 +122,7 @@ export async function runAuto(env, a, d, { push = true } = {}) {
         .bind(d.uuid(), a.uid, a.id, clip(ev.title, 120), clip(ev.body, 4000), clip(ev.url, 500), t),
       env.DB.prepare("DELETE FROM autoevents WHERE uid=? AND id NOT IN (SELECT id FROM autoevents WHERE uid=? ORDER BY created DESC LIMIT 100)").bind(a.uid, a.uid),
     ]);
-    if (push && ev.push !== false && a.bark_key) await d.barkSend(env, a, ev.title, ev.body, "active", ev.url);
+    if (push && ev.push !== false) await d.deliver(env, a.uid, a, { title: ev.title, body: ev.body, url: ev.url || "/#auto", tag: "auto-" + a.id, urgency: "normal", bark: { level: "active", link: ev.url } });
   }
   return { ev, error };
 }

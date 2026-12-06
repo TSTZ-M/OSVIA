@@ -2,7 +2,7 @@ import Foundation
 import CommonCrypto
 import CryptoKit
 
-// MARK: OSVIA 账号：网页版同一个账号。提醒中转（App 被结束也准时推送 Bark）、加密云备份
+// MARK: OSVIA 账号：网页版同一个账号。提醒中转（App 被结束也准时推送到你的浏览器 / Bark）、加密云备份
 // 密码不上传：先在本机用 PBKDF2 派生出校验值再发给服务器，参数与网页版完全一致
 enum Account {
     static let defaultBase = "https://osvia.tstzrm.workers.dev"
@@ -274,10 +274,57 @@ enum Account {
         }
     }
 
+    // MARK: 浏览器提醒：把一条即时消息推送到账号下所有开启了浏览器提醒的设备（任何浏览器、任何平台）
+    struct WebPush {
+        var sent = 0
+        var noDevice = false
+        var error = ""
+    }
+
+    static func pushWeb(title: String, body: String, url: String = "") async -> WebPush {
+        var json: [String: Any] = ["title": String(title.prefix(80)), "body": String(body.prefix(400)), "noBark": true]
+        if url.hasPrefix("https://") { json["url"] = url }
+        do {
+            let data = try await call("POST", "/api/webpush/send", json: json)
+            return WebPush(sent: (obj(data)["sent"] as? Int) ?? 0)
+        } catch let e as Err {
+            return e.code == "no_device" ? WebPush(noDevice: true) : WebPush(error: e.message)
+        } catch {
+            return WebPush(error: error.localizedDescription)
+        }
+    }
+
+    // 已开启浏览器提醒的设备
+    struct PushDevice: Identifiable {
+        let id: String
+        let label: String
+        let lastOK: Date?
+    }
+
+    static func pushDevices() async throws -> [PushDevice] {
+        let data = try await call("GET", "/api/webpush/subs")
+        return ((obj(data)["items"] as? [[String: Any]]) ?? []).map { d in
+            let t = (d["lastOk"] as? Double) ?? Double((d["lastOk"] as? Int) ?? 0)
+            return PushDevice(id: (d["id"] as? String) ?? "", label: (d["label"] as? String) ?? "", lastOK: t > 0 ? Date(timeIntervalSince1970: t) : nil)
+        }
+    }
+
+    static func removePushDevice(_ id: String) async throws {
+        _ = try await call("DELETE", "/api/webpush/subs/" + id)
+    }
+
+    static func testPush() async throws -> Int {
+        let data = try await call("POST", "/api/webpush/test", json: ["noBark": true])
+        return (obj(data)["sent"] as? Int) ?? 0
+    }
+
+    // 在别的设备的浏览器里打开这个地址、登录同一个账号，就能开启浏览器提醒
+    static var webURL: URL? { URL(string: base + "/#me") }
+
     static func setRelay(_ on: Bool) async throws {
         if on {
             guard Bark.ready else {
-                throw Err(code: "no_bark", message: L10n.tr("请先开启 Bark 提醒并填写设备密钥"))
+                throw Err(code: "no_bark", message: L10n.tr("请先登录 OSVIA 账号并开启提醒推送"))
             }
             ud.removeObject(forKey: "acct.barksig")
             try await pushBarkIfChanged()   // 服务器拒绝时直接报错，不会处于「已开启但没生效」的状态

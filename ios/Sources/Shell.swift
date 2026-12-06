@@ -19,7 +19,9 @@ final class AppState: ObservableObject {
     @Published var incomingError = ""   // 从其他 App「用 OSVIA 打开」文件失败时的提示，由对话页显示
 }
 
-// 根界面：参照 Claude，没有底部标签栏。从左边缘右滑或点左上角菜单打开侧栏。
+// 根界面：参照 Claude，没有底部标签栏。窄屏：从左边缘右滑或点左上角菜单打开侧栏（抽屉）。
+// 宽屏（折叠屏内屏、iPad、横屏）：侧栏常驻左边，右边是对话；半折叠、铰链竖在中间时，分栏线正好落在铰链上。
+// 对话页始终是同一个视图，只改它的宽度和位置，所以折叠 / 展开 / 旋转时输入框里的字和滚动位置都不会丢。
 // 语言切换时用 .id(版本号) 让整个界面重新绘制，系统翻译任务挂在这里（需要下载语言包时由系统弹窗）。
 struct RootView: View {
     @ObservedObject var state = AppState.shared
@@ -27,35 +29,47 @@ struct RootView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let w = min(geo.size.width * 0.84, 330)
+            let total = geo.size.width
+            let rtl = L10n.rtl
+            let seam = rtl ? nil : Adaptive.seam(geo)   // 阿拉伯语、希伯来语界面从右往左排，不用铰链坐标
+            let wide = total >= Adaptive.splitWidth || seam != nil
+            let w = wide ? (seam?.minX ?? Adaptive.sidebarWidth(total)) : min(total * 0.84, 330)
+            let chatX = wide ? (seam?.maxX ?? w) : (state.drawer ? w : 0)
+            let sliding = !wide && state.drawer
             ZStack(alignment: .leading) {
                 DrawerView(width: w)
                     .frame(width: w)
                     .id(l10n.version)
-                    // 侧栏关着时整个藏在对话页后面，不能让 VoiceOver 读到它
-                    .accessibilityHidden(!state.drawer)
+                    // 窄屏时侧栏关着整个藏在对话页后面，不能让 VoiceOver 读到它
+                    .accessibilityHidden(!wide && !state.drawer)
                 // 注意顺序：点击遮罩必须在 offset 之前加，才会跟着对话页一起右移；
                 // 否则它会盖在侧栏上，把侧栏里所有点击都当成「收起侧栏」。
                 ChatView()
                     .id(l10n.version)
-                    .frame(width: geo.size.width, height: geo.size.height)
+                    .environment(\.pinnedSidebar, wide)
+                    .frame(width: wide ? total - chatX : total, height: geo.size.height)
                     .background(Brand.bg)
-                    .clipShape(RoundedRectangle(cornerRadius: state.drawer ? 24 : 0, style: .continuous))
-                    .shadow(color: .black.opacity(state.drawer ? 0.18 : 0), radius: 12)
+                    .clipShape(RoundedRectangle(cornerRadius: sliding ? 24 : 0, style: .continuous))
+                    .shadow(color: .black.opacity(sliding ? 0.18 : 0), radius: 12)
                     .overlay {
-                        if state.drawer {
+                        if sliding {
                             Color.clear.contentShape(Rectangle()).onTapGesture { state.drawer = false }
                         }
                     }
-                    .offset(x: state.drawer ? w : 0)
+                    .overlay(alignment: .leading) {
+                        if wide { Rectangle().fill(Brand.line).frame(width: 0.5).ignoresSafeArea() }
+                    }
+                    .offset(x: rtl ? -chatX : chatX)
                     // 侧栏打开时，对话页只是个遮罩：不读出，也不让焦点跑进去
-                    .accessibilityHidden(state.drawer)
+                    .accessibilityHidden(sliding)
             }
             .accessibilityAction(.escape) { state.drawer = false }
             .background(Brand.bg)
             .animation(.easeOut(duration: 0.25), value: state.drawer)
+            .onChange(of: wide) { _, _ in state.drawer = false }
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { v in
+                    guard !wide else { return }
                     let dx = v.translation.width
                     let dy = v.translation.height
                     guard abs(dx) > abs(dy) * 2 else { return }
@@ -212,7 +226,7 @@ struct DrawerView: View {
         .onChange(of: state.drawer) { _, on in if on { reload(); DropsBadge.shared.refresh() } else { hideKeyboard() } }
         .onChange(of: q) { _, _ in hits = key.isEmpty ? [:] : agent.search(key) }
         .onReceive(agent.$title.removeDuplicates().dropFirst().receive(on: RunLoop.main)) { _ in reload() }
-        .onReceive(agent.$convId.removeDuplicates()) { currentID = $0 }
+        .onReceive(agent.$convId.removeDuplicates()) { currentID = $0; reload() }
         .onAppear { reload() }
         .alert("重命名对话", isPresented: $showRename) {
             TextField("标题", text: $renameText)
