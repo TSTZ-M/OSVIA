@@ -59,6 +59,7 @@
 		582A294CC241ED39C67893FA /* L10nUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F63F20AC69F28D3D5527E2F /* L10nUI.swift */; };
 		598E6377851B17A330307EE6 /* ScriptEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD8B0A149E53EFBCB810961 /* ScriptEngine.swift */; };
 		599FFE0CBF1F1FB9FCE9F4E3 /* TodayAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ACD0D23393908FCD68A29BA /* TodayAccess.swift */; };
+		5B79AE45B3775543C92BFC57 /* Adaptive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A6E1D6FBD6EF5FB6EB4667A /* Adaptive.swift */; };
 		5C35642E6F271B34026E29A3 /* ConvertUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2938617CCBEE62C33163F03E /* ConvertUI.swift */; };
 		5EB8439FA6F5B7DFB2DD327B /* MCPOAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9FA8FE73C76A90F5F4E858 /* MCPOAuth.swift */; };
 		6040526B87D1F426A2BE4D03 /* BrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED1AA84663C25D2EB051C07 /* BrandMark.swift */; };
@@ -188,6 +189,7 @@
 		379683F2B9FDA9B6C6E2D93E /* AppUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdate.swift; sourceTree = "<group>"; };
 		380DB4CBAA3040EC8F80D4E9 /* Hands2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hands2.swift; sourceTree = "<group>"; };
 		385F35EAC7A6F013CFD73513 /* Tools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tools.swift; sourceTree = "<group>"; };
+		3A6E1D6FBD6EF5FB6EB4667A /* Adaptive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Adaptive.swift; sourceTree = "<group>"; };
 		3A79DE071333D37C389FD99F /* DropsUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropsUI.swift; sourceTree = "<group>"; };
 		3C0993D032B276B0CA207259 /* ProcessUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessUI.swift; sourceTree = "<group>"; };
 		3C4F452CA02A2BA4CC346E8C /* ModelPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPicker.swift; sourceTree = "<group>"; };
@@ -353,6 +355,7 @@
 			children = (
 				F6FEEC9FB7188C9EE234375A /* Account.swift */,
 				2D923D86D883079AAD47B56D /* AccountUI.swift */,
+				3A6E1D6FBD6EF5FB6EB4667A /* Adaptive.swift */,
 				18D7F458E62F89F51A1357BA /* Agent.swift */,
 				DFAD0B2A860DCA1B9228EDF6 /* AgentExt.swift */,
 				B394B7497BEBCAA881B92AED /* AgentTools.swift */,
@@ -625,6 +628,7 @@
 				C3E084746B47FC1175A397BF /* AIIcon.swift in Sources */,
 				F830352271AEA3697DAA153B /* Account.swift in Sources */,
 				033310C1F30B2B588ACBD642 /* AccountUI.swift in Sources */,
+				5B79AE45B3775543C92BFC57 /* Adaptive.swift in Sources */,
 				471FB32FAD1B2EC235D6577B /* Agent.swift in Sources */,
 				8381044BB58722C350A44174 /* AgentExt.swift in Sources */,
 				71BDA34C83A521357D42B671 /* AgentTools.swift in Sources */,
@@ -766,7 +770,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "com.Hao-Yi-Miao.TSTZ-Agent$(OSVIA_ID_SUFFIX)";
 				PRODUCT_NAME = OSVIA;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -786,7 +790,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "com.Hao-Yi-Miao.TSTZ-Agent$(OSVIA_ID_SUFFIX).Live";
 				PRODUCT_NAME = OSVIALive;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -807,7 +811,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "com.Hao-Yi-Miao.TSTZ-Agent$(OSVIA_ID_SUFFIX)";
 				PRODUCT_NAME = OSVIA;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -893,7 +897,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "com.Hao-Yi-Miao.TSTZ-Agent$(OSVIA_ID_SUFFIX).Live";
 				PRODUCT_NAME = OSVIALive;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
