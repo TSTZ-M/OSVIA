@@ -1,8 +1,17 @@
-# 诊断：启动后采样主线程调用栈 + 截图，推到 ci-diag 分支（只在 diag/** 分支运行）
+# 启动健康检查（约 15 分钟）：启动后测主线程 CPU，空转（死循环）就判失败，同时采样调用栈 + 截图推到 ci-diag 分支
 name: OSVIA-diag
 on:
   push:
-    branches: ['diag/**']
+    branches-ignore: [main, ipa, ci-shots, ci-diag]
+    paths:
+      - 'ios/Sources/**'
+      - 'ios/Shared/**'
+      - 'ios/project.yml'
+      - '.github/workflows/OSVIA-diag.yml'
+  workflow_dispatch:
+concurrency:
+  group: OSVIA-diag-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -62,6 +71,11 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "OSVIA"' > out/log.txt 2>&1 || true
           ps -o pid,pcpu,rss,state -p "$PID" > out/ps.txt || true
           cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips out/ 2>/dev/null || true
+          # 启动 20 秒后主线程应当空闲：瞬时 CPU 超过 60% 视为界面死循环
+          CPU=$(top -l 3 -pid "$PID" -stats cpu | tail -1 | tr -d ' ')
+          echo "CPU=$CPU" | tee out/cpu.txt
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BID"; then echo "CRASH" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; fi
+          python3 -c "import re,sys; m=re.search(r'[0-9.]+', '$CPU'); sys.exit(0 if (not m or float(m.group()) < 60) else 1)" || { echo "SPIN" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; }
           grep -E "warning:" sim-build.log | sort -u | head -50 > out/warnings.txt || true
       - name: Publish
         if: always()
@@ -75,3 +89,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: ios
+      - name: Verdict
+        run: test -z "$HEALTH_FAIL"

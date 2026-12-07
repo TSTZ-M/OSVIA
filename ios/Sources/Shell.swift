@@ -226,7 +226,10 @@ struct DrawerView: View {
         .onChange(of: state.drawer) { _, on in if on { reload(); DropsBadge.shared.refresh() } else { hideKeyboard() } }
         .onChange(of: q) { _, _ in hits = key.isEmpty ? [:] : agent.search(key) }
         .onReceive(agent.$title.removeDuplicates().dropFirst().receive(on: RunLoop.main)) { _ in reload() }
-        .onReceive(agent.$convId.removeDuplicates()) { currentID = $0; reload() }
+        .onReceive(agent.$convId.removeDuplicates()) { currentID = $0 }
+        // 侧栏常驻时对话切换后列表要跟着刷新。注意必须 dropFirst + 异步：onReceive 每次重绘都会重新订阅，
+        // @Published 订阅时会立刻发一次当前值，直接在回调里 reload() 会让界面无限重绘（启动即卡死、白屏）
+        .onReceive(agent.$convId.removeDuplicates().dropFirst().receive(on: RunLoop.main)) { _ in reload() }
         .onAppear { reload() }
         .alert("重命名对话", isPresented: $showRename) {
             TextField("标题", text: $renameText)
