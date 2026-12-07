@@ -77,6 +77,39 @@ jobs:
           if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BID"; then echo "CRASH" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; fi
           python3 -c "import re,sys; m=re.search(r'[0-9.]+', '$CPU'); sys.exit(0 if (not m or float(m.group()) < 60) else 1)" || { echo "SPIN" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; }
           grep -E "warning:" sim-build.log | sort -u | head -50 > out/warnings.txt || true
+      - name: iPad 宽屏布局：启动检查 + 截图
+        run: |
+          APP=simData/Build/Products/Debug-iphonesimulator/OSVIA.app
+          BID=com.Hao-Yi-Miao.TSTZ-Agent
+          mkdir -p out
+          PAD=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          best=None
+          for rt,devs in json.load(sys.stdin)["devices"].items():
+              m=re.search(r"iOS-(\d+)-(\d+)",rt)
+              if not m: continue
+              for d in devs:
+                  if not re.match(r"iPad Pro 13", d["name"]): continue
+                  k=(int(m[1]),int(m[2]))
+                  if best is None or k>best[0]: best=(k,d["udid"])
+          print(best[1] if best else "")')
+          echo "iPad: $PAD"
+          [ -n "$PAD" ] || { echo "没有 iPad Pro 13 模拟器" > out/ipad-skip.txt; exit 0; }
+          xcrun simctl boot "$PAD"; xcrun simctl bootstatus "$PAD" -b
+          xcrun simctl status_bar "$PAD" override --time 9:41 --batteryLevel 100 || true
+          xcrun simctl install "$PAD" "$APP"
+          for scr in chat settings tools notif; do
+            xcrun simctl uninstall "$PAD" $BID 2>/dev/null || true
+            xcrun simctl install "$PAD" "$APP"
+            OUT=$(SIMCTL_CHILD_OSVIA_SHOT=$scr xcrun simctl launch "$PAD" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN)
+            PID=$(echo "$OUT" | sed -E 's/.*: ([0-9]+)$/\1/')
+            sleep 12
+            xcrun simctl io "$PAD" screenshot "out/ipad-$scr.png" || true
+            CPU=$(top -l 3 -pid "$PID" -stats cpu | tail -1 | tr -d ' ')
+            echo "ipad $scr CPU=$CPU" | tee -a out/cpu.txt
+            python3 -c "import re,sys; m=re.search(r'[0-9.]+', '$CPU'); sys.exit(0 if (not m or float(m.group()) < 60) else 1)" || { echo "SPIN ipad $scr" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; }
+            xcrun simctl spawn "$PAD" launchctl list | grep -q "UIKitApplication:$BID" || { echo "CRASH ipad $scr" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; }
+          done
       - name: Publish
         if: always()
         run: |

@@ -34,7 +34,7 @@ func draw(_ text: String, size: CGFloat, weight: NSFont.Weight, color c: NSColor
 }
 
 var made = 0
-for device in ["6.9", "6.3"] {
+for device in ["6.9", "6.3", "13"] {   // 13 = iPad 13 英寸
     for card in cards {
         let src = rawDir.appendingPathComponent("\(device)-\(card.file).png")
         guard let source = CGImageSourceCreateWithURL(src as CFURL, nil), let shot = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
@@ -58,7 +58,7 @@ for device in ["6.9", "6.3"] {
         let h = H - top - H * 0.03
         let w = h * W / H
         let rect = CGRect(x: (W - w) / 2, y: H - top - h, width: w, height: h)
-        let radius = w * 0.13
+        let radius = device == "13" ? w * 0.045 : w * 0.13   // iPad 屏幕圆角小得多
         let bezel = w * 0.022
         let outer = rect.insetBy(dx: -bezel, dy: -bezel)
         let outerPath = CGPath(roundedRect: outer, cornerWidth: radius + bezel, cornerHeight: radius + bezel, transform: nil)
