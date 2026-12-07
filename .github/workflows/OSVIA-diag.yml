@@ -99,7 +99,8 @@ jobs:
           xcrun simctl status_bar "$PAD" override --time 9:41 --batteryLevel 100 || true
           xcrun simctl install "$PAD" "$APP"
           for scr in chat settings tools notif; do
-            xcrun simctl terminate "$PAD" $BID 2>/dev/null || true
+            xcrun simctl uninstall "$PAD" $BID 2>/dev/null || true
+            xcrun simctl install "$PAD" "$APP"
             OUT=$(SIMCTL_CHILD_OSVIA_SHOT=$scr xcrun simctl launch "$PAD" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN)
             PID=$(echo "$OUT" | sed -E 's/.*: ([0-9]+)$/\1/')
             sleep 12

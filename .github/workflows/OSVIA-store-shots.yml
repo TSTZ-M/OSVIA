@@ -1,4 +1,4 @@
-# 上架截图：上架版在 6.9 与 6.3 英寸模拟器上按原始尺寸拍，再配标题；结果推到 store-shots 分支
+# 上架截图：上架版在 6.9 与 6.3 英寸 iPhone、13 英寸 iPad 模拟器上按原始尺寸拍，再配标题；结果推到 store-shots 分支
 name: OSVIA-store-shots
 on:
   workflow_dispatch:
@@ -48,11 +48,11 @@ jobs:
                   if best is None or k>best[0]: best=(k,d["udid"],d["name"])
           print(best[1]); print(best[2],file=sys.stderr)' "$1"
           }
-          BIG=$(pick 'iPhone (\d+) Pro Max'); MID=$(pick 'iPhone (\d+) Pro')
+          BIG=$(pick 'iPhone (\d+) Pro Max'); MID=$(pick 'iPhone (\d+) Pro'); PAD=$(pick 'iPad Pro 13-inch \(M(\d+)\)')
           xcodebuild -project OSVIAStore.xcodeproj -scheme OSVIA -configuration Debug -destination "platform=iOS Simulator,id=$BIG" CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= -derivedDataPath simStore build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; tail -n 20 build.log; exit 1; }
           APP=simStore/Build/Products/Debug-iphonesimulator/OSVIA.app
           mkdir -p raw
-          for pair in "6.9:$BIG" "6.3:$MID"; do
+          for pair in "6.9:$BIG" "6.3:$MID" "13:$PAD"; do
             SIZE=${pair%%:*}; U=${pair#*:}
             xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
             xcrun simctl status_bar "$U" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
@@ -79,6 +79,7 @@ jobs:
             A=$(sips -g hasAlpha "$f" | awk '/hasAlpha/{print $2}')
             case "$(basename "$f")" in
               6.9-*) OK="1260x2736 1290x2796 1320x2868" ;;
+              13-*) OK="2064x2752 2048x2732" ;;
               *) OK="1179x2556 1206x2622" ;;
             esac
             echo "$(basename "$f") ${W}x${H} alpha=$A"
