@@ -1,0 +1,93 @@
+# 启动健康检查（约 15 分钟）：启动后测主线程 CPU，空转（死循环）就判失败，同时采样调用栈 + 截图推到 ci-diag 分支
+name: OSVIA-diag
+on:
+  push:
+    branches-ignore: [main, ipa, ci-shots, ci-diag]
+    paths:
+      - 'ios/Sources/**'
+      - 'ios/Shared/**'
+      - 'ios/project.yml'
+      - '.github/workflows/OSVIA-diag.yml'
+  workflow_dispatch:
+concurrency:
+  group: OSVIA-diag-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          NEW=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$NEW" ]; then sudo xcode-select -s "$NEW/Contents/Developer"; fi
+          xcodebuild -version
+      - name: Generate project
+        run: |
+          swift tools/make_icon.swift Sources/Assets.xcassets/AppIcon.appiconset/icon.png
+          brew install xcodegen
+          xcodegen generate
+      - name: Boot simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          best=None
+          for rt,devs in json.load(sys.stdin)["devices"].items():
+              m=re.search(r"iOS-(\d+)-(\d+)",rt)
+              if not m: continue
+              for d in devs:
+                  n=re.fullmatch(r"iPhone (\d+)( Pro)?",d["name"])
+                  if not n: continue
+                  k=(int(m[1]),int(m[2]),int(n[1]),0 if n[2] else 1)
+                  if best is None or k>best[0]: best=(k,d["udid"],d["name"],rt)
+          print(best[1])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project OSVIA.xcodeproj -scheme OSVIA -configuration Debug -destination "platform=iOS Simulator,id=$UDID" CODE_SIGNING_ALLOWED=NO OSVIA_ID_SUFFIX= -derivedDataPath simData build > sim-build.log 2>&1 || { grep -E "error:" sim-build.log | sort -u | head -40; exit 1; }
+      - name: Launch, sample, screenshot
+        run: |
+          APP=simData/Build/Products/Debug-iphonesimulator/OSVIA.app
+          BID=com.Hao-Yi-Miao.TSTZ-Agent
+          mkdir -p out
+          xcrun simctl install "$UDID" "$APP"
+          OUT=$(SIMCTL_CHILD_OSVIA_SHOT=empty xcrun simctl launch "$UDID" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN)
+          echo "$OUT"
+          PID=$(echo "$OUT" | sed -E 's/.*: ([0-9]+)$/\1/')
+          sleep 12
+          xcrun simctl io "$UDID" screenshot out/empty.png || true
+          sample "$PID" 3 -file out/sample1.txt || true
+          sleep 5
+          sample "$PID" 3 -file out/sample2.txt || true
+          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "OSVIA"' > out/log.txt 2>&1 || true
+          ps -o pid,pcpu,rss,state -p "$PID" > out/ps.txt || true
+          cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips out/ 2>/dev/null || true
+          # 启动 20 秒后主线程应当空闲：瞬时 CPU 超过 60% 视为界面死循环
+          CPU=$(top -l 3 -pid "$PID" -stats cpu | tail -1 | tr -d ' ')
+          echo "CPU=$CPU" | tee out/cpu.txt
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BID"; then echo "CRASH" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; fi
+          python3 -c "import re,sys; m=re.search(r'[0-9.]+', '$CPU'); sys.exit(0 if (not m or float(m.group()) < 60) else 1)" || { echo "SPIN" | tee -a out/cpu.txt; echo "HEALTH_FAIL=1" >> "$GITHUB_ENV"; }
+          grep -E "warning:" sim-build.log | sort -u | head -50 > out/warnings.txt || true
+      - name: Publish
+        if: always()
+        run: |
+          [ -d out ] || exit 0
+          W=$(mktemp -d); cp out/* "$W/"; cd "$W"
+          git init -q -b ci-diag
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git add -A; git commit -q -m "diag $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-diag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ios
+      - name: Verdict
+        run: test -z "$HEALTH_FAIL"
