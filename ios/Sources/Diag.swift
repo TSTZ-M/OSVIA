@@ -174,14 +174,6 @@ enum Diag {
     static func launch() {
         ensureDir()
         let ud = UserDefaults.standard
-        #if targetEnvironment(simulator)
-        // 云端界面测试反复启动 / 终止应用，会把它们记成「异常退出」，弹出横幅甚至进入安全模式，干扰测试。只在模拟器里认这个开关
-        if ProcessInfo.processInfo.environment["OSVIA_CLEAN_START"] == "1" {
-            ud.set(false, forKey: activeKey)
-            ud.removeObject(forKey: "diag.abnormal")
-            ud.set(0, forKey: "safety.crashes")
-        }
-        #endif
         let abnormal = ud.bool(forKey: activeKey)
         if abnormal {
             let t = tail(14)
