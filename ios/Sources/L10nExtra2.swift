@@ -670,5 +670,14 @@ AI 摘要会占用内置 AI 的每日额度。 ⇒ AI summaries count toward the
 正在发送 ⇒ Sending
 没有要发送的内容 ⇒ Nothing to send
 请先在 OSVIA 里登录账号：设置 → 隐私与数据 → OSVIA 账号 ⇒ Sign in first in OSVIA: Settings → Privacy & Data → OSVIA Account
+前往 ⇒ Go
+聚焦输入框 ⇒ Focus message field
+停止生成 ⇒ Stop generating
+重新生成 ⇒ Regenerate
+显示 / 隐藏侧栏 ⇒ Show / Hide sidebar
+松开即可添加 ⇒ Release to add
+读取失败 ⇒ Couldn’t read it
+无法添加拖入的内容：{} ⇒ Couldn’t add the dropped item: {}
+拖入的文字保存失败（{}） ⇒ Failed to save the dropped text ({})
 """#
 }

@@ -57,6 +57,7 @@ struct OSVIAApp: App {
                     if u.isFileURL { URLRouter.openFile(u) } else { URLRouter.handle(u) }
                 }
         }
+        .commands { OSVIACommands() }
         .onChange(of: phase) { _, p in
             if p == .active { Diag.phase(active: true) } else if p == .background { Diag.phase(active: false) }
             if p == .background { Bark.stopLoop(); if Bark.enabled { Bark.scheduleBG() } }

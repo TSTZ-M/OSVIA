@@ -17,6 +17,10 @@ final class AppState: ObservableObject {
     @Published var tool: ToolRequest?   // 从「+」托盘或聊天快捷操作打开的工具（网页文字、识别文字、去水印……）
     @Published var voiceTick = 0   // 小组件「语音」：数值变化时对话页开始听写
     @Published var incomingError = ""   // 从其他 App「用 OSVIA 打开」文件失败时的提示，由对话页显示
+    // 外接键盘 / 菜单栏命令（OSVIACommands）发给界面的信号：数值变化即触发
+    @Published var focusTick = 0    // ⌘L：光标回到输入框
+    @Published var sendTick = 0     // ⌘↩：发送输入框里的内容
+    @Published var searchTick = 0   // ⌘F：搜索对话
 }
 
 // 根界面：参照 Claude，没有底部标签栏。窄屏：从左边缘右滑或点左上角菜单打开侧栏（抽屉）。
@@ -121,6 +125,7 @@ struct DrawerView: View {
     @State private var renameId = 0
     @State private var renameText = ""
     @State private var showRename = false
+    @FocusState private var searchFocus: Bool
     @ObservedObject private var drops = DropsBadge.shared
 
     // 两行五列；「互传」「自动化」和网页版共用账号数据
@@ -177,7 +182,7 @@ struct DrawerView: View {
 
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Brand.sub)
-                TextField("搜索标题和聊天内容", text: $q).foregroundStyle(Brand.ink).submitLabel(.search)
+                TextField("搜索标题和聊天内容", text: $q).foregroundStyle(Brand.ink).submitLabel(.search).focused($searchFocus)
                 if !q.isEmpty {
                     Button { q = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.sub) }
                         .accessibilityLabel("清除")
@@ -225,6 +230,14 @@ struct DrawerView: View {
         .background(Brand.bg)
         .onChange(of: state.drawer) { _, on in if on { reload(); DropsBadge.shared.refresh() } else { hideKeyboard() } }
         .onChange(of: q) { _, _ in hits = key.isEmpty ? [:] : agent.search(key) }
+        // ⌘F：窄屏先把侧栏拉出来，等动画走完再把光标放进搜索框
+        .onChange(of: state.searchTick) { _, _ in
+            state.drawer = true
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                searchFocus = true
+            }
+        }
         .onReceive(agent.$title.removeDuplicates().dropFirst().receive(on: RunLoop.main)) { _ in reload() }
         .onReceive(agent.$convId.removeDuplicates()) { currentID = $0 }
         // 侧栏常驻时对话切换后列表要跟着刷新。注意必须 dropFirst + 异步：onReceive 每次重绘都会重新订阅，
