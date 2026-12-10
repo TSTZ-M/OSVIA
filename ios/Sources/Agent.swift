@@ -144,12 +144,14 @@ final class Agent: ObservableObject {
         if id == convId { newChat() }   // 先离开再删，避免把没写完的回答又写回去
         DB.shared.run("DELETE FROM msg WHERE conv=?", [id])
         DB.shared.run("DELETE FROM conv WHERE id=?", [id])
+        SpotlightIndex.remove(id)
     }
 
     func rename(_ id: Int, _ title: String) {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         DB.shared.run("UPDATE conv SET title=? WHERE id=?", [t, id])
+        SpotlightIndex.touch(id)
         if id == convId { self.title = t }
     }
 
@@ -157,6 +159,7 @@ final class Agent: ObservableObject {
         newChat()
         DB.shared.run("DELETE FROM msg")
         DB.shared.run("DELETE FROM conv")
+        SpotlightIndex.removeAll()
     }
 
     // 只写数据库，返回行号
@@ -173,6 +176,7 @@ final class Agent: ObservableObject {
         if let meta, !meta.isEmpty, let d = try? JSONEncoder().encode(meta) { metaJSON = String(decoding: d, as: UTF8.self) }
         let row = DB.shared.run("INSERT INTO msg(role,text,ts,conv,files,meta) VALUES(?,?,?,?,?,?)", [role, text, Date().timeIntervalSince1970, convId, json, metaJSON])
         DB.shared.run("UPDATE conv SET ts=? WHERE id=?", [Date().timeIntervalSince1970, convId])
+        SpotlightIndex.touch(convId)
         return max(row, 0)
     }
 

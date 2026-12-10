@@ -679,5 +679,6 @@ AI 摘要会占用内置 AI 的每日额度。 ⇒ AI summaries count toward the
 读取失败 ⇒ Couldn’t read it
 无法添加拖入的内容：{} ⇒ Couldn’t add the dropped item: {}
 拖入的文字保存失败（{}） ⇒ Failed to save the dropped text ({})
+在系统搜索中查找对话 ⇒ Find chats in system search
 """#
 }

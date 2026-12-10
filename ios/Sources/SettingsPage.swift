@@ -5,6 +5,7 @@ import FoundationModels
 struct AppSettingsView: View {
     @AppStorage("appearance") private var appearance = 0
     @AppStorage("saveHistory") private var saveHistory = true
+    @AppStorage("spotlight.on") private var spotlightOn = true
     @AppStorage("style") private var style = 0
     @AppStorage("autoSend") private var autoSend = false
     @AppStorage("liveOn") private var liveOn = true
@@ -106,6 +107,9 @@ struct AppSettingsView: View {
                     } label: { row("text.alignleft", .orange, "回答风格") }
                     Toggle(isOn: $saveHistory) { row("clock.arrow.circlepath", .green, "保存对话记录") }
                         .toggleStyle(SwitchToggleStyle(tint: .green))
+                    Toggle(isOn: $spotlightOn) { row("magnifyingglass", .blue, "在系统搜索中查找对话") }
+                        .toggleStyle(SwitchToggleStyle(tint: .green))
+                        .onChange(of: spotlightOn) { _, v in SpotlightIndex.apply(v) }
                     Toggle(isOn: $autoSend) { row("mic", .red, "语音说完后自动发送") }
                         .toggleStyle(SwitchToggleStyle(tint: .green))
                 }

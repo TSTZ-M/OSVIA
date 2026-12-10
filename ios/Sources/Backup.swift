@@ -305,7 +305,7 @@ enum Backup {
         if ids.contains("skills") && !ids.contains("kb") {
             for s in Skills.list() { KB.shared.upsert("技能:" + s.s("name"), s.s("desc") + "（用 run_skill 调用：" + s.s("name") + "）") }
         }
-        if ids.contains("chats") { Agent.shared.newChat() }
+        if ids.contains("chats") { Agent.shared.newChat(); SpotlightIndex.reindexIfDue(force: true) }
         if ids.contains("tasks") { _ = await Tasks.refresh() }
         if ids.contains("settings"), UserDefaults.standard.bool(forKey: "bark.on") { Bark.scheduleBG() }
         return L10n.f("已恢复 {} 条数据", "\(total)")
