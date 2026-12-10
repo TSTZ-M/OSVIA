@@ -32,7 +32,7 @@ final class KeyboardShortcutTests: XCTestCase {
     func testAOneLaunchAllKeys() {
         let app = launch()
         var failed: [String] = []
-        for (k, t) in [("2", "任务"), ("1", "邮箱"), ("3", "工具箱"), (",", "设置")] {
+        for (k, t) in [(",", "设置"), ("2", "任务"), ("1", "邮箱"), ("3", "工具箱")] {
             if !press(app, k, t) { failed.append("⌘" + k) }
             closePage(app)
         }

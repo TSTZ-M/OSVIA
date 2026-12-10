@@ -143,6 +143,7 @@ enum NotifRouter {
 
     // 打开某个功能页：已有别的弹窗时先收掉，否则系统会直接忽略新的弹出
     static func show(_ page: AppPage) {
+        Diag.mark("打开页面 \(page.rawValue)：已有弹窗=\(root?.presentedViewController != nil)，窗口=\(root != nil)")
         guard root?.presentedViewController != nil else {
             AppState.shared.drawer = false
             AppState.shared.page = page

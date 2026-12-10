@@ -9,36 +9,42 @@ struct OSVIACommands: Commands {
 
     // 全部放进自己的菜单里，不去「替换」系统菜单组（.newItem、.appSettings）：iPhone 上没有那些系统菜单，
     // 替换不会生效，快捷键就注册不上（云端实测 ⌘, 打不开设置）。逐项写出，不用 ForEach 生成。
+    // 每条命令都记一行诊断：云端实测时能分清「按键没送到应用」和「送到了但页面没弹出」
+    private func run(_ name: String, _ f: () -> Void) {
+        Diag.mark("快捷键：" + name)
+        f()
+    }
+
     var body: some Commands {
         CommandMenu(L10n.tr("对话")) {
-            Button("新对话") { Agent.shared.newChat() }
+            Button("新对话") { run("新对话") { Agent.shared.newChat() } }
                 .keyboardShortcut("n")
-            Button("聚焦输入框") { AppState.shared.focusTick += 1 }
+            Button("聚焦输入框") { run("聚焦输入框") { AppState.shared.focusTick += 1 } }
                 .keyboardShortcut("l")
-            Button("发送") { AppState.shared.sendTick += 1 }
+            Button("发送") { run("发送") { AppState.shared.sendTick += 1 } }
                 .keyboardShortcut(.return, modifiers: .command)
-            Button("停止生成") { Agent.shared.stop() }
+            Button("停止生成") { run("停止生成") { Agent.shared.stop() } }
                 .keyboardShortcut(".")
-            Button("重新生成") { Agent.shared.regenerate() }
+            Button("重新生成") { run("重新生成") { Agent.shared.regenerate() } }
                 .keyboardShortcut("r")
             Divider()
-            Button("搜索对话") { AppState.shared.searchTick += 1 }
+            Button("搜索对话") { run("搜索对话") { AppState.shared.searchTick += 1 } }
                 .keyboardShortcut("f")
-            Button("显示 / 隐藏侧栏") { AppState.shared.drawer.toggle() }
+            Button("显示 / 隐藏侧栏") { run("显示 / 隐藏侧栏") { AppState.shared.drawer.toggle() } }
                 .keyboardShortcut("s", modifiers: [.command, .control])
-            Button("设置") { NotifRouter.show(.settings) }
+            Button("设置") { run("设置") { NotifRouter.show(.settings) } }
                 .keyboardShortcut(",")
         }
         CommandMenu(L10n.tr("前往")) {
-            Button("邮箱") { NotifRouter.show(.mail) }.keyboardShortcut("1")
-            Button("任务") { NotifRouter.show(.tasks) }.keyboardShortcut("2")
-            Button("工具箱") { NotifRouter.show(.tools) }.keyboardShortcut("3")
-            Button("知识库") { NotifRouter.show(.kb) }.keyboardShortcut("4")
-            Button("AI 记忆") { NotifRouter.show(.memory) }.keyboardShortcut("5")
-            Button("互传") { NotifRouter.show(.drops) }.keyboardShortcut("6")
-            Button("自动化") { NotifRouter.show(.autos) }.keyboardShortcut("7")
-            Button("MCP 服务") { NotifRouter.show(.mcp) }.keyboardShortcut("8")
-            Button("进化") { NotifRouter.show(.evolve) }.keyboardShortcut("9")
+            Button("邮箱") { run("邮箱") { NotifRouter.show(.mail) } }.keyboardShortcut("1")
+            Button("任务") { run("任务") { NotifRouter.show(.tasks) } }.keyboardShortcut("2")
+            Button("工具箱") { run("工具箱") { NotifRouter.show(.tools) } }.keyboardShortcut("3")
+            Button("知识库") { run("知识库") { NotifRouter.show(.kb) } }.keyboardShortcut("4")
+            Button("AI 记忆") { run("AI 记忆") { NotifRouter.show(.memory) } }.keyboardShortcut("5")
+            Button("互传") { run("互传") { NotifRouter.show(.drops) } }.keyboardShortcut("6")
+            Button("自动化") { run("自动化") { NotifRouter.show(.autos) } }.keyboardShortcut("7")
+            Button("MCP 服务") { run("MCP 服务") { NotifRouter.show(.mcp) } }.keyboardShortcut("8")
+            Button("进化") { run("进化") { NotifRouter.show(.evolve) } }.keyboardShortcut("9")
         }
     }
 }
