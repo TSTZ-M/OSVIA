@@ -7,21 +7,12 @@ import UniformTypeIdentifiers
 struct OSVIACommands: Commands {
     @ObservedObject private var l10n = L10nState.shared   // 切换语言后菜单文字跟着重算
 
-    private let pages: [(String, AppPage)] = [
-        ("邮箱", .mail), ("任务", .tasks), ("工具箱", .tools), ("知识库", .kb), ("AI 记忆", .memory),
-        ("互传", .drops), ("自动化", .autos), ("MCP 服务", .mcp), ("进化", .evolve)
-    ]
-
+    // 全部放进自己的菜单里，不去「替换」系统菜单组（.newItem、.appSettings）：iPhone 上没有那些系统菜单，
+    // 替换不会生效，快捷键就注册不上（云端实测 ⌘, 打不开设置）。逐项写出，不用 ForEach 生成。
     var body: some Commands {
-        CommandGroup(replacing: .newItem) {
+        CommandMenu(L10n.tr("对话")) {
             Button("新对话") { Agent.shared.newChat() }
                 .keyboardShortcut("n")
-        }
-        CommandGroup(replacing: .appSettings) {
-            Button("设置") { NotifRouter.show(.settings) }
-                .keyboardShortcut(",")
-        }
-        CommandMenu(L10n.tr("对话")) {
             Button("聚焦输入框") { AppState.shared.focusTick += 1 }
                 .keyboardShortcut("l")
             Button("发送") { AppState.shared.sendTick += 1 }
@@ -35,12 +26,19 @@ struct OSVIACommands: Commands {
                 .keyboardShortcut("f")
             Button("显示 / 隐藏侧栏") { AppState.shared.drawer.toggle() }
                 .keyboardShortcut("s", modifiers: [.command, .control])
+            Button("设置") { NotifRouter.show(.settings) }
+                .keyboardShortcut(",")
         }
         CommandMenu(L10n.tr("前往")) {
-            ForEach(Array(pages.enumerated()), id: \.offset) { i, p in
-                Button(p.0) { NotifRouter.show(p.1) }
-                    .keyboardShortcut(KeyEquivalent(Character(String(i + 1))))
-            }
+            Button("邮箱") { NotifRouter.show(.mail) }.keyboardShortcut("1")
+            Button("任务") { NotifRouter.show(.tasks) }.keyboardShortcut("2")
+            Button("工具箱") { NotifRouter.show(.tools) }.keyboardShortcut("3")
+            Button("知识库") { NotifRouter.show(.kb) }.keyboardShortcut("4")
+            Button("AI 记忆") { NotifRouter.show(.memory) }.keyboardShortcut("5")
+            Button("互传") { NotifRouter.show(.drops) }.keyboardShortcut("6")
+            Button("自动化") { NotifRouter.show(.autos) }.keyboardShortcut("7")
+            Button("MCP 服务") { NotifRouter.show(.mcp) }.keyboardShortcut("8")
+            Button("进化") { NotifRouter.show(.evolve) }.keyboardShortcut("9")
         }
     }
 }

@@ -23,7 +23,9 @@ final class KeyboardShortcutTests: XCTestCase {
         XCTAssertTrue(found, why)
     }
 
-    func testCommandCommaOpensSettings() { press(",", "设置", "⌘, 没有打开设置页") }
-    func testCommand1OpensMail() { press("1", "邮箱", "⌘1 没有打开邮箱") }
-    func testCommand2OpensTasks() { press("2", "任务", "⌘2 没有打开任务页") }
+    // 名字带字母前缀，决定运行顺序：⌘2 排在 ⌘1 前面，这样能分清「第二次启动才失败」和「这个键失败」
+    func testA2Tasks() { press("2", "任务", "⌘2 没有打开任务页") }
+    func testB1Mail() { press("1", "邮箱", "⌘1 没有打开邮箱") }
+    func testC3Tools() { press("3", "工具箱", "⌘3 没有打开工具箱") }
+    func testDCommaSettings() { press(",", "设置", "⌘, 没有打开设置页") }
 }
