@@ -113,6 +113,11 @@ enum ShotHooks {
         check("版本开关-脚本", Flavor.scripting || !Skills.runCode("function skill(i){return 'x'}", "").0)
         let rp = Report.payload(content: String(repeating: "长", count: 9000), reason: .wrong, note: " 说明 ", contact: "")
         check("举报内容截断", (rp["content"] as? String)?.count == Report.maxContent && rp["kind"] as? String == "report" && rp["note"] as? String == "说明")
+        // 系统搜索索引项：标识互转、摘要取最新一条、正文按时间顺序、长度受限、不过期
+        check("系统搜索-标识", SpotlightIndex.convId(SpotlightIndex.identifier(42)) == 42 && SpotlightIndex.convId("other.7") == nil && SpotlightIndex.convId("osvia.conv.x") == nil)
+        let sa = SpotlightIndex.attributes(title: " 周报 ", texts: ["最新回答\n第二行", "", "较早的提问"] + [String(repeating: "长", count: 5000)], ts: 100)
+        check("系统搜索-内容", sa.title == "周报" && sa.contentDescription == "最新回答 第二行" && (sa.textContent ?? "").count == SpotlightIndex.maxText && (sa.textContent ?? "").hasSuffix("最新回答\n第二行") && (sa.textContent ?? "").hasPrefix("长"), "\(sa.title ?? "-") | \(sa.contentDescription ?? "-") | \((sa.textContent ?? "").count)")
+        check("系统搜索-空标题", SpotlightIndex.attributes(title: "  ", texts: [], ts: 0).title == "OSVIA")
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
     }

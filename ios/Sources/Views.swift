@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreSpotlight
 import UserNotifications
 import UIKit
 
@@ -56,6 +57,7 @@ struct OSVIAApp: App {
                 .onOpenURL { u in
                     if u.isFileURL { URLRouter.openFile(u) } else { URLRouter.handle(u) }
                 }
+                .onContinueUserActivity(CSSearchableItemActionType) { SpotlightIndex.open($0) }
         }
         .commands { OSVIACommands() }
         .onChange(of: phase) { _, p in
@@ -74,6 +76,7 @@ struct OSVIAApp: App {
                     guard UIApplication.shared.applicationState == .active else { return }
                     await Tasks.refresh()
                     guard !Safety.safeMode else { return }
+                    SpotlightIndex.reindexIfDue()
                     await Evolve.run()
                     await Mail.autoRunIfDue()
                     await AppUpdate.autoCheck()
