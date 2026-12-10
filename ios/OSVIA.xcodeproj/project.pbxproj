@@ -99,6 +99,7 @@
 		A5FAE91F59AD652373ED7B34 /* Digest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E8D0FFB6FF17F96C1469F1 /* Digest.swift */; };
 		A730A58CF381383D28925044 /* OSVIALive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DE1D20BEED090BA644D407DF /* OSVIALive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A9CE70796FDF808E5798B926 /* Memory.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F2FA46DD1AAF3B622AFC65 /* Memory.swift */; };
+		B03B7DBD0230BA6FB5389AB1 /* Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAF61C0F09874AFDF1809D2 /* Commands.swift */; };
 		B0A9319079A334D57A1B2FE2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BA42E76FEA5F2985F91435EA /* PrivacyInfo.xcprivacy */; };
 		B1BFB73B87E476F340A9FC40 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE9B4B23C55E3FB8C91408B /* Intents.swift */; };
 		B4B0F662FE12FBC4BEE267E0 /* Inputs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A4A38C4EFF9816807ECD28B /* Inputs.swift */; };
@@ -184,6 +185,7 @@
 		2938617CCBEE62C33163F03E /* ConvertUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertUI.swift; sourceTree = "<group>"; };
 		2D923D86D883079AAD47B56D /* AccountUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountUI.swift; sourceTree = "<group>"; };
 		2E2101D21764981A72D73E0C /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
+		2EAF61C0F09874AFDF1809D2 /* Commands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Commands.swift; sourceTree = "<group>"; };
 		35B06AA3B230109AB8223DF7 /* Markdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Markdown.swift; sourceTree = "<group>"; };
 		36B861B891DF3965072D46FB /* ChatParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatParts.swift; sourceTree = "<group>"; };
 		379683F2B9FDA9B6C6E2D93E /* AppUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdate.swift; sourceTree = "<group>"; };
@@ -377,6 +379,7 @@
 				6B323FC8654F5434746782FD /* CloudAutosUI.swift */,
 				648F5A959FF9F80A6668BC4E /* CloudLLM.swift */,
 				9797E883386CC60F4A50C016 /* CloudPage.swift */,
+				2EAF61C0F09874AFDF1809D2 /* Commands.swift */,
 				7B343B947A6B1EFDA0D538B9 /* Connectors.swift */,
 				9470283AE163DE614D32912B /* ConnectorUI.swift */,
 				11F16D55670AC29881C6C8EF /* Convert.swift */,
@@ -650,6 +653,7 @@
 				23E405F5AE07945ECAA5B0BB /* CloudAutosUI.swift in Sources */,
 				C802ABD5C78F94C18589B2CD /* CloudLLM.swift in Sources */,
 				509822509BFCC72D2E1E6A00 /* CloudPage.swift in Sources */,
+				B03B7DBD0230BA6FB5389AB1 /* Commands.swift in Sources */,
 				4A8D3FB210BACB9B5BB1C4E6 /* ConnectorUI.swift in Sources */,
 				EACCDBEEF25F354E01252C9F /* Connectors.swift in Sources */,
 				130EC51C0C03E248A3386DE4 /* Convert.swift in Sources */,

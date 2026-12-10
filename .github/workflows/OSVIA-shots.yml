@@ -114,7 +114,7 @@ jobs:
           xcrun simctl ui "$UDID" content_size large
           xcodegen generate --spec project-uitest.yml
           R=0
-          xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/NotifTapTests -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData -resultBundlePath uitest.xcresult > uitest.log 2>&1 || R=1
+          xcodebuild test -project OSVIA.xcodeproj -scheme OSVIAUITests -only-testing:OSVIAUITests/NotifTapTests -only-testing:OSVIAUITests/KeyboardShortcutTests -destination "platform=iOS Simulator,id=$UDID" OSVIA_ID_SUFFIX= -derivedDataPath simData -resultBundlePath uitest.xcresult > uitest.log 2>&1 || R=1
           grep -E "error:|XCTAssert|Test Case|\*\* TEST" uitest.log | sort -u | head -40 | tee shots/uitest.txt
           echo "UITEST=$R" | tee -a shots/uitest.txt
           xcrun xcresulttool export attachments --path uitest.xcresult --output-path attach 2>/dev/null && R=$R python3 - <<'PY' || true
@@ -130,6 +130,8 @@ jobs:
                       shutil.copy("attach/" + f, "shots/uitest-failed.mov")
           PY
           cp ~/Library/Logs/DiagnosticReports/OSVIA*.ips shots/ 2>/dev/null || true
+          # 界面测试期间应用自己记的诊断日志（快捷键是否送达、页面是否弹出）
+          DD=$(xcrun simctl get_app_container "$UDID" com.Hao-Yi-Miao.TSTZ-Agent data 2>/dev/null) && cp "$DD/Library/Application Support/diag.log" shots/uitest-diag.log 2>/dev/null || true
           if [ "$R" != "0" ]; then echo "UIFAIL=1" >> "$GITHUB_ENV"; fi
       - name: App Store flavor (self-test and screenshots)
         run: |

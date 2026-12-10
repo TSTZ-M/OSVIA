@@ -154,6 +154,16 @@ struct ChatView: View {
                     }
                 }
                 .quickLookPreview($preview)
+                .modifier(CommandSignals(
+                    onFocus: { focus = true },
+                    onSend: {
+                        let empty = input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && agent.attachments.isEmpty
+                        if !agent.busy, !empty { send() }
+                    }))
+                .modifier(DropToAttach(
+                    onFile: { agent.attachments.append(Attach(url: $0)) },
+                    onText: { input += $0; focus = true },
+                    onError: { warn($0) }))
                 .onChange(of: state.incomingError) { _, e in
                     guard !e.isEmpty else { return }
                     warn(e)
