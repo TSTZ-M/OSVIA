@@ -151,6 +151,17 @@ enum ShotHooks {
         check("云端-参数被拒判断", CloudLLM.rejectsExtras(400, "Unknown parameter: thinking", keys: ["thinking"]) && !CloudLLM.rejectsExtras(401, "thinking", keys: []) && !CloudLLM.rejectsExtras(400, "max_tokens too large", keys: ["thinking"]))
         let gIDs = ["gemini-2.5-flash", "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-3.8-pro", "gemini-3.8-flash-image"]
         check("云端-自动换模型", CloudLLM.pickModel(ids: gIDs, current: "gemini-9", prefer: []) == "gemini-3.8-flash" && CloudLLM.pickModel(ids: gIDs, current: "gemini-2.5-flash", prefer: []) == nil && CloudLLM.pickModel(ids: ["a", "glm-4.5-flash"], current: "glm-4.7-flash", prefer: ["glm-4.7-flash", "glm-4.5-flash"]) == "glm-4.5-flash" && CloudLLM.pickModel(ids: [], current: "x", prefer: ["x"]) == nil && CloudLLM.pickModel(ids: ["Qwen/Qwen3-32B"], current: "Qwen/Qwen3-8B", prefer: ["Qwen/Qwen3-8B"]) == nil)
+        // 备用服务商：线路条件齐全才生效；哪些错误值得换线路
+        let bk = CloudLLM.backupRoute(id: "gemini", primaryID: "zhipu", key: "k", consented: ["gemini"], model: "")
+        check("云端-备用线路", bk?.base.contains("generativelanguage") == true && bk?.model == "gemini-3.8-flash" && bk?.primary == false
+              && CloudLLM.backupRoute(id: "gemini", primaryID: "gemini", key: "k", consented: ["gemini"], model: "") == nil
+              && CloudLLM.backupRoute(id: "gemini", primaryID: "zhipu", key: "", consented: ["gemini"], model: "") == nil
+              && CloudLLM.backupRoute(id: "gemini", primaryID: "zhipu", key: "k", consented: [], model: "") == nil
+              && CloudLLM.backupRoute(id: "custom", primaryID: "zhipu", key: "k", consented: ["custom"], model: "") == nil
+              && CloudLLM.backupRoute(id: "groq", primaryID: "zhipu", key: "k", consented: ["groq"], model: " llama-x ")?.model == "llama-x")
+        check("云端-换线路判断", CloudLLM.failoverWorthy(CloudError.http(429, "")) && CloudLLM.failoverWorthy(CloudError.http(503, "")) && CloudLLM.failoverWorthy(CloudError.http(401, ""))
+              && !CloudLLM.failoverWorthy(CloudError.http(400, "")) && CloudLLM.failoverWorthy(URLError(.timedOut)) && !CloudLLM.failoverWorthy(URLError(.notConnectedToInternet))
+              && !CloudLLM.failoverWorthy(URLError(.cancelled)) && !CloudLLM.failoverWorthy(CloudError.config("x")))
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
     }

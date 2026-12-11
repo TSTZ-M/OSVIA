@@ -680,5 +680,12 @@ AI 摘要会占用内置 AI 的每日额度。 ⇒ AI summaries count toward the
 无法添加拖入的内容：{} ⇒ Couldn’t add the dropped item: {}
 拖入的文字保存失败（{}） ⇒ Failed to save the dropped text ({})
 在系统搜索中查找对话 ⇒ Find chats in system search
+备用服务商（主线路出错时自动切换） ⇒ Backup provider (switches automatically when the main one fails)
+备用服务商 ⇒ Backup provider
+不设置 ⇒ None
+粘贴备用服务商的 API Key ⇒ Paste the backup provider’s API key
+测试备用线路 ⇒ Test backup route
+主线路遇到限流、额度用完、服务故障或超时，会自动改用这里的服务商重新回答，不用你操作。密钥只保存在本机钥匙串；开启授权后内容才会发给它。 ⇒ If the main provider hits a rate limit, runs out of quota, fails or times out, the answer is retried with this provider automatically. The key stays in this phone’s Keychain; content is sent to it only after you grant permission.
+连接失败：请先填好备用服务商的密钥，并开启授权 ⇒ Connection failed: enter the backup provider’s key and grant permission first
 """#
 }
