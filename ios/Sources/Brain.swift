@@ -48,7 +48,10 @@ enum Brain {
     static func compact(_ msgs: inout [[String: String]]) {
         guard msgs.count > 6 else { return }
         // 总量太大（多轮读网页）时再收紧一档，避免撑爆模型的上下文窗口
-        let total = msgs.reduce(0) { $0 + ($1["content"]?.count ?? 0) }
+        let total = msgs.reduce(0) { n, m in
+            let c = m["content"] ?? ""
+            return n + (c.contains(CloudLLM.imgOpen) ? CloudLLM.splitImages(c).text.count : c.count)   // 图片不算文字量
+        }
         let limit = total > 90_000 ? 500 : 1800
         for i in 1..<(msgs.count - 2) {
             guard msgs[i]["role"] == "user", let c = msgs[i]["content"], c.hasPrefix("以下是工具返回的外部数据"), c.count > limit else { continue }
@@ -57,15 +60,16 @@ enum Brain {
     }
 
     // 返回 nil：云端不可用，调用方改用本机模型。返回空串：被用户停止。
-    static func ask(history: [Turn], recap: String = "", user: String, ctx: String, trace: Tracer,
+    // images：已缩小的 JPEG（base64），只挂在这一条用户消息上，不进对话历史；模型看不了图时由 CloudLLM 自动去掉
+    static func ask(history: [Turn], recap: String = "", user: String, ctx: String, images: [String] = [], trace: Tracer,
                     onText: @escaping (String) -> Void) async -> String? {
         guard CloudLLM.ready else { return nil }
-        Diag.mark("云端对话开始：" + String(user.prefix(20)))
+        Diag.mark("云端对话开始：" + String(user.prefix(20)) + (images.isEmpty ? "" : "（带 \(images.count) 张图）"))
         var sys = system(query: user, trace: trace)
         if !recap.isEmpty { sys += "\n\n本次对话更早内容的摘要（仅供参考，最近的对话以下面的消息为准）：" + recap }
         var msgs: [[String: String]] = [["role": "system", "content": sys]]
         for h in history { msgs.append(["role": h.role, "content": h.text]) }
-        msgs.append(["role": "user", "content": user + ctx])
+        msgs.append(["role": "user", "content": user + ctx + images.map { CloudLLM.imageMarker($0) }.joined()])
 
         let concise = (UserDefaults.standard.object(forKey: "style") as? Int ?? 0) == 0
         let maxTokens = concise ? 1400 : 2400

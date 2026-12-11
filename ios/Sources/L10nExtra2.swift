@@ -489,8 +489,8 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 10 分钟后再提醒 ⇒ Remind me in 10 minutes
 下载文件 ⇒ Download file
 不开启则只用本机模型 ⇒ If off, only the on-device model is used
-你的提问、对话历史、相关记忆和附件文字会直接从手机发给该服务商用于生成回答 ⇒ Your questions, chat history, related memories and attachment text are sent directly from your phone to this provider to generate replies
-你的提问、对话历史、相关记忆和附件文字会直接从手机发给该服务商用于生成回答。可随时在 设置 → 云端大脑 里关闭。 ⇒ Your questions, chat history, related memories and attachment text are sent directly from your phone to this provider to generate replies. You can turn this off anytime in Settings → Cloud Brain.
+你的提问、对话历史、相关记忆、附件文字和你让它看的图片（缩小后）会直接从手机发给该服务商用于生成回答 ⇒ Your questions, chat history, related memories, attachment text and images you ask it to look at (downscaled) are sent directly from your phone to this provider to generate replies
+你的提问、对话历史、相关记忆、附件文字和你让它看的图片（缩小后）会直接从手机发给该服务商用于生成回答。可随时在 设置 → 云端大脑 里关闭。 ⇒ Your questions, chat history, related memories, attachment text and images you ask it to look at (downscaled) are sent directly from your phone to this provider to generate replies. You can turn this off anytime in Settings → Cloud Brain.
 允许把内容发给 {} ⇒ Allow sending content to {}
 全部任务 ⇒ All tasks
 删除这个闹钟？ ⇒ Delete this alarm?
@@ -501,8 +501,8 @@ iCloud 自定义域名 ⇒ iCloud custom domain
 好的，{} 再提醒你 ⇒ OK, I’ll remind you again {}
 存进知识库 ⇒ Save to knowledge base
 已拷贝 ⇒ Copied
-开启后，你的提问、对话历史、相关记忆、附件文字和联网结果会直接从手机发给该服务商用于生成回答，记忆整理和对话标题也会用到 ⇒ When on, your questions, chat history, related memories, attachment text and web results are sent directly from your phone to this provider to generate replies, and also used for memory cleanup and chat titles
-开启后，你的提问、对话历史、相关记忆、附件文字和联网结果会直接从手机发给该服务商用于生成回答，记忆整理和对话标题也会用到。不开启则只用本机模型。 ⇒ When on, your questions, chat history, related memories, attachment text and web results are sent directly from your phone to this provider to generate replies, and also used for memory cleanup and chat titles. When off, only the on-device model is used.
+开启后，你的提问、对话历史、相关记忆、附件文字、你让它看的图片（缩小后）和联网结果会直接从手机发给该服务商用于生成回答，记忆整理和对话标题也会用到 ⇒ When on, your questions, chat history, related memories, attachment text, images you ask it to look at (downscaled) and web results are sent directly from your phone to this provider to generate replies, and also used for memory cleanup and chat titles
+开启后，你的提问、对话历史、相关记忆、附件文字、你让它看的图片（缩小后）和联网结果会直接从手机发给该服务商用于生成回答，记忆整理和对话标题也会用到。不开启则只用本机模型。 ⇒ When on, your questions, chat history, related memories, attachment text, images you ask it to look at (downscaled) and web results are sent directly from your phone to this provider to generate replies, and also used for memory cleanup and chat titles. When off, only the on-device model is used.
 待授权 ⇒ Needs permission
 把内容发给 {}？ ⇒ Send content to {}?
 拷贝 ⇒ Copy
