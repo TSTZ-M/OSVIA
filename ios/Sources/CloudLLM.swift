@@ -105,6 +105,34 @@ enum CloudLLM {
     }
 
     static var key: String { SecretStore.get("cloudKey") }
+
+    // 一条线路 = 服务商 + 接口 + 模型 + 密钥。主线路读设置页；备用线路是另一家预设服务商，有自己的密钥
+    struct Route: Sendable, Equatable {
+        let id: String
+        let base: String
+        let model: String
+        let key: String
+        let primary: Bool
+    }
+
+    static var route: Route { Route(id: presetID, base: base, model: model, key: key, primary: true) }
+
+    // 备用线路：必须是另一家固定接口的预设、填了密钥、并且用户单独授权过。条件不全就当没有
+    static func backupRoute(id: String, primaryID: String, key: String, consented: [String], model: String) -> Route? {
+        guard !id.isEmpty, id != primaryID, id != "custom", !key.isEmpty, consented.contains(id),
+              let p = presets.first(where: { $0.id == id }) else { return nil }
+        let m = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Route(id: id, base: p.base, model: m.isEmpty ? p.model : m, key: key, primary: false)
+    }
+
+    static var backupID: String { UserDefaults.standard.string(forKey: "cloudBackup") ?? "" }
+    static func backupKeyAccount(_ id: String) -> String { "cloudKey." + id }
+
+    static var backup: Route? {
+        let id = backupID
+        return backupRoute(id: id, primaryID: presetID, key: SecretStore.get(backupKeyAccount(id)),
+                           consented: idList("cloudConsent"), model: UserDefaults.standard.string(forKey: "cloudModel." + id) ?? "")
+    }
     static var configured: Bool { enabled && !key.isEmpty && !base.isEmpty && !model.isEmpty }
     // 只有「设置好了 + 用户明确同意把内容发给这家服务商」才会真正走云端
     static var ready: Bool { configured && consented }
@@ -115,7 +143,7 @@ enum CloudLLM {
     static var providerName: String {
         presetID == "custom" ? (URL(string: base)?.host ?? base) : preset.name.components(separatedBy: "（")[0]
     }
-    private static func idList(_ k: String) -> [String] {
+    static func idList(_ k: String) -> [String] {
         (UserDefaults.standard.string(forKey: k) ?? "").split(separator: "\n").map(String.init)
     }
     static var consented: Bool { idList("cloudConsent").contains(consentID) }
@@ -123,8 +151,8 @@ enum CloudLLM {
     static var needsConsent: Bool { configured && !consented && !idList("cloudDeclined").contains(consentID) }
     static var mailAllowed: Bool { UserDefaults.standard.object(forKey: "cloudMail") as? Bool ?? true }
 
-    static func setConsent(_ yes: Bool) {
-        let id = consentID
+    static func setConsent(_ yes: Bool, id: String? = nil) {
+        let id = id ?? consentID
         let granted = idList("cloudConsent").filter { $0 != id } + (yes ? [id] : [])
         let declined = idList("cloudDeclined").filter { $0 != id } + (yes ? [] : [id])
         UserDefaults.standard.set(granted.joined(separator: "\n"), forKey: "cloudConsent")
@@ -138,12 +166,13 @@ enum CloudLLM {
     }
 
     // 向服务商查询当前账号能用的模型（OpenAI 兼容 GET /models）。服务商换了模型名也不用等应用更新。
-    static func listModels() async -> (ids: [String], error: String) {
-        let root = base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
+    static func listModels(_ r: Route? = nil) async -> (ids: [String], error: String) {
+        let r = r ?? route
+        let root = r.base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
         guard let url = URL(string: root + "/models") else { return ([], "接口地址不正确") }
         var req = URLRequest(url: url)
         req.timeoutInterval = 20
-        req.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        req.setValue("Bearer " + r.key, forHTTPHeaderField: "Authorization")
         do {
             let (d, resp) = try await URLSession.shared.data(for: req)
             if let h = resp as? HTTPURLResponse, h.statusCode != 200 {
@@ -229,41 +258,80 @@ enum CloudLLM {
 
     // 模型下线时自动换：读取账号当前可用模型，挑替代并记住。自定义接口不动用户填的名字
     @discardableResult
-    private static func healModel() async -> Bool {
-        guard presetID != "custom" else { return false }
-        let r = await listModels()
-        guard let pick = pickModel(ids: r.ids, current: model, prefer: fallbacks(presetID)) else { return false }
-        Diag.mark("云端模型 \(model) 已不可用，自动换成 \(pick)")
-        UserDefaults.standard.set(pick, forKey: "cloudModel")
+    private static func healModel(_ r: Route) async -> Bool {
+        guard r.id != "custom" else { return false }
+        let l = await listModels(r)
+        guard let pick = pickModel(ids: l.ids, current: r.model, prefer: fallbacks(r.id)) else { return false }
+        Diag.mark("云端模型 \(r.model) 已不可用，自动换成 \(pick)")
+        UserDefaults.standard.set(pick, forKey: r.primary ? "cloudModel" : "cloudModel." + r.id)
         return true
     }
 
+    // 主线路出错时是否值得换备用线路：限流、额度用完、服务故障、超时、密钥或模型失效。
+    // 请求本身有问题（400）、没网、被取消都不换——换了也一样
+    nonisolated static func failoverWorthy(_ error: Error) -> Bool {
+        if let u = error as? URLError {
+            return [.networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .secureConnectionFailed].contains(u.code)
+        }
+        if case CloudError.http(let c, _) = error { return c == 404 || c >= 500 || [401, 402, 403, 408, 429].contains(c) }
+        return false
+    }
+
     // 流式对话（OpenAI 兼容 /chat/completions）。返回完整回答；onText 每次给出到目前为止的全文。
-    // 还没收到任何文字时：遇到网络抖动、服务繁忙（429 / 5xx）静默重试一次；
-    // 模型名已下线就换成账号当前可用的；额外的「关闭思考」参数被拒就去掉再试。避免一次小问题就掉到本机模型
+    // 主线路出错（限流、额度用完、故障、超时）且设置了备用服务商时，自动改走备用线路重新回答。
+    // allowBackup 为 false 时只试主线路（设置页「测试连接」用，免得备用线路掩盖主线路的问题）
     static func stream(_ messages: [[String: String]], maxTokens: Int = 1000, temperature: Double = 0.4,
-                       onText: @escaping (String) -> Void) async throws -> String {
+                       allowBackup: Bool = true, onText: @escaping (String) -> Void) async throws -> String {
+        var got = false
+        do {
+            return try await streamRoute(route, messages, maxTokens: maxTokens, temperature: temperature) { t in
+                got = true
+                onText(t)
+            }
+        } catch {
+            guard allowBackup, !got, !Task.isCancelled, failoverWorthy(error), let b = backup else { throw error }
+            Diag.mark("云端主线路 \(presetID) 出错（\(String(error.localizedDescription.prefix(60)))），改走备用线路 \(b.id)")
+            let primaryError = error
+            do {
+                return try await streamRoute(b, messages, maxTokens: maxTokens, temperature: temperature, onText: onText)
+            } catch {
+                throw primaryError   // 两条都不行：报用户主设置的那条的错
+            }
+        }
+    }
+
+    // 单条线路：还没收到任何文字时遇到网络抖动、服务繁忙（429 / 5xx）静默重试一次；
+    // 模型名已下线就换成账号当前可用的；额外的「关闭思考」参数被拒就去掉再试。避免一次小问题就掉到别的模型
+    private static func streamRoute(_ r: Route, _ messages: [[String: String]], maxTokens: Int, temperature: Double,
+                                    onText: @escaping (String) -> Void) async throws -> String {
+        var r = r
         var attempt = 0
         var healed = false
-        var extras = !noExtras.contains(model)
+        var extras = !noExtras.contains(r.model)
         while true {
             var got = false
             do {
-                return try await streamOnce(messages, maxTokens: maxTokens, temperature: temperature, extras: extras) { t in
+                return try await streamOnce(r, messages, maxTokens: maxTokens, temperature: temperature, extras: extras) { t in
                     got = true
                     onText(t)
                 }
             } catch {
                 if !got, !Task.isCancelled, case CloudError.http(let c, let b) = error {
-                    let root = base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
-                    if extras, rejectsExtras(c, b, keys: Array(extraBody(root: root, model: model).keys)) {
+                    let root = r.base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
+                    if extras, rejectsExtras(c, b, keys: Array(extraBody(root: root, model: r.model).keys)) {
                         extras = false
-                        noExtras.insert(model)
+                        noExtras.insert(r.model)
                         continue
                     }
                     if !healed, modelGone(c, b) {
                         healed = true
-                        if await healModel() { extras = !noExtras.contains(model); continue }
+                        if await healModel(r) {
+                            // 主线路读设置里的新模型名；备用线路自己带着
+                            let m = UserDefaults.standard.string(forKey: r.primary ? "cloudModel" : "cloudModel." + r.id) ?? r.model
+                            r = Route(id: r.id, base: r.base, model: m.isEmpty ? r.model : m, key: r.key, primary: r.primary)
+                            extras = !noExtras.contains(r.model)
+                            continue
+                        }
                     }
                 }
                 attempt += 1
@@ -282,17 +350,17 @@ enum CloudLLM {
         return false
     }
 
-    private static func streamOnce(_ messages: [[String: String]], maxTokens: Int, temperature: Double, extras: Bool,
+    private static func streamOnce(_ r: Route, _ messages: [[String: String]], maxTokens: Int, temperature: Double, extras: Bool,
                                    onText: @escaping (String) -> Void) async throws -> String {
-        let root = base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
+        let root = r.base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
         guard let url = URL(string: root + "/chat/completions") else { throw CloudError.config("接口地址不正确") }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.timeoutInterval = 60
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        req.setValue("Bearer " + r.key, forHTTPHeaderField: "Authorization")
         // 混合思考模型：关闭长篇思考，回答更快（见 extraBody）
-        let body = requestBody(root: root, model: model, messages: messages, maxTokens: maxTokens,
+        let body = requestBody(root: root, model: r.model, messages: messages, maxTokens: maxTokens,
                                temperature: temperature, extras: extras)
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
@@ -321,10 +389,18 @@ enum CloudLLM {
         return LocalLLM.clean(acc)
     }
 
-    static func test() async -> String {
+    static func test() async -> String { await test(route) }
+
+    // 测试备用线路：只试备用，不会被主线路兜底
+    static func testBackup() async -> String {
+        guard let b = backup else { return "连接失败：请先填好备用服务商的密钥，并开启授权" }
+        return await test(b)
+    }
+
+    private static func test(_ r: Route) async -> String {
         do {
-            let r = try await stream([["role": "user", "content": "用一句话说你好"]], maxTokens: 60, temperature: 0.2) { _ in }
-            return r.isEmpty ? "连接成功，但模型没有返回内容，请检查模型名" : "连接成功：" + String(r.prefix(80))
+            let t = try await streamRoute(r, [["role": "user", "content": "用一句话说你好"]], maxTokens: 60, temperature: 0.2) { _ in }
+            return t.isEmpty ? "连接成功，但模型没有返回内容，请检查模型名" : "连接成功：" + String(t.prefix(80))
         } catch {
             return "连接失败：" + error.localizedDescription
         }

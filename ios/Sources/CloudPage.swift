@@ -14,6 +14,10 @@ struct CloudPage: View {
     @State private var modelsError = ""
     @AppStorage("cloudConsent") private var consentList = ""
     @AppStorage("cloudMail") private var mailOK = true
+    @AppStorage("cloudBackup") private var backupID = ""
+    @State private var backupKey = ""
+    @State private var backupTesting = false
+    @State private var backupResult = ""
 
     private var current: CloudPreset { CloudLLM.presets.first { $0.id == preset } ?? CloudLLM.presets[0] }
 
@@ -75,6 +79,7 @@ struct CloudPage: View {
                     .autocorrectionDisabled()
             }
             if !key.isEmpty { consentSection }
+            backupSection
             Section {
                 Button { runTest() } label: {
                     HStack(spacing: 8) {
@@ -90,13 +95,73 @@ struct CloudPage: View {
         }
         .navigationTitle("云端大脑")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { key = SecretStore.get("cloudKey") }
+        .onAppear {
+            key = SecretStore.get("cloudKey")
+            backupKey = SecretStore.get(CloudLLM.backupKeyAccount(backupID))
+        }
+        .onChange(of: backupID) { _, v in
+            backupKey = SecretStore.get(CloudLLM.backupKeyAccount(v))
+            backupResult = ""
+        }
+        .onChange(of: backupKey) { _, v in
+            if !backupID.isEmpty { SecretStore.set(CloudLLM.backupKeyAccount(backupID), v.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        }
         .onChange(of: key) { _, v in SecretStore.set("cloudKey", v.trimmingCharacters(in: .whitespacesAndNewlines)) }
-        .onChange(of: preset) { _, _ in
+        .onChange(of: preset) { _, v in
+            if backupID == v { backupID = "" }
             customModel = ""
             models = []
             modelsError = ""
             result = ""
+        }
+    }
+
+    // 备用服务商：主线路限流 / 额度用完 / 故障 / 超时时，自动换这家重新回答
+    private var backupSection: some View {
+        let bp = CloudLLM.presets.first { $0.id == backupID && $0.id != "custom" }
+        let granted = consentList.split(separator: "\n").map(String.init).contains(backupID)
+        return Section {
+            Picker("备用服务商", selection: $backupID) {
+                Text("不设置").tag("")
+                ForEach(CloudLLM.presets.filter { $0.id != "custom" && $0.id != preset }) { p in Text(p.name).tag(p.id) }
+            }
+            .pickerStyle(.menu)
+            if let bp {
+                if let u = URL(string: bp.keyURL), !bp.keyURL.isEmpty {
+                    Link(destination: u) { Label("去获取免费密钥", systemImage: "key") }
+                }
+                SecureField("粘贴备用服务商的 API Key", text: $backupKey)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if !backupKey.isEmpty {
+                    Toggle(L10n.f("允许把内容发给 {}", bp.name.components(separatedBy: "（")[0]),
+                           isOn: Binding(get: { granted }, set: { CloudLLM.setConsent($0, id: backupID) }))
+                        .tint(.green)
+                    Button { runBackupTest() } label: {
+                        HStack(spacing: 8) {
+                            if backupTesting { ProgressView() }
+                            Text(backupTesting ? "测试中…" : "测试备用线路").frame(maxWidth: .infinity)
+                        }
+                    }
+                    .disabled(backupTesting)
+                    if !backupResult.isEmpty {
+                        Text(backupResult).font(.subheadline).foregroundStyle(backupResult.hasPrefix("连接成功") ? Color.green : Color.red)
+                    }
+                }
+            }
+        } header: {
+            Text("备用服务商（主线路出错时自动切换）")
+        } footer: {
+            Text("主线路遇到限流、额度用完、服务故障或超时，会自动改用这里的服务商重新回答，不用你操作。密钥只保存在本机钥匙串；开启授权后内容才会发给它。")
+        }
+    }
+
+    private func runBackupTest() {
+        backupTesting = true
+        backupResult = ""
+        Task {
+            backupResult = await CloudLLM.testBackup()
+            backupTesting = false
         }
     }
 
