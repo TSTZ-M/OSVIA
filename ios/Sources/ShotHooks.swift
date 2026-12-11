@@ -134,8 +134,8 @@ enum ShotHooks {
         check("脚本-片段模式", sn.ok && sn.output == "hi 2\n返回值：[2,4,6]", sn.output)
         let sr = ScriptEngine.runSnippet("return 7*6")
         check("脚本-片段顶层return", sr.ok && sr.output == "返回值：42", sr.output)
-        let sa = ScriptEngine.runSnippet("const r = await fetch('http://127.0.0.1/x').catch(e => 'blocked');\nconsole.log(r);\nreturn 1")
-        check("脚本-片段顶层await", sa.ok && sa.output == "blocked\n返回值：1", sa.output)
+        let sAwait = ScriptEngine.runSnippet("const r = await fetch('http://127.0.0.1/x').catch(e => 'blocked');\nconsole.log(r);\nreturn 1")
+        check("脚本-片段顶层await", sAwait.ok && sAwait.output == "blocked\n返回值：1", sAwait.output)
         let l1 = ScriptEngine.run(code: "function(input) {\n  var a = 1;\n  return a.b.c;\n}", input: "", name: "~selftest").output
         let l2 = ScriptEngine.run(code: "var a = 1;\nreturn a.b.c;", input: "", name: "~selftest").output
         let l3 = ScriptEngine.runSnippet("var a = 1;\nconsole.log(a.b.c)").output
