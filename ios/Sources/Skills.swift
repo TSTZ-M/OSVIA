@@ -29,7 +29,7 @@ enum Skills {
     static let rules = """
     你是 JavaScript 工程师。写在 iPhone 内置 JavaScriptCore 里运行的脚本，优先写简单直接的同步代码。
     代码必须是单个函数表达式：function(input){ ... return 结果; }，input 是用户传入的字符串；返回字符串，或返回对象（会自动转成 JSON 文本）。
-    可以用 ES2015 语法（const、let、箭头函数、模板字符串）、Math、Date、JSON、正则。不能用 setTimeout、require、import、fetch、XMLHttpRequest、document。
+    可以用 ES2015 语法（const、let、箭头函数、模板字符串）、Math、Date、JSON、正则。不能用 require、import、XMLHttpRequest、document。async/await 和 fetch(url, {method, headers, body}) 也能用（同步执行，返回 Promise，text()/json() 可 await），但同步的 fetchJSON 更简单；setTimeout 会立刻执行回调，要等待用 sleep(毫秒)。
     可用的同步函数：
     httpGet(url, 请求头?)、httpPost(url, 请求体, 请求头?)：返回 {ok, status, body, headers}，只能访问公开 https 地址；fetchJSON(url) 返回解析后的对象；fetchText(url) 返回文本；readPage(url) 返回网页正文。
     store.get(键, 默认值)、store.set(键, 值)、store.remove(键)、store.keys()：这个脚本私有的持久存储，可存对象。

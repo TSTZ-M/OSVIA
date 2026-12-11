@@ -165,6 +165,23 @@ enum ScriptEngine {
       this.href=this.origin+this.pathname+this.search+this.hash;
       this.toString=function(){return this.href};
     }
+    function fetch(u,o){
+      o=o||{};var m=String(o.method||'GET').toUpperCase(),h=o.headers||{};
+      if(typeof h.forEach==='function'&&!Array.isArray(h)){var hh={};h.forEach(function(v,k){hh[k]=v});h=hh}
+      var b=o.body==null?'':(typeof o.body==='string'?o.body:JSON.stringify(o.body));
+      if(o.body!=null&&typeof o.body!=='string'&&!Object.keys(h).some(function(k){return k.toLowerCase()==='content-type'}))h=Object.assign({'Content-Type':'application/json'},h);
+      var r=__http(m,String(u),b,h);
+      if(!r||r.status===0)return Promise.reject(new TypeError((r&&r.error)||'Network request failed'));
+      var text=r.body==null?'':String(r.body);
+      return Promise.resolve({ok:r.ok,status:r.status,statusText:r.ok?'OK':'',url:String(u),
+        headers:{get:function(k){var hs=r.headers||{};for(var x in hs)if(x.toLowerCase()===String(k).toLowerCase())return hs[x];return null}},
+        text:function(){return Promise.resolve(text)},
+        json:function(){try{return Promise.resolve(JSON.parse(text))}catch(e){return Promise.reject(e)}}});
+    }
+    var performance={now:function(){return Date.now()}};
+    var crypto={randomUUID:function(){return uuid()}};
+    var localStorage={getItem:function(k){var v=store.get(String(k));return v==null?null:String(v)},setItem:function(k,v){store.set(String(k),String(v))},removeItem:function(k){store.remove(String(k))}};
+    function queueMicrotask(f){Promise.resolve().then(f)}
     function parseJSON(t){
       t=String(t==null?'':t).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();
       try{return JSON.parse(t)}catch(e){}
@@ -523,11 +540,12 @@ enum ScriptEngine {
             var v = block(guarded)
             // 只有「写法错误」（还没开始执行）才重试，运行期的错误不能重跑，免得联网、通知做两遍
             if err.hasPrefix("SyntaxError"), guarded != code { v = block(code) }
-            // 顶层写了 return：当作函数体再试一次
-            if err.hasPrefix("SyntaxError"), err.lowercased().contains("return") {
+            // 顶层写了 return 或 await：当作（异步）函数体再试一次，结果用 return 给出
+            if err.hasPrefix("SyntaxError"), code.contains("await") || err.lowercased().contains("return") {
+                let kw = code.contains("await") ? "async " : ""
                 err = ""
                 errLine = nil
-                ctx.evaluateScript("var __ret = (function(input){\n\(guarded)\n})(__input);", withSourceURL: userURL)
+                ctx.evaluateScript("var __ret = (\(kw)function(input){\n\(guarded)\n})(__input);", withSourceURL: userURL)
                 v = ctx.objectForKeyedSubscript("__ret")
             }
             let logsNote: () -> String = { box.logs.isEmpty ? "" : "\n已输出：\n" + box.logs.joined(separator: "\n") }

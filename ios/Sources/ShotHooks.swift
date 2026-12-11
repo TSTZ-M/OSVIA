@@ -128,10 +128,14 @@ enum ShotHooks {
         check("脚本-URL与JSON", jsURL == ##"["ex.com","8080","/a/b","#h","中","https://ex.com/a/c?z=1","a=1%202&b=x%26y","héllo",1,2,null]"##, jsURL)
         let jsTime = js(##"function(){var r=parseTime('30分钟后提醒我喝水');return JSON.stringify([!!r,r&&Math.round((r.ts-Date.now())/60000),r&&r.repeat,parseTime('没有时间')])}"##)
         check("脚本-自然语言时间", jsTime == "[true,30,0,null]", jsTime)
+        let jsFetch = js(#"async function(){var a;try{await fetch('http://127.0.0.1/x');a='no'}catch(e){a='rejected:'+(e instanceof TypeError)}return JSON.stringify([a,typeof performance.now(),/^[0-9a-f-]{36}$/i.test(crypto.randomUUID()),localStorage.getItem('zz-none-key')])}"#)
+        check("脚本-浏览器兼容", jsFetch == #"["rejected:true","number",true,null]"#, jsFetch)
         let sn = ScriptEngine.runSnippet("const store = 3; const params = [1,2]; console.log('hi', params.length);\n[1,2,3].map(x => x * 2)")
         check("脚本-片段模式", sn.ok && sn.output == "hi 2\n返回值：[2,4,6]", sn.output)
         let sr = ScriptEngine.runSnippet("return 7*6")
         check("脚本-片段顶层return", sr.ok && sr.output == "返回值：42", sr.output)
+        let sa = ScriptEngine.runSnippet("const r = await fetch('http://127.0.0.1/x').catch(e => 'blocked');\nconsole.log(r);\nreturn 1")
+        check("脚本-片段顶层await", sa.ok && sa.output == "blocked\n返回值：1", sa.output)
         let l1 = ScriptEngine.run(code: "function(input) {\n  var a = 1;\n  return a.b.c;\n}", input: "", name: "~selftest").output
         let l2 = ScriptEngine.run(code: "var a = 1;\nreturn a.b.c;", input: "", name: "~selftest").output
         let l3 = ScriptEngine.runSnippet("var a = 1;\nconsole.log(a.b.c)").output
