@@ -303,6 +303,8 @@ final class Agent: ObservableObject {
         var reply = ""
         var fixed = true
         let allImages = !files.isEmpty && files.allSatisfy { Convert.imgExt.contains($0.pathExtension.lowercased()) }
+        // 云端模型能看图：单发图片也直接回答画面内容；否则只能依据本机识别的类别和文字
+        let seesImages = ModelPref.effective == .cloud && CloudLLM.visionModelNow != nil
         if !files.isEmpty { Live.set(.working, "正在处理文件") }
         if let f = files.last, let r = await Router.convert(t, file: f) {
             reply = r.0
@@ -314,9 +316,9 @@ final class Agent: ObservableObject {
             reply = r
         } else if files.isEmpty, let r = await scriptIntent(t, mid: mid) {
             reply = r
-        } else if t.isEmpty, allImages {
+        } else if t.isEmpty, allImages, !seesImages {
             reply = await Self.imageSummary(files)
-        } else if allImages, Self.wantsAnalysis(t) {
+        } else if allImages, t.isEmpty || seesImages || Self.wantsAnalysis(t) {
             fixed = false
             reply = await analyzeImages(t, files: files, mid: mid)
         } else {
@@ -532,11 +534,29 @@ final class Agent: ObservableObject {
             let clean = String(text.replacingOccurrences(of: "\n", with: " ").prefix(700))
             ctx += "【图片\(i + 1)】类别：" + (labels.isEmpty ? "未知" : labels.joined(separator: "、")) + "；文字：" + (clean.isEmpty ? "无" : clean) + "\n"
         }
-        return await ask(t, ctx: ctx, hasFile: true, mid: mid, imageMode: true)
+        let pics = (ModelPref.effective == .cloud && CloudLLM.visionModelNow != nil) ? await Self.visionPayload(files) : []
+        return await ask(t, ctx: ctx, hasFile: true, mid: mid, imageMode: true, images: pics)
     }
 
-    nonisolated static func imagePrompt(_ q: String, _ ctx: String) -> String {
-        "以下是本机对用户发来的图片做识别得到的结果（文字可能有错别字，不要编造识别结果以外的内容）：\n" + ctx
+    // 云端模型看图用：长边缩到 1280、JPEG 0.7，最多 3 张（常见照片约 100–300 KB）；读不了的跳过。图片只随这一次请求发出，不存进对话
+    nonisolated static func visionPayload(_ files: [URL]) async -> [String] {
+        await Task.detached(priority: .userInitiated) {
+            var out: [String] = []
+            for f in files.prefix(3) {
+                guard let cg = OCR.cg(f, maxPixel: 1280), let d = UIImage(cgImage: cg).jpegData(compressionQuality: 0.7) else { continue }
+                out.append(d.base64EncodedString())
+            }
+            return out
+        }.value
+    }
+
+    nonisolated static func imagePrompt(_ q: String, _ ctx: String, sees: Bool = false) -> String {
+        if sees {
+            return "用户发来的图片已附在这条消息里，请直接看图回答。本机另外识别出的类别和文字如下（可能有错，以你看到的画面为准）：\n" + ctx
+                + "\n用户的问题：" + (q.isEmpty ? "说明这张图片的内容" : q)
+                + "\n先给结论，再说关键细节；图里有文字、数字就如实读出来；看不清的地方直接说看不清，不要猜。用户要你做事（设提醒、记下来、查资料等）就照常调用工具完成。"
+        }
+        return "以下是本机对用户发来的图片做识别得到的结果（文字可能有错别字，不要编造识别结果以外的内容）：\n" + ctx
             + "\n用户的问题：" + (q.isEmpty ? "说明这张图片的内容" : q)
             + "\n请只依据上面的识别结果回答这个问题，两三句话说清楚；如果文字很少或没有，就说明只能看出类别，并建议用户补充说明。"
     }
@@ -745,15 +765,17 @@ final class Agent: ObservableObject {
     }
 
     // 回答入口：先用云端大脑（用户填了免费密钥才会启用），失败或没启用就用本机模型
-    private func ask(_ t: String, ctx: String, hasFile: Bool, mid: UUID, imageMode: Bool = false) async -> String {
+    private func ask(_ t: String, ctx: String, hasFile: Bool, mid: UUID, imageMode: Bool = false, images: [String] = []) async -> String {
         var note = ""
         if ModelPref.effective == .cloud {
             Live.set(.thinking)
+            let sees = imageMode && !images.isEmpty   // 看图时保留对话上下文，能接着之前的话题回答
             let r = await Brain.ask(
-                history: imageMode ? [] : history(),
-                recap: imageMode ? "" : (recaps[convId]?.text ?? ""),
-                user: imageMode ? Self.imagePrompt(t, ctx) : t,
+                history: imageMode && !sees ? [] : history(),
+                recap: imageMode && !sees ? "" : (recaps[convId]?.text ?? ""),
+                user: imageMode ? Self.imagePrompt(t, ctx, sees: sees) : t,
                 ctx: imageMode ? "" : ctx,
+                images: images,
                 trace: Tracer(mid),
                 onText: { s in self.stream(mid, s) })
             if let r { return r.isEmpty ? partial(mid) : r }

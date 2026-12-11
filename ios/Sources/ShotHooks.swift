@@ -166,6 +166,31 @@ enum ShotHooks {
         check("云端-换线路判断", CloudLLM.failoverWorthy(CloudError.http(429, "")) && CloudLLM.failoverWorthy(CloudError.http(503, "")) && CloudLLM.failoverWorthy(CloudError.http(401, ""))
               && !CloudLLM.failoverWorthy(CloudError.http(400, "")) && CloudLLM.failoverWorthy(URLError(.timedOut)) && !CloudLLM.failoverWorthy(URLError(.notConnectedToInternet))
               && !CloudLLM.failoverWorthy(URLError(.cancelled)) && !CloudLLM.failoverWorthy(CloudError.config("x")))
+        // 云端看图：图片标记的拆分、按模型能力编码、哪些模型能看图、服务商拒图判断
+        let vwSp = CloudLLM.splitImages("hi" + CloudLLM.imageMarker("AAA") + "there" + CloudLLM.imageMarker("BBB"))
+        let vwBad = CloudLLM.splitImages("a\u{2}IMG:zzz")
+        check("云端-图片标记", vwSp.text == "hithere" && vwSp.images == ["AAA", "BBB"] && vwBad.text == "a" && vwBad.images.isEmpty
+              && CloudLLM.hasImages([["role": "user", "content": "x" + CloudLLM.imageMarker("A")]]) && !CloudLLM.hasImages([["role": "user", "content": "x"]]), "\(vwSp) \(vwBad)")
+        let vwMsgs: [[String: String]] = [["role": "system", "content": "s"], ["role": "user", "content": "看看" + CloudLLM.imageMarker("AAA")]]
+        let vwOn = CloudLLM.wireMessages(vwMsgs, vision: true, root: gUrl)
+        let vwParts = vwOn[1]["content"] as? [[String: Any]]
+        let vwUrl = ((vwParts?.first?["image_url"]) as? [String: Any])?["url"] as? String
+        let vwOff = CloudLLM.wireMessages(vwMsgs, vision: false, root: gUrl)
+        let vwZ = CloudLLM.wireMessages(vwMsgs, vision: true, root: zBase)
+        let vwZUrl = ((((vwZ[1]["content"] as? [[String: Any]])?.first?["image_url"]) as? [String: Any])?["url"]) as? String
+        check("云端-图片编码", vwOn[0]["content"] as? String == "s" && vwParts?.count == 2 && vwParts?.first?["type"] as? String == "image_url"
+              && vwUrl == "data:image/jpeg;base64,AAA" && vwParts?.last?["text"] as? String == "看看"
+              && vwOff[1]["content"] as? String == "看看" && vwZUrl == "AAA", "\(vwOn)")
+        check("云端-看图模型", CloudLLM.supportsVision("gemini-3.8-flash") && CloudLLM.supportsVision("glm-4.6v-flash") && CloudLLM.supportsVision("Qwen/Qwen3-VL-8B-Instruct")
+              && CloudLLM.supportsVision("gpt-4o-mini") && !CloudLLM.supportsVision("glm-4.7-flash") && !CloudLLM.supportsVision("deepseek-flash")
+              && !CloudLLM.supportsVision("Qwen/Qwen3-8B") && !CloudLLM.supportsVision("llama-3.3-70b-versatile") && !CloudLLM.supportsVision("text-embedding-3")
+              && CloudLLM.visionModel(presetID: "zhipu", model: "glm-4.7-flash") == "glm-4.6v-flash"
+              && CloudLLM.visionModel(presetID: "zhipu", model: "glm-4.7-flash", noVision: ["glm-4.6v-flash"]) == nil
+              && CloudLLM.visionModel(presetID: "gemini", model: "gemini-3.8-flash") == "gemini-3.8-flash"
+              && CloudLLM.visionModel(presetID: "gemini", model: "gemini-3.8-flash", noVision: ["gemini-3.8-flash"]) == nil
+              && CloudLLM.visionModel(presetID: "deepseek", model: "deepseek-flash") == nil)
+        check("云端-拒图判断", CloudLLM.rejectsImages(400, "image input is not supported") && CloudLLM.rejectsImages(422, "Invalid content type") && CloudLLM.rejectsImages(400, "该模型不支持图片")
+              && !CloudLLM.rejectsImages(400, "messages invalid") && !CloudLLM.rejectsImages(401, "image") && !CloudLLM.rejectsImages(429, "image"))
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
     }

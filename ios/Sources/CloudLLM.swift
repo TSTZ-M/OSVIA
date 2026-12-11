@@ -204,9 +204,91 @@ enum CloudLLM {
         return b
     }
 
+    // MARK: 看图（多模态）
+    // 图片以标记嵌在用户消息的文字里：\u{2}IMG:<base64 JPEG>\u{3}，这样消息类型不用改。
+    // 发请求前按模型能力转成 OpenAI 的 content 数组，不支持看图就把标记去掉（只剩本机识别的文字）
+    nonisolated static let imgOpen = "\u{2}IMG:"
+    nonisolated static let imgClose = "\u{3}"
+
+    nonisolated static func imageMarker(_ b64: String) -> String { imgOpen + b64 + imgClose }
+
+    nonisolated static func splitImages(_ s: String) -> (text: String, images: [String]) {
+        guard s.contains(imgOpen) else { return (s, []) }
+        var text = "", images: [String] = []
+        var rest = Substring(s)
+        while let a = rest.range(of: imgOpen) {
+            text += rest[rest.startIndex..<a.lowerBound]
+            let after = rest[a.upperBound...]
+            guard let b = after.range(of: imgClose) else { rest = ""; break }   // 标记没收尾：丢弃残片，不当文字发出去
+            images.append(String(after[after.startIndex..<b.lowerBound]))
+            rest = after[b.upperBound...]
+        }
+        text += rest
+        return (text, images)
+    }
+
+    nonisolated static func hasImages(_ messages: [[String: String]]) -> Bool {
+        messages.contains { ($0["content"] ?? "").contains(imgOpen) }
+    }
+
+    // 模型名是否看得懂图片。猜不准时没关系：服务商拒绝了会自动改回只用识别文字（见 streamRoute）
+    nonisolated static func supportsVision(_ model: String) -> Bool {
+        let m = model.lowercased()
+        if m.isEmpty || ["embed", "tts", "whisper", "rerank", "-image", "image-"].contains(where: { m.contains($0) }) { return false }
+        let hit = ["gemini", "gpt-4o", "gpt-4.1", "gpt-4.5", "gpt-5", "gpt-4-turbo", "claude", "vision", "-vl", "vl-", "llava",
+                   "pixtral", "llama-4", "internvl", "minicpm-v", "kimi-k2.5", "kimi-k3", "mistral-medium", "mistral-large-3"]
+        if hit.contains(where: { m.contains($0) }) { return true }
+        // 智谱 glm-4v / glm-4.1v / glm-4.6v-flash / glm-5v；千问 3.5 起原生多模态
+        return m.range(of: #"glm-\d(\.\d)?v"#, options: .regularExpression) != nil
+            || m.range(of: #"qwen3\.[5-9]"#, options: .regularExpression) != nil
+    }
+
+    // 这个线路发图片时用哪个模型：当前模型看得懂就用它；智谱预设的文字模型旁边有免费的 glm-4.6v-flash；其余没有就不发图
+    nonisolated static func visionModel(presetID: String, model: String, noVision: Set<String> = []) -> String? {
+        if supportsVision(model), !noVision.contains(model) { return model }
+        if presetID == "zhipu", !noVision.contains("glm-4.6v-flash") { return "glm-4.6v-flash" }
+        return nil
+    }
+
+    // 智谱文档里 Base64 示例不带 data: 前缀；其余服务商按 OpenAI 的 data URL
+    nonisolated static func imageURL(_ b64: String, root: String) -> String {
+        let r = root.lowercased()
+        return (r.contains("bigmodel.cn") || r.contains("api.z.ai")) ? b64 : "data:image/jpeg;base64," + b64
+    }
+
+    nonisolated static func wireMessages(_ messages: [[String: String]], vision: Bool, root: String = "") -> [[String: Any]] {
+        messages.map { m in
+            let c = m["content"] ?? ""
+            guard c.contains(imgOpen) else { return ["role": m["role"] ?? "user", "content": c] }
+            let (text, images) = splitImages(c)
+            guard vision, !images.isEmpty else { return ["role": m["role"] ?? "user", "content": text] }
+            var parts: [[String: Any]] = images.map { b64 -> [String: Any] in
+                ["type": "image_url", "image_url": ["url": imageURL(b64, root: root)]]
+            }
+            parts.append(["type": "text", "text": text.isEmpty ? "请看这些图片" : text])
+            return ["role": m["role"] ?? "user", "content": parts]
+        }
+    }
+
+    // 服务商不接受图片：400 / 415 / 422 且报错点名了图片相关字样
+    nonisolated static func rejectsImages(_ code: Int, _ body: String) -> Bool {
+        guard [400, 415, 422].contains(code) else { return false }
+        let b = body.lowercased()
+        return ["image", "vision", "multimodal", "multi-modal", "modalit", "content type", "invalid content", "图片", "图像", "多模态", "视觉"].contains { b.contains($0) }
+    }
+
+    // 记住「这个模型看不了图」，本次运行内不再带图
+    private static var noVision: Set<String> = []
+
+    // 当前主线路发图时会用哪个模型；nil = 看不了图，只能依据本机识别的文字
+    static var visionModelNow: String? {
+        guard ready else { return nil }
+        return visionModel(presetID: presetID, model: model, noVision: noVision)
+    }
+
     nonisolated static func requestBody(root: String, model: String, messages: [[String: String]], maxTokens: Int,
-                                        temperature: Double, extras: Bool) -> [String: Any] {
-        var body: [String: Any] = ["model": model, "messages": messages, "stream": true, "max_tokens": maxTokens]
+                                        temperature: Double, extras: Bool, vision: Bool = false) -> [String: Any] {
+        var body: [String: Any] = ["model": model, "messages": wireMessages(messages, vision: vision, root: root), "stream": true, "max_tokens": maxTokens]
         // Gemini 3 官方要求保持默认温度，调低会出现循环、质量下降
         if !model.lowercased().contains("gemini-3") { body["temperature"] = temperature }
         if extras { for (k, v) in extraBody(root: root, model: model) { body[k] = v } }
@@ -307,17 +389,35 @@ enum CloudLLM {
         var r = r
         var attempt = 0
         var healed = false
+        // 带图时：用看得懂图片的模型（必要时临时换成同家的视觉模型，不改用户设置）；没有就只发识别出的文字
+        let original = r
+        var vision = false
+        if hasImages(messages) {
+            if let vm = visionModel(presetID: r.id, model: r.model, noVision: noVision) {
+                vision = true
+                if vm != r.model { r = Route(id: r.id, base: r.base, model: vm, key: r.key, primary: r.primary) }
+            }
+        }
         var extras = !noExtras.contains(r.model)
         while true {
             var got = false
             do {
-                return try await streamOnce(r, messages, maxTokens: maxTokens, temperature: temperature, extras: extras) { t in
+                return try await streamOnce(r, messages, maxTokens: maxTokens, temperature: temperature, extras: extras, vision: vision) { t in
                     got = true
                     onText(t)
                 }
             } catch {
                 if !got, !Task.isCancelled, case CloudError.http(let c, let b) = error {
                     let root = r.base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
+                    // 服务商不收图片（或临时换的视觉模型已下线）：记住，改回原模型、只发识别文字
+                    if vision, rejectsImages(c, b) || (r.model != original.model && modelGone(c, b)) {
+                        noVision.insert(r.model)
+                        vision = false
+                        r = original
+                        extras = !noExtras.contains(r.model)
+                        Diag.mark("云端模型 \(r.model) 不接受图片，改用识别文字")
+                        continue
+                    }
                     if extras, rejectsExtras(c, b, keys: Array(extraBody(root: root, model: r.model).keys)) {
                         extras = false
                         noExtras.insert(r.model)
@@ -351,7 +451,7 @@ enum CloudLLM {
     }
 
     private static func streamOnce(_ r: Route, _ messages: [[String: String]], maxTokens: Int, temperature: Double, extras: Bool,
-                                   onText: @escaping (String) -> Void) async throws -> String {
+                                   vision: Bool = false, onText: @escaping (String) -> Void) async throws -> String {
         let root = r.base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
         guard let url = URL(string: root + "/chat/completions") else { throw CloudError.config("接口地址不正确") }
         var req = URLRequest(url: url)
@@ -361,8 +461,9 @@ enum CloudLLM {
         req.setValue("Bearer " + r.key, forHTTPHeaderField: "Authorization")
         // 混合思考模型：关闭长篇思考，回答更快（见 extraBody）
         let body = requestBody(root: root, model: r.model, messages: messages, maxTokens: maxTokens,
-                               temperature: temperature, extras: extras)
+                               temperature: temperature, extras: extras, vision: vision)
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        if vision { req.timeoutInterval = 90 }   // 图片请求体大、模型读图慢
 
         let (bytes, resp) = try await URLSession.shared.bytes(for: req)
         if let h = resp as? HTTPURLResponse, h.statusCode != 200 {
