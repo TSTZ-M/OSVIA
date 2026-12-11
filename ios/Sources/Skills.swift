@@ -36,6 +36,10 @@ enum Skills {
     notify(标题, 内容)：本机通知；bark(标题, 内容)：推送到 Bark。
     ask(提示, 系统指令?)：调用大模型，返回文本。kbSearch(关键词)：搜索知识库，返回字符串数组。calc("1+2*3")：精确计算。
     md5、sha1、sha256、hmac(密钥, 文本)、base64、unbase64、uuid()、formatDate(毫秒时间戳, "yyyy-MM-dd HH:mm")、csvParse(文本)、csvStringify(二维数组)。
+    webSearch(关键词)：联网搜索，返回 [{title, url, snippet}]。askJSON(提示)：问大模型并解析成对象；parseJSON(文本)：宽松解析（能去掉 ``` 围栏和多余文字）。
+    htmlText(html)：网页转纯文本；htmlLinks(html, 基准网址)：返回 [{text, href}]；parseFeed(文本)：解析 RSS/Atom，返回 [{title, link, date(毫秒), summary}]。
+    parseTime("明早9点")：返回 {ts(毫秒), repeat(0一次/1每天/7每周), clock, rest}，认不出为 null；remind(标题, "明早9点")：设一条本机提醒，返回是否成功。
+    URL、URLSearchParams、atob/btoa、structuredClone 可以直接用。
     console.log 用于调试。必须有返回值。不要输出解释。
     """
 
