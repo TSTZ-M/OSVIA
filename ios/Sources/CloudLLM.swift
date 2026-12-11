@@ -74,7 +74,7 @@ enum CloudLLM {
                     note: "手机号注册，有多个免费开源模型，也可换成它家的其他模型。",
                     keyURL: "https://cloud.siliconflow.cn/account/ak"),
         CloudPreset(id: "gemini", name: "Google Gemini（免费，需海外网络）",
-                    base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash",
+                    base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash",
                     note: "用 Google 账号免费申请，国外用户首选；中国大陆需要能访问 Google。",
                     keyURL: "https://aistudio.google.com/apikey"),
         CloudPreset(id: "groq", name: "Groq（免费，需海外网络）",
@@ -82,7 +82,7 @@ enum CloudLLM {
                     note: "速度极快，有免费额度；中国大陆需要海外网络。",
                     keyURL: "https://console.groq.com/keys"),
         CloudPreset(id: "deepseek", name: "DeepSeek（很便宜，国内直连）",
-                    base: "https://api.deepseek.com", model: "deepseek-chat",
+                    base: "https://api.deepseek.com", model: "deepseek-flash",
                     note: "新用户有赠送额度，之后按量付费，价格很低，推理和代码强。",
                     keyURL: "https://platform.deepseek.com/api_keys"),
         CloudPreset(id: "custom", name: "自定义（OpenAI 兼容接口）",
@@ -160,19 +160,112 @@ enum CloudLLM {
         }
     }
 
+    // MARK: 请求体与自愈（纯函数，可单测）
+    // 各家「关闭长篇思考」的参数不同；写错或模型不支持时服务商会报 400，下面的重试会自动去掉这些参数
+    nonisolated static func extraBody(root: String, model: String) -> [String: Any] {
+        let r = root.lowercased(), m = model.lowercased()
+        var b: [String: Any] = [:]
+        // 智谱 GLM-4.5 ~ 4.7 的混合思考可以关；GLM-5 起不能关，传了反而报错
+        if r.contains("bigmodel.cn") || r.contains("api.z.ai") { if !m.contains("glm-5") { b["thinking"] = ["type": "disabled"] } }
+        if r.contains("siliconflow") { b["enable_thinking"] = false }
+        // DeepSeek V4 默认开启思考（high），聊天场景关掉，首字更快
+        if r.contains("api.deepseek.com") { b["thinking"] = ["type": "disabled"] }
+        // Gemini：2.5 Flash 可关思考；3 系列关不掉，只能调到 low
+        if r.contains("generativelanguage.googleapis.com") { b["reasoning_effort"] = m.contains("2.5") && !m.contains("pro") ? "none" : "low" }
+        return b
+    }
+
+    nonisolated static func requestBody(root: String, model: String, messages: [[String: String]], maxTokens: Int,
+                                        temperature: Double, extras: Bool) -> [String: Any] {
+        var body: [String: Any] = ["model": model, "messages": messages, "stream": true, "max_tokens": maxTokens]
+        // Gemini 3 官方要求保持默认温度，调低会出现循环、质量下降
+        if !model.lowercased().contains("gemini-3") { body["temperature"] = temperature }
+        if extras { for (k, v) in extraBody(root: root, model: model) { body[k] = v } }
+        return body
+    }
+
+    // 模型名已下线 / 不存在：404，或 400/422 且报错里点名了模型
+    nonisolated static func modelGone(_ code: Int, _ body: String) -> Bool {
+        if code == 404 { return true }
+        guard code == 400 || code == 422 else { return false }
+        let b = body.lowercased()
+        guard b.contains("model") else { return false }
+        return ["not found", "not exist", "does not exist", "unknown", "invalid model", "not supported", "no longer", "decommission", "deprecated", "retired", "不存在", "不支持", "下线", "无效"].contains { b.contains($0) }
+    }
+
+    // 额外参数被拒：400/422 且报错点名了这些参数
+    nonisolated static func rejectsExtras(_ code: Int, _ body: String, keys: [String]) -> Bool {
+        guard code == 400 || code == 422 else { return false }
+        let b = body.lowercased()
+        return (keys + ["thinking", "reasoning"]).contains { b.contains($0.lowercased()) }
+    }
+
+    // 从服务商当前的模型列表里挑一个替代：优先预设里列的，其次最新的 flash 系（不含视觉、轻量、付费加速等变体）
+    nonisolated static func pickModel(ids: [String], current: String, prefer: [String]) -> String? {
+        guard !ids.isEmpty, !ids.contains(current) else { return nil }
+        if let p = prefer.first(where: { ids.contains($0) }) { return p }
+        let skip = ["lite", "vision", "image", "tts", "embed", "audio", "live", "flashx", "thinking", "exp", "8b", "-vl", "ocr"]
+        let c = ids.filter { id in
+            let l = id.lowercased()
+            return l.contains("flash") && !skip.contains { l.contains($0) }
+        }
+        return c.max { $0.compare($1, options: .numeric) == .orderedAscending }
+    }
+
+    // 各预设的备选模型（按优先级）。列表里都没有时才按 flash 规则挑
+    nonisolated static func fallbacks(_ presetID: String) -> [String] {
+        switch presetID {
+        case "zhipu": return ["glm-4.7-flash", "glm-4.5-flash"]
+        case "silicon": return ["Qwen/Qwen3-8B", "Qwen/Qwen3-14B"]
+        case "gemini": return ["gemini-3.8-flash", "gemini-2.5-flash"]
+        case "groq": return ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+        case "deepseek": return ["deepseek-flash", "deepseek-v4-pro"]
+        default: return []
+        }
+    }
+
+    // 记住「这个模型不吃额外参数」，本次运行内不再带
+    private static var noExtras: Set<String> = []
+
+    // 模型下线时自动换：读取账号当前可用模型，挑替代并记住。自定义接口不动用户填的名字
+    @discardableResult
+    private static func healModel() async -> Bool {
+        guard presetID != "custom" else { return false }
+        let r = await listModels()
+        guard let pick = pickModel(ids: r.ids, current: model, prefer: fallbacks(presetID)) else { return false }
+        Diag.mark("云端模型 \(model) 已不可用，自动换成 \(pick)")
+        UserDefaults.standard.set(pick, forKey: "cloudModel")
+        return true
+    }
+
     // 流式对话（OpenAI 兼容 /chat/completions）。返回完整回答；onText 每次给出到目前为止的全文。
-    // 还没收到任何文字时遇到网络抖动、服务繁忙（429 / 5xx），自动静默重试一次，避免一次抖动就掉到本机模型
+    // 还没收到任何文字时：遇到网络抖动、服务繁忙（429 / 5xx）静默重试一次；
+    // 模型名已下线就换成账号当前可用的；额外的「关闭思考」参数被拒就去掉再试。避免一次小问题就掉到本机模型
     static func stream(_ messages: [[String: String]], maxTokens: Int = 1000, temperature: Double = 0.4,
                        onText: @escaping (String) -> Void) async throws -> String {
         var attempt = 0
+        var healed = false
+        var extras = !noExtras.contains(model)
         while true {
             var got = false
             do {
-                return try await streamOnce(messages, maxTokens: maxTokens, temperature: temperature) { t in
+                return try await streamOnce(messages, maxTokens: maxTokens, temperature: temperature, extras: extras) { t in
                     got = true
                     onText(t)
                 }
             } catch {
+                if !got, !Task.isCancelled, case CloudError.http(let c, let b) = error {
+                    let root = base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
+                    if extras, rejectsExtras(c, b, keys: Array(extraBody(root: root, model: model).keys)) {
+                        extras = false
+                        noExtras.insert(model)
+                        continue
+                    }
+                    if !healed, modelGone(c, b) {
+                        healed = true
+                        if await healModel() { extras = !noExtras.contains(model); continue }
+                    }
+                }
                 attempt += 1
                 if attempt > 1 || got || Task.isCancelled || !transient(error) { throw error }
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -189,7 +282,7 @@ enum CloudLLM {
         return false
     }
 
-    private static func streamOnce(_ messages: [[String: String]], maxTokens: Int, temperature: Double,
+    private static func streamOnce(_ messages: [[String: String]], maxTokens: Int, temperature: Double, extras: Bool,
                                    onText: @escaping (String) -> Void) async throws -> String {
         let root = base.trimmingCharacters(in: CharacterSet(charactersIn: "/ \n"))
         guard let url = URL(string: root + "/chat/completions") else { throw CloudError.config("接口地址不正确") }
@@ -198,11 +291,9 @@ enum CloudLLM {
         req.timeoutInterval = 60
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
-        var body: [String: Any] = ["model": model, "messages": messages, "stream": true,
-                                   "max_tokens": maxTokens, "temperature": temperature]
-        // 混合思考模型：关闭长篇思考，回答更快
-        if root.contains("bigmodel.cn") { body["thinking"] = ["type": "disabled"] }
-        if root.contains("siliconflow") { body["enable_thinking"] = false }
+        // 混合思考模型：关闭长篇思考，回答更快（见 extraBody）
+        let body = requestBody(root: root, model: model, messages: messages, maxTokens: maxTokens,
+                               temperature: temperature, extras: extras)
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         let (bytes, resp) = try await URLSession.shared.bytes(for: req)

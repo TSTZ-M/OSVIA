@@ -21,18 +21,6 @@ private final class HandsOnce: @unchecked Sendable {
     }
 }
 
-private final class HTTPBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var data = Data()
-    func set(_ d: Data) { lock.lock(); data = d; lock.unlock() }
-    func get() -> Data { lock.lock(); defer { lock.unlock() }; return data }
-}
-
-private final class JSBox: @unchecked Sendable {
-    var lines: [String] = []
-    var err = ""
-}
-
 @MainActor
 enum Hands {
     // MARK: 给模型看的说明（云端大脑给全套，本机模型只给天气）
@@ -41,14 +29,14 @@ enum Hands {
         if local { return s }
         s += "- plan {\"steps\":[\"步骤1\",\"步骤2\"],\"done\":0}：多步任务开始时先列计划，每完成几步再调用一次更新 done。界面会显示进度\n"
         if Flavor.scripting {
-            s += "- run_js {\"code\":\"JavaScript\"}：沙盒里运行代码，console.log 输出，最后一个表达式的值也会返回；可用 httpGet(url) 同步取网页/接口文本。计算、日期推算、数据整理、统计排序、格式转换、解析 JSON 都写代码做，不要心算\n"
+            s += "- run_js {\"code\":\"JavaScript\"}：沙盒里运行代码（与技能同一套环境），console.log 输出，最后一个表达式的值也会返回。同步函数：httpGet/httpPost/fetchJSON/fetchText(url)、readPage(url) 网页正文、webSearch(词)→[{title,url,snippet}]、ask/askJSON(提示) 问大模型、htmlText/htmlLinks(html,基准网址)/parseFeed(RSS或Atom文本)、parseTime(\"明早9点\")、remind(标题,\"明早9点\")、store.get/set、sha256/md5/csvParse 等、URL、URLSearchParams。计算、日期推算、数据整理、统计排序、格式转换、解析 JSON 都写代码做，不要心算。报错会带行号，按行号改了再跑\n"
         }
         s += "- http_request {\"method\":\"GET\",\"url\":\"https://…\",\"headers\":{…},\"body\":\"…\"}：调用任意 https 接口（GET 直接执行，其他方法会先问用户）\n"
         s += "- create_file {\"name\":\"文件名.扩展名\",\"content\":\"内容\"}：生成文件（md txt csv json html pdf ics 等）放进工作区，并附在回复下方供预览分享。文章、表格、简历、代码、日历文件用它交付\n"
         s += "- read_file {\"name\":\"文件名\",\"offset\":0}：读工作区文件，一次最多 12000 字节，较长的用 offset 接着往后读；list_files {}；delete_file {\"name\":\"文件名\"}（删除会先问用户）\n"
         s += "- edit_file {\"name\":\"文件名\",\"mode\":\"append|prepend|replace\",\"content\":\"新内容\",\"find\":\"replace 时要被替换的原文\"}：修改工作区里已有的文件：在末尾追加、在开头插入、或把 find 精确替换成 content。改完会重新附在回复下方\n"
         if Flavor.scripting {
-            s += "- save_skill {\"name\":\"技能名\",\"desc\":\"用途\",\"sample\":\"测试输入\",\"code\":\"function(input){…return 字符串;}\"}：没有现成工具时，自己写一个可复用的脚本技能（可用 fetchJSON(url)、readPage(url)、httpGet/httpPost、store、notify、bark、ask、kbSearch、sha256 等同步函数），测试通过才保存，之后用 run_skill 调用\n"
+            s += "- save_skill {\"name\":\"技能名\",\"desc\":\"用途\",\"sample\":\"测试输入\",\"code\":\"function(input){…return 字符串;}\"}：没有现成工具时，自己写一个可复用的脚本技能（可用 fetchJSON(url)、readPage(url)、webSearch、httpGet/httpPost、store、notify、remind、bark、ask、askJSON、parseFeed、htmlText、kbSearch、sha256 等同步函数），测试通过才保存，之后用 run_skill 调用\n"
         }
         s += "- agenda {\"days\":3}：读取用户未来几天的日历日程和提醒事项（安排时间、问「我明天有什么事」时先用它）\n"
         s += "- timer {\"minutes\":10,\"title\":\"泡面\"}：倒计时，到点响铃（相对时间一律用它，不要自己算绝对时间）\n"
@@ -219,49 +207,6 @@ enum Hands {
         return ToolResult(text: out)
     }
 
-    // MARK: 运行代码（沙盒，无文件无系统访问，只有 console.log 和 httpGet）
-    nonisolated private static func evalJS(_ code: String) -> (Bool, String) {
-        guard let ctx = JSContext() else { return (false, "脚本环境创建失败") }
-        let box = JSBox()
-        ctx.exceptionHandler = { _, e in box.err = e?.toString() ?? "运行出错" }
-        let log: @convention(block) () -> Void = {
-            let args = JSContext.currentArguments() ?? []
-            box.lines.append(args.map { ($0 as? JSValue)?.toString() ?? "" }.joined(separator: " "))
-        }
-        if let console = JSValue(newObjectIn: ctx) {
-            for k in ["log", "info", "warn", "error"] { console.setObject(log, forKeyedSubscript: k as NSString) }
-            ctx.setObject(console, forKeyedSubscript: "console" as NSString)
-        }
-        let get: @convention(block) (String) -> String = { u in
-            guard let url = URL(string: u), url.scheme == "https", let host = url.host, !blockedHost(host) else { return "" }
-            var req = URLRequest(url: url)
-            req.timeoutInterval = 10
-            let box = HTTPBox()
-            let sem = DispatchSemaphore(value: 0)
-            let task = URLSession.shared.dataTask(with: req) { d, _, _ in
-                box.set(d ?? Data())
-                sem.signal()
-            }
-            task.resume()
-            if sem.wait(timeout: .now() + 12) == .timedOut { task.cancel() }
-            return String(decoding: box.get().prefix(30000), as: UTF8.self)
-        }
-        ctx.setObject(get, forKeyedSubscript: "httpGet" as NSString)
-        let v = ctx.evaluateScript(code)
-        if !box.err.isEmpty { return (false, "代码出错：" + box.err + (box.lines.isEmpty ? "" : "\n已输出：\n" + box.lines.joined(separator: "\n"))) }
-        var res = ""
-        if let v, !v.isUndefined, !v.isNull {
-            if v.isObject, !v.isString, let j = ctx.objectForKeyedSubscript("JSON")?.objectForKeyedSubscript("stringify")?.call(withArguments: [v]), !j.isUndefined {
-                res = j.toString() ?? ""
-            } else {
-                res = v.toString() ?? ""
-            }
-        }
-        var out = box.lines.joined(separator: "\n")
-        if !res.isEmpty { out += (out.isEmpty ? "" : "\n") + "返回值：" + res }
-        return (true, out.isEmpty ? "代码运行完了，没有输出（用 console.log 输出结果）。" : out)
-    }
-
     private static func background(timeout: Double, _ work: @escaping @Sendable () -> (Bool, String)) async -> (Bool, String) {
         await withCheckedContinuation { (c: CheckedContinuation<(Bool, String), Never>) in
             let once = HandsOnce()
@@ -283,7 +228,12 @@ enum Hands {
         }
         let first = code.split(separator: "\n").first.map(String.init) ?? code
         let sid = trace.begin(.code, "运行代码", String(first.prefix(50)))
-        let r = await background(timeout: code.contains("httpGet") ? 20 : 6) { evalJS(code) }
+        // 和技能同一套环境；联网、问模型、读网页的慢一些，其余 8 秒内必须跑完
+        let slow = ["http", "fetch", "readPage", "webSearch", "ask"].contains { code.contains($0) }
+        let r = await background(timeout: slow ? 50 : 8) {
+            let o = ScriptEngine.runSnippet(code)
+            return (o.ok, o.output)
+        }
         trace.end(sid, ok: r.0, detail: r.0 ? String(r.1.replacingOccurrences(of: "\n", with: " ").prefix(60)) : String(r.1.prefix(60)))
         return ToolResult(text: String(r.1.prefix(5000)), ok: r.0)
     }

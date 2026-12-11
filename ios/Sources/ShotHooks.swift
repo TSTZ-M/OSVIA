@@ -118,6 +118,39 @@ enum ShotHooks {
         let sa = SpotlightIndex.attributes(title: " 周报 ", texts: ["最新回答\n第二行", "", "较早的提问"] + [String(repeating: "长", count: 5000)], ts: 100)
         check("系统搜索-内容", sa.title == "周报" && sa.contentDescription == "最新回答 第二行" && (sa.textContent ?? "").count == SpotlightIndex.maxText && (sa.textContent ?? "").hasSuffix("最新回答\n第二行") && (sa.textContent ?? "").hasPrefix("长"), "\(sa.title ?? "-") | \(sa.contentDescription ?? "-") | \((sa.textContent ?? "").count)")
         check("系统搜索-空标题", SpotlightIndex.attributes(title: "  ", texts: [], ts: 0).title == "OSVIA")
+        // 脚本引擎：预置的网页/订阅/URL/JSON 解析函数、片段模式（agent 的 run_js）、报错行号
+        func js(_ code: String) -> String { ScriptEngine.run(code: code, input: "", name: "~selftest").output }
+        let jsHTML = js(##"function(){return JSON.stringify([htmlText('<p>Hi &amp; <b>you</b></p><script>x()</script>'),htmlLinks('<a href="/a?x=1">甲 乙</a><a href="#top">t</a><a href="https://z.com/b">B</a><a href="/a?x=1">dup</a>','https://h.com/p/q')])}"##)
+        check("脚本-网页解析", jsHTML == ##"["Hi & you",[{"text":"甲 乙","href":"https://h.com/a?x=1"},{"text":"B","href":"https://z.com/b"}]]"##, jsHTML)
+        let jsFeed = js(##"function(){var r=parseFeed('<rss><channel><item><title><![CDATA[A &amp; B]]></title><link>https://x.com/1</link><pubDate>Wed, 02 Oct 2002 13:00:00 GMT</pubDate><description>&lt;p&gt;摘要&lt;/p&gt;</description></item></channel></rss>');var a=parseFeed('<feed><entry><title>T2</title><link href="https://x.com/2"/><updated>2024-01-02T03:04:05Z</updated><summary>S2</summary></entry></feed>');return JSON.stringify([r[0].title,r[0].link,r[0].date,r[0].summary,a[0].title,a[0].link,a[0].date,a[0].summary])}"##)
+        check("脚本-订阅解析", jsFeed == ##"["A & B","https://x.com/1",1033563600000,"摘要","T2","https://x.com/2",1704164645000,"S2"]"##, jsFeed)
+        let jsURL = js(##"function(){var u=new URL('https://Ex.com:8080/a/b?k=v&k2=%E4%B8%AD#h');var r=new URL('../c?z=1','https://ex.com/a/b/d');var p=new URLSearchParams({a:'1 2',b:'x&y'});return JSON.stringify([u.hostname,u.port,u.pathname,u.hash,u.searchParams.get('k2'),r.href,p.toString(),atob(btoa('héllo')),parseJSON('```json\n{"a":1}\n```').a,parseJSON('结果：{"b":2} 完').b,parseJSON('没有')])}"##)
+        check("脚本-URL与JSON", jsURL == ##"["ex.com","8080","/a/b","#h","中","https://ex.com/a/c?z=1","a=1%202&b=x%26y","héllo",1,2,null]"##, jsURL)
+        let jsTime = js(##"function(){var r=parseTime('30分钟后提醒我喝水');return JSON.stringify([!!r,r&&Math.round((r.ts-Date.now())/60000),r&&r.repeat,parseTime('没有时间')])}"##)
+        check("脚本-自然语言时间", jsTime == "[true,30,0,null]", jsTime)
+        let sn = ScriptEngine.runSnippet("const store = 3; const params = [1,2]; console.log('hi', params.length);\n[1,2,3].map(x => x * 2)")
+        check("脚本-片段模式", sn.ok && sn.output == "hi 2\n返回值：[2,4,6]", sn.output)
+        let sr = ScriptEngine.runSnippet("return 7*6")
+        check("脚本-片段顶层return", sr.ok && sr.output == "返回值：42", sr.output)
+        let l1 = ScriptEngine.run(code: "function(input) {\n  var a = 1;\n  return a.b.c;\n}", input: "", name: "~selftest").output
+        let l2 = ScriptEngine.run(code: "var a = 1;\nreturn a.b.c;", input: "", name: "~selftest").output
+        let l3 = ScriptEngine.runSnippet("var a = 1;\nconsole.log(a.b.c)").output
+        check("脚本-报错行号", l1.contains("第 3 行") && l2.contains("第 2 行") && l3.contains("第 2 行") && l3.hasPrefix("代码出错"), "\(l1) | \(l2) | \(l3)")
+        // 云端模型层：关思考参数、请求体、模型下线判断与自动换模型
+        let gUrl = "https://generativelanguage.googleapis.com/v1beta/openai"
+        let zBase = "https://open.bigmodel.cn/api/paas/v4"
+        let ex1 = CloudLLM.extraBody(root: zBase, model: "glm-4.7-flash")
+        let ex2 = CloudLLM.extraBody(root: zBase, model: "glm-5.3-flash")
+        let ex3 = CloudLLM.extraBody(root: "https://api.deepseek.com", model: "deepseek-flash")
+        let ex4 = CloudLLM.extraBody(root: gUrl, model: "gemini-3.8-flash")
+        check("云端-思考参数", (ex1["thinking"] as? [String: String])?["type"] == "disabled" && ex2["thinking"] == nil && (ex3["thinking"] as? [String: String])?["type"] == "disabled" && ex4["reasoning_effort"] as? String == "low" && CloudLLM.extraBody(root: "https://api.groq.com/openai/v1", model: "x").isEmpty)
+        let rb1 = CloudLLM.requestBody(root: gUrl, model: "gemini-3.8-flash", messages: [], maxTokens: 10, temperature: 0.4, extras: true)
+        let rb2 = CloudLLM.requestBody(root: "https://api.deepseek.com", model: "deepseek-flash", messages: [], maxTokens: 10, temperature: 0.4, extras: false)
+        check("云端-请求体", rb1["temperature"] == nil && rb1["reasoning_effort"] != nil && rb2["temperature"] as? Double == 0.4 && rb2["thinking"] == nil && rb2["stream"] as? Bool == true)
+        check("云端-模型失效判断", CloudLLM.modelGone(404, "") && CloudLLM.modelGone(400, "The model `glm-x` does not exist") && !CloudLLM.modelGone(401, "model not found") && !CloudLLM.modelGone(400, "messages invalid") && !CloudLLM.modelGone(429, "model overloaded"))
+        check("云端-参数被拒判断", CloudLLM.rejectsExtras(400, "Unknown parameter: thinking", keys: ["thinking"]) && !CloudLLM.rejectsExtras(401, "thinking", keys: []) && !CloudLLM.rejectsExtras(400, "max_tokens too large", keys: ["thinking"]))
+        let gIDs = ["gemini-2.5-flash", "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-3.8-pro", "gemini-3.8-flash-image"]
+        check("云端-自动换模型", CloudLLM.pickModel(ids: gIDs, current: "gemini-9", prefer: []) == "gemini-3.8-flash" && CloudLLM.pickModel(ids: gIDs, current: "gemini-2.5-flash", prefer: []) == nil && CloudLLM.pickModel(ids: ["a", "glm-4.5-flash"], current: "glm-4.7-flash", prefer: ["glm-4.7-flash", "glm-4.5-flash"]) == "glm-4.5-flash" && CloudLLM.pickModel(ids: [], current: "x", prefer: ["x"]) == nil && CloudLLM.pickModel(ids: ["Qwen/Qwen3-32B"], current: "Qwen/Qwen3-8B", prefer: ["Qwen/Qwen3-8B"]) == nil)
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
     }

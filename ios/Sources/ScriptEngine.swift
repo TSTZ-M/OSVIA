@@ -28,6 +28,7 @@ final class ScriptBox: @unchecked Sendable {
 // 跨线程交接结果用，避免闭包直接修改外面的变量
 private final class Slot: @unchecked Sendable {
     var text = ""
+    var hits: [[String: String]] = []
     var data: Data?
     var resp: URLResponse?
     var error: Error?
@@ -68,6 +69,125 @@ enum ScriptEngine {
     var params={};
     try{var __p=JSON.parse(__input);if(__p&&typeof __p==='object')params=__p}catch(e){}
     """
+
+    // 纯 JS 的补充函数：网页/订阅解析、URL、宽松 JSON。放在原生函数之后加载
+    private static let prelude2 = #"""
+    function atob(s){return unbase64(String(s))}
+    function btoa(s){return base64(String(s))}
+    function structuredClone(o){return o===undefined?undefined:JSON.parse(JSON.stringify(o))}
+    function __ent(s){
+      var T={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',hellip:'…',mdash:'—',ndash:'–',lsquo:'‘',rsquo:'’',ldquo:'“',rdquo:'”',copy:'©',middot:'·',times:'×'};
+      return String(s).replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g,function(m,e){
+        if(e.charAt(0)==='#'){var n=(e.charAt(1)==='x'||e.charAt(1)==='X')?parseInt(e.slice(2),16):parseInt(e.slice(1),10);return(n>0&&n<1114112)?String.fromCodePoint(n):m}
+        return T.hasOwnProperty(e)?T[e]:m});
+    }
+    function htmlText(h){
+      h=String(h==null?'':h);
+      h=h.replace(/<(script|style|noscript|template|svg)[\s\S]*?<\/\1>/gi,' ').replace(/<!--[\s\S]*?-->/g,' ');
+      h=h.replace(/<\/(?:p|div|li|tr|h[1-6]|section|article|blockquote|pre|ul|ol|table)>|<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ');
+      return __ent(h).replace(/[ \t ]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+    }
+    function __dots(p){
+      var q='',i=p.search(/[?#]/);if(i>=0){q=p.slice(i);p=p.slice(0,i)}
+      var out=[],seg=p.split('/');
+      for(var k=0;k<seg.length;k++){var s=seg[k];if(s==='..'){if(out.length>1)out.pop()}else if(s!=='.'){out.push(s)}}
+      return out.join('/')+q;
+    }
+    function __resolve(h,base){
+      h=String(h).trim();
+      if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(h)||!base)return h;
+      var m=/^([a-zA-Z][a-zA-Z0-9+.-]*:)\/\/([^\/?#]*)([^?#]*)/.exec(base);
+      if(!m)return h;
+      var origin=m[1]+'//'+m[2];
+      if(h.indexOf('//')===0)return m[1]+h;
+      if(h.charAt(0)==='/')return origin+__dots(h);
+      if(h.charAt(0)==='?')return origin+m[3]+h;
+      if(h.charAt(0)==='#')return origin+m[3]+((/\?[^#]*/.exec(base)||[''])[0])+h;
+      return origin+__dots(m[3].replace(/[^\/]*$/,'')+h);
+    }
+    function htmlLinks(h,base){
+      var out=[],seen={},m,re=/<a\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi;
+      h=String(h==null?'':h);
+      while((m=re.exec(h))&&out.length<500){
+        var href=__ent(m[1]||m[2]||m[3]||'').trim();
+        if(!href||/^(#|javascript:|mailto:|tel:)/i.test(href))continue;
+        href=__resolve(href,base);
+        if(seen[href])continue;seen[href]=1;
+        out.push({text:htmlText(m[4]).replace(/\s+/g,' '),href:href});
+      }
+      return out;
+    }
+    function parseFeed(x){
+      x=String(x||'');var out=[],m,re=/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi;
+      function tag(b,t){var r=new RegExp('<'+t+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+t+'>','i').exec(b);
+        return r?htmlText(__ent(r[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1'))):''}
+      while((m=re.exec(x))&&out.length<50){
+        var b=m[2],link=tag(b,'link');
+        if(!link){var a=/<link\b[^>]*?href\s*=\s*["']([^"']+)["']/i.exec(b);link=a?__ent(a[1]):''}
+        var ds=tag(b,'pubDate')||tag(b,'published')||tag(b,'updated')||tag(b,'dc:date'),ts=ds?new Date(ds).getTime():NaN;
+        out.push({title:tag(b,'title'),link:link,date:isNaN(ts)?null:ts,summary:(tag(b,'description')||tag(b,'summary')||tag(b,'content')).slice(0,500)});
+      }
+      return out;
+    }
+    function URLSearchParams(init){
+      var L=[];
+      function dec(x){try{return decodeURIComponent(String(x).replace(/\+/g,' '))}catch(e){return String(x)}}
+      if(typeof init==='string'){
+        init.replace(/^\?/,'').split('&').forEach(function(p){if(!p)return;var i=p.indexOf('=');L.push(i<0?[dec(p),'']:[dec(p.slice(0,i)),dec(p.slice(i+1))])});
+      }else if(init&&typeof init==='object'){
+        Object.keys(init).forEach(function(k){L.push([k,String(init[k])])});
+      }
+      this.get=function(k){for(var i=0;i<L.length;i++)if(L[i][0]===k)return L[i][1];return null};
+      this.getAll=function(k){return L.filter(function(p){return p[0]===k}).map(function(p){return p[1]})};
+      this.has=function(k){return L.some(function(p){return p[0]===k})};
+      this.append=function(k,v){L.push([String(k),String(v)])};
+      this.set=function(k,v){var d=false;L=L.filter(function(p){if(p[0]!==k)return true;if(d)return false;d=true;p[1]=String(v);return true});if(!d)L.push([String(k),String(v)])};
+      this['delete']=function(k){L=L.filter(function(p){return p[0]!==k})};
+      this.forEach=function(f){L.forEach(function(p){f(p[1],p[0])})};
+      this.keys=function(){return L.map(function(p){return p[0]})};
+      this.entries=function(){return L.map(function(p){return[p[0],p[1]]})};
+      this.toString=function(){return L.map(function(p){return encodeURIComponent(p[0])+'='+encodeURIComponent(p[1])}).join('&')};
+    }
+    function URL(u,base){
+      u=__resolve(String(u),base?String(base):'');
+      var m=/^([a-zA-Z][a-zA-Z0-9+.-]*:)\/\/(?:([^\/?#@]*)@)?([^\/?#:]*)(?::(\d+))?([^?#]*)(\?[^#]*)?(#.*)?$/.exec(u);
+      if(!m)throw new TypeError('Invalid URL: '+u);
+      this.protocol=m[1].toLowerCase();
+      this.username=(m[2]||'').split(':')[0];
+      this.hostname=m[3].toLowerCase();
+      this.port=m[4]||'';
+      this.host=this.hostname+(this.port?':'+this.port:'');
+      this.origin=this.protocol+'//'+this.host;
+      this.pathname=m[5]||'/';
+      this.search=(m[6]&&m[6]!=='?')?m[6]:'';
+      this.hash=(m[7]&&m[7]!=='#')?m[7]:'';
+      this.searchParams=new URLSearchParams(this.search);
+      this.href=this.origin+this.pathname+this.search+this.hash;
+      this.toString=function(){return this.href};
+    }
+    function parseJSON(t){
+      t=String(t==null?'':t).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();
+      try{return JSON.parse(t)}catch(e){}
+      var a=t.search(/[\[{]/);if(a<0)return null;
+      var b=t.lastIndexOf(t.charAt(a)==='{'?'}':']');if(b<=a)return null;
+      try{return JSON.parse(t.slice(a,b+1))}catch(e){return null}
+    }
+    function askJSON(p,s){return parseJSON(ask(String(p)+'\n只输出一个合法的 JSON，不要解释，不要 Markdown 代码块。',s||'你是严谨的数据提取助手，只输出 JSON。'))}
+    """#
+
+    private static let userSrc = "osvia-user.js"
+    private static let preludeSrc = "osvia-prelude.js"
+
+    // 报错说清楚：类别 + 行号 + 引擎原话（让用户和自动修复的模型都知道错在哪）
+    static func describe(_ raw: String, line: Int?) -> String {
+        let label = friendly(raw)
+        let loc = line.map { "（第 \($0) 行）" } ?? ""
+        let detail = String(raw.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces).prefix(160))
+        if detail.isEmpty { return label + loc }
+        // 没有归类的报错本身就是人话（例如运行过久被中止）
+        if label == String(raw.prefix(80)) { return detail + loc }
+        return label + loc + "：" + detail
+    }
 
     static func blockedHost(_ h: String) -> Bool {
         let host = h.lowercased()
@@ -168,8 +288,25 @@ enum ScriptEngine {
         return t.hasPrefix("function") || t.hasPrefix("(") || t.hasPrefix("async") || t.range(of: "^[A-Za-z_$][A-Za-z0-9_$]*\\s*=>", options: .regularExpression) != nil
     }
 
+    enum Mode {
+        case skill      // function(input){…} 或函数体，返回字符串/对象
+        case snippet    // 一段语句（agent 的 run_js）：console.log 输出 + 最后一个表达式的值
+    }
+
+    // 对话里 agent 临时写的代码：和技能同一套环境（store、ask、readPage、解析函数都能用）
+    static func runSnippet(_ code: String) -> Outcome {
+        run(code: code, input: "", name: agentStore, mode: .snippet)
+    }
+
+    static let agentStore = "~agent"
+
+    private static func snippetText(_ r: JSValue?) -> String {
+        guard let r, !r.isUndefined, !r.isNull else { return "" }
+        return r.isString ? (r.toString() ?? "") : (r.isObject ? jsText(r) : (r.toString() ?? ""))
+    }
+
     // MARK: 运行（阻塞，调用方放到后台线程）
-    static func run(code: String, input: String, name: String) -> Outcome {
+    static func run(code: String, input: String, name: String, mode: Mode = .skill) -> Outcome {
         let t0 = Date()
         let box = ScriptBox()
         func done(_ ok: Bool, _ out: String) -> Outcome {
@@ -177,7 +314,23 @@ enum ScriptEngine {
         }
         guard let ctx = JSContext() else { return done(false, "脚本环境创建失败") }
         var err = ""
-        ctx.exceptionHandler = { _, e in err = e?.toString() ?? "" }
+        var errLine: Int?
+        var shift = 0   // 包装代码占掉的行数，报错行号要减掉
+        // 行号只认用户代码里的（来自预置函数的不算）
+        ctx.exceptionHandler = { _, e in
+            err = e?.toString() ?? ""
+            errLine = nil
+            guard let e, e.isObject else { return }
+            let src = e.objectForKeyedSubscript("sourceURL")
+            let from = (src?.isString == true) ? (src?.toString() ?? "") : ""
+            guard from.isEmpty || from.hasSuffix(userSrc), let ln = e.objectForKeyedSubscript("line"), ln.isNumber else { return }
+            errLine = Int(ln.toInt32())
+        }
+        let userURL = URL(string: userSrc)
+        func fail(_ raw: String, prefix: String = "", note: String = "") -> Outcome {
+            let msg = describe(raw, line: errLine.map { max(1, $0 - shift) })
+            return done(false, prefix + msg + note)
+        }
 
         // 日志与联网
         let logB: @convention(block) () -> Void = {
@@ -204,6 +357,41 @@ enum ScriptEngine {
             return sem.wait(timeout: .now() + 20) == .timedOut ? "" : slot.text
         }
         let kbB: @convention(block) (String) -> [String] = { KB.shared.search($0, k: 3) }
+        let searchB: @convention(block) (String) -> [[String: String]] = { q in
+            box.http += 1
+            guard box.http <= maxHTTP else { return [] }
+            let slot = Slot()
+            let sem = DispatchSemaphore(value: 0)
+            Task.detached {
+                let hits = await WebSearch.search(String(q.prefix(200)))
+                slot.hits = hits.map { ["title": $0.title, "url": $0.url, "snippet": $0.snippet] }
+                sem.signal()
+            }
+            return sem.wait(timeout: .now() + 20) == .timedOut ? [] : slot.hits
+        }
+        // 自然语言时间：「明早9点」「30分钟后」「每周一下午3点」→ {ts 毫秒, repeat 0/1/7, clock, rest}，认不出返回 null
+        let timeB: @convention(block) (String) -> Any = { s in
+            let p = Nlp.parse(s)
+            guard let d = p.date else { return NSNull() }
+            let out: [String: Any] = ["ts": d.timeIntervalSince1970 * 1000, "repeat": p.rep, "clock": p.clock,
+                                      "rest": p.rest.trimmingCharacters(in: .whitespacesAndNewlines)]
+            return out
+        }
+        // 设一条本机提醒：同一脚本、同一标题重复运行只会覆盖，不会越积越多。和通知共用每次运行 3 条的额度
+        let remindB: @convention(block) (String, String) -> Bool = { title, when in
+            let p = Nlp.parse(when)
+            guard box.notes < maxNotify, let d = p.date, p.rep > 0 || d > Date() else { return false }
+            box.notes += 1
+            // 技能创建时的试运行不真的留下提醒
+            if name == Skills.testName { return true }
+            let t = String(title.prefix(300))
+            let id = "script-remind-\(name)-" + hex(SHA256.hash(data: Data(t.utf8)).prefix(6))
+            Task {
+                await Sys.ensureNotif()
+                Sys.notify(id: id, title: "提醒", body: t, at: d, rep: p.rep)
+            }
+            return true
+        }
 
         // 存储
         let sGet: @convention(block) (String) -> String? = { k in
@@ -302,51 +490,101 @@ enum ScriptEngine {
         set("md5", md5B); set("sha1", sha1B); set("sha256", sha256B); set("hmac", hmacB)
         set("base64", b64B); set("unbase64", unb64B); set("uuid", uuidB); set("secureRandom", randB)
         set("formatDate", dateB); set("csvParse", csvInB); set("csvStringify", csvOutB); set("sleep", sleepB)
+        set("webSearch", searchB); set("parseTime", timeB); set("remind", remindB)
         set("__input", input); set("__chk", chkB)
-        ctx.evaluateScript(prelude)
+        ctx.evaluateScript(prelude, withSourceURL: URL(string: preludeSrc))
+        ctx.evaluateScript(prelude2, withSourceURL: URL(string: preludeSrc))
         err = ""
+        errLine = nil
 
-        // 代码可以是函数表达式，也可以是直接写函数体（用 input 和 return）
-        // 先用带循环保护的版本编译，失败再退回原代码
-        func compile(_ c: String) -> String? {
-            err = ""
-            ctx.evaluateScript("var skill = (\(c));")
-            if err.isEmpty { return nil }
-            let first = err
-            err = ""
-            ctx.evaluateScript("var skill = (function(input){\n\(c)\n});")
-            return err.isEmpty ? nil : (looksLikeFunction(c) ? first : err)
-        }
-        let guarded = LoopGuard.instrument(code)
-        var failure = compile(guarded)
-        if failure != nil, guarded != code { failure = compile(code) }
-        if let failure { return done(false, friendly(failure)) }
-        err = ""
-        guard let fn = ctx.objectForKeyedSubscript("skill"), !fn.isUndefined, !fn.isNull else { return done(false, "脚本里没有找到函数") }
-        var r = fn.call(withArguments: [input])
-        if !err.isEmpty { return done(false, friendly(err)) }
-
-        // async / Promise：这里的原生函数都是同步的，微任务在每次执行后会自动跑完
-        if let v = r, v.isObject, v.hasProperty("then") {
+        // Promise：这里的原生函数都是同步的，微任务在每次执行后会自动跑完
+        func settle(_ v: JSValue) -> (value: JSValue?, error: String?) {
             ctx.evaluateScript("var __pd=false,__pv,__pe;")
             let okFn = ctx.evaluateScript("(function(v){__pv=v;__pd=true})")
             let badFn = ctx.evaluateScript("(function(e){__pe=e;__pd=true})")
             v.invokeMethod("then", withArguments: [okFn as Any, badFn as Any])
             for _ in 0..<60 where ctx.objectForKeyedSubscript("__pd")?.toBool() != true { ctx.evaluateScript("0") }
             guard ctx.objectForKeyedSubscript("__pd")?.toBool() == true else {
-                return done(false, "脚本里的异步操作没有完成。这里没有定时器，请改成同步写法。")
+                return (nil, "脚本里的异步操作没有完成。这里没有定时器，请改成同步写法。")
             }
-            if let e = ctx.objectForKeyedSubscript("__pe"), !e.isUndefined { return done(false, friendly(e.toString() ?? "脚本出错")) }
-            r = ctx.objectForKeyedSubscript("__pv")
+            if let e = ctx.objectForKeyedSubscript("__pe"), !e.isUndefined { return (nil, e.toString() ?? "脚本出错") }
+            return (ctx.objectForKeyedSubscript("__pv"), nil)
         }
-        if !err.isEmpty { return done(false, friendly(err)) }
 
-        let out: String
-        if let r, !r.isUndefined, !r.isNull {
-            out = r.isString ? (r.toString() ?? "") : (r.isObject ? jsText(r) : (r.toString() ?? ""))
-        } else {
-            out = ""
+        if mode == .snippet {
+            let guarded = LoopGuard.instrument(code)
+            // 包一层 { } 让 const / let 不和预置名字冲突，同时保留「最后一个表达式的值」
+            shift = 1
+            func block(_ c: String) -> JSValue? {
+                err = ""
+                errLine = nil
+                return ctx.evaluateScript("{\n\(c)\n}", withSourceURL: userURL)
+            }
+            var v = block(guarded)
+            // 只有「写法错误」（还没开始执行）才重试，运行期的错误不能重跑，免得联网、通知做两遍
+            if err.hasPrefix("SyntaxError"), guarded != code { v = block(code) }
+            // 顶层写了 return：当作函数体再试一次
+            if err.hasPrefix("SyntaxError"), err.lowercased().contains("return") {
+                err = ""
+                errLine = nil
+                ctx.evaluateScript("var __ret = (function(input){\n\(guarded)\n})(__input);", withSourceURL: userURL)
+                v = ctx.objectForKeyedSubscript("__ret")
+            }
+            let logsNote: () -> String = { box.logs.isEmpty ? "" : "\n已输出：\n" + box.logs.joined(separator: "\n") }
+            if !err.isEmpty { return fail(err, prefix: "代码出错：", note: logsNote()) }
+            // 写成了函数表达式：直接调用
+            if let rv = v, rv.isObject {
+                ctx.setObject(rv, forKeyedSubscript: "__r" as NSString)
+                if ctx.evaluateScript("typeof __r==='function'")?.toBool() == true {
+                    v = rv.call(withArguments: [input])
+                    if !err.isEmpty { return fail(err, prefix: "代码出错：", note: logsNote()) }
+                }
+            }
+            if let rv = v, rv.isObject, rv.hasProperty("then") {
+                let s = settle(rv)
+                if let e = s.error { err = e; errLine = nil; return fail(e, prefix: "代码出错：", note: logsNote()) }
+                v = s.value
+            }
+            if !err.isEmpty { return fail(err, prefix: "代码出错：", note: logsNote()) }
+            let res = snippetText(v)
+            var out = box.logs.joined(separator: "\n")
+            if !res.isEmpty { out += (out.isEmpty ? "" : "\n") + "返回值：" + res }
+            return done(true, out.isEmpty ? "代码运行完了，没有输出（用 console.log 输出结果）。" : out)
         }
+
+        // 代码可以是函数表达式，也可以是直接写函数体（用 input 和 return）
+        // 先用带循环保护的版本编译，失败再退回原代码。shift：函数体写法在代码前多包了一行
+        func compile(_ c: String) -> String? {
+            err = ""
+            errLine = nil
+            ctx.evaluateScript("var skill = (\(c));", withSourceURL: userURL)
+            if err.isEmpty { shift = 0; return nil }
+            let first = err, firstLine = errLine
+            err = ""
+            errLine = nil
+            ctx.evaluateScript("var skill = (function(input){\n\(c)\n});", withSourceURL: userURL)
+            if err.isEmpty { shift = 1; return nil }
+            if looksLikeFunction(c) { err = first; errLine = firstLine; shift = 0 } else { shift = 1 }
+            return err
+        }
+        let guarded = LoopGuard.instrument(code)
+        var failure = compile(guarded)
+        if failure != nil, guarded != code { failure = compile(code) }
+        if let failure { return fail(failure) }
+        err = ""
+        errLine = nil
+        guard let fn = ctx.objectForKeyedSubscript("skill"), !fn.isUndefined, !fn.isNull else { return done(false, "脚本里没有找到函数") }
+        var r = fn.call(withArguments: [input])
+        if !err.isEmpty { return fail(err) }
+
+        if let v = r, v.isObject, v.hasProperty("then") {
+            let s = settle(v)
+            if let e = s.error { errLine = nil; return fail(e) }
+            r = s.value
+        }
+        if !err.isEmpty { return fail(err) }
+
+        let out = snippetText(r)
         return out.isEmpty ? done(false, "脚本没有返回结果") : done(true, out)
     }
 }
