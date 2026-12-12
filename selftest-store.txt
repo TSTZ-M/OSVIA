@@ -1,0 +1,54 @@
+PASS calc 84
+PASS search_chats 资料整理方法
+PASS read_chat 三步整理好
+PASS save_to_kb 自检
+PASS save_to_kb 自检 2
+PASS read_clipboard 剪贴板自检
+PASS download_file 已下载
+PASS download_file 公网
+PASS cancel_alarm 没有闹钟
+PASS cancel_reminder 没有待发提醒
+PASS list_tasks 没有定时任务
+PASS download_file 不支持下载音视频
+PASS 音视频判定
+PASS echo 相同
+PASS echo 不同
+FLAVOR appstore
+PASS 版本开关-说明
+PASS 版本开关-工具箱
+PASS 版本开关-本地模型
+PASS 清理思考过程
+PASS 无模型引导
+PASS 版本开关-脚本
+PASS 举报内容截断
+PASS 系统搜索-标识
+PASS 系统搜索-内容
+PASS 系统搜索-空标题
+PASS 脚本-网页解析
+PASS 脚本-订阅解析
+PASS 脚本-URL与JSON
+PASS 脚本-自然语言时间
+PASS 脚本-浏览器兼容
+PASS 脚本-片段模式
+PASS 脚本-片段顶层return
+PASS 脚本-片段顶层await
+PASS 脚本-选择器
+PASS 脚本-选择器报错
+PASS 脚本-运行环境
+PASS 脚本-技能互调
+PASS 脚本-新模板可运行
+PASS 脚本-取代码
+PASS 脚本-调用工具
+PASS 脚本-报错行号
+PASS 云端-思考参数
+PASS 云端-请求体
+PASS 云端-模型失效判断
+PASS 云端-参数被拒判断
+PASS 云端-自动换模型
+PASS 云端-备用线路
+PASS 云端-换线路判断
+PASS 云端-图片标记
+PASS 云端-图片编码
+PASS 云端-看图模型
+PASS 云端-拒图判断
+DONE
