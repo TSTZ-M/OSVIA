@@ -9,4 +9,4 @@ Sources/Bark.swift:213:14: warning: instance method 'unlock' is unavailable from
 Sources/Bark.swift:214:22: warning: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead; this is an error in the Swift 6 language mode
 Sources/Bark.swift:214:49: warning: instance method 'unlock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead; this is an error in the Swift 6 language mode
 Sources/MCPOAuth.swift:32:20: warning: 'init(frame:)' was deprecated in iOS 26.0: Use init(windowScene:) instead.
-Sources/SkillsUI.swift:532:72: warning: 'done' was deprecated in iOS 26.0: renamed to 'UIBarButtonItem.Style.prominent'
+Sources/SkillsUI.swift:595:72: warning: 'done' was deprecated in iOS 26.0: renamed to 'UIBarButtonItem.Style.prominent'

@@ -338,6 +338,10 @@ struct SkillEditor: View {
     @State private var testing = false
     @State private var outcome: ScriptEngine.Outcome?
     @State private var error = ""
+    @State private var edit = ""
+    @State private var revising = false
+    @State private var reviseStatus = ""
+    @State private var prevCode: String?
 
     init(name: String?, template: Skills.Template? = nil) {
         original = name
@@ -385,6 +389,23 @@ struct SkillEditor: View {
                 Text("写成 function(input){ … return 结果; }，也可以直接写函数体。input 是传入的文字，返回字符串或对象。")
             }
             Section {
+                TextField("想怎么改？比如：失败时重试一次、结果按时间排序", text: $edit, axis: .vertical).lineLimit(1...3)
+                Button { revise() } label: {
+                    HStack(spacing: 8) {
+                        if revising { ProgressView() }
+                        Label(revising ? reviseStatus : L10n.tr("让 AI 修改并试运行"), systemImage: "wand.and.stars")
+                    }
+                }
+                .disabled(revising || testing || edit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !canSave)
+                if let old = prevCode {
+                    Button { code = old; prevCode = nil; outcome = nil } label: { Label("撤销这次修改", systemImage: "arrow.uturn.backward") }
+                }
+            } header: {
+                Text("让 AI 帮你改")
+            } footer: {
+                Text("改完会自动试运行，通过才替换上面的代码（不会自动保存）；不满意可以撤销。")
+            }
+            Section {
                 TextField("测试输入（可选）", text: $sample, axis: .vertical).lineLimit(1...4)
                 Button { test() } label: {
                     HStack(spacing: 8) {
@@ -405,7 +426,7 @@ struct SkillEditor: View {
                             Text(L10n.f("运行日志（{} 条）", "\(o.logs.count)"))
                         }
                     }
-                    Text(L10n.f("耗时 {} 毫秒", "\(o.ms)")).font(.caption).foregroundStyle(.secondary)
+                    if o.ms > 0 { Text(L10n.f("耗时 {} 毫秒", "\(o.ms)")).font(.caption).foregroundStyle(.secondary) }
                 }
             } header: {
                 Text("试运行")
@@ -444,6 +465,32 @@ struct SkillEditor: View {
             let r = await Skills.testAsync(c, s, timeout: 60)
             outcome = r
             testing = false
+            UINotificationFeedbackGenerator().notificationOccurred(r.ok ? .success : .error)
+        }
+    }
+
+    func revise() {
+        hideKeyboard()
+        let ask = edit.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !ask.isEmpty else { return }
+        revising = true
+        reviseStatus = L10n.tr("正在修改脚本…")
+        error = ""
+        let before = code
+        let s = sample
+        Task {
+            let r = await Skills.revise(code: Skills.clean(before), instruction: ask, sample: s) { msg in
+                DispatchQueue.main.async { reviseStatus = L10n.tr(msg) }
+            }
+            revising = false
+            if r.ok {
+                prevCode = before
+                code = r.code
+                edit = ""
+                outcome = ScriptEngine.Outcome(ok: true, output: r.out, logs: [], ms: 0)
+            } else {
+                error = L10n.tr("没改成功，原脚本没有变：") + r.out
+            }
             UINotificationFeedbackGenerator().notificationOccurred(r.ok ? .success : .error)
         }
     }
@@ -495,6 +542,22 @@ enum SkillsDoc {
     csvParse(文本)  csvStringify(二维数组)
     sleep(毫秒，最多 2000)  console.log(...)
     params：input 是 JSON 文本时自动解析成对象
+    env：{lang, tz, app, skill, now}
+
+    联网搜索与解析
+    webSearch(关键词) → [{title, url, snippet}]
+    askJSON(提示) → 对象    parseJSON(文本)  宽松解析
+    htmlText(html)  htmlLinks(html, 基准网址)  parseFeed(文本)
+    htmlSelect(html, 选择器, 基准网址?) → [{tag, id, cls, attrs, text, html, href, src}]
+      选择器：标签 #id .类 [属性=值] 空格 > + ~ 逗号 :first-child :nth-child() :not() :contains()
+    htmlFirst(html, 选择器)  htmlTables(html) → 二维数组  htmlMeta(html) → {title, description, image, …}
+
+    时间与提醒
+    parseTime("明早9点") → {ts, repeat, clock, rest}
+    remind(标题, "明早9点")
+
+    组合
+    runSkill(技能名, 输入) → 对方输出（最多嵌套 2 层，一次最多 5 个）
 
     支持 async / await，但没有 setTimeout；上面的函数都是同步的，直接调用即可。
     """

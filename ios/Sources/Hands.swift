@@ -29,14 +29,14 @@ enum Hands {
         if local { return s }
         s += "- plan {\"steps\":[\"步骤1\",\"步骤2\"],\"done\":0}：多步任务开始时先列计划，每完成几步再调用一次更新 done。界面会显示进度\n"
         if Flavor.scripting {
-            s += "- run_js {\"code\":\"JavaScript\"}：沙盒里运行代码（与技能同一套环境），console.log 输出，最后一个表达式的值也会返回。同步函数：httpGet/httpPost/fetchJSON/fetchText(url)、readPage(url) 网页正文、webSearch(词)→[{title,url,snippet}]、ask/askJSON(提示) 问大模型、htmlText/htmlLinks(html,基准网址)/parseFeed(RSS或Atom文本)、parseTime(\"明早9点\")、remind(标题,\"明早9点\")、store.get/set、sha256/md5/csvParse 等、URL、URLSearchParams。计算、日期推算、数据整理、统计排序、格式转换、解析 JSON 都写代码做，不要心算。顶层可以直接 return / await（结果用 return 或 console.log 给出）；fetch 也能用。报错会带行号，按行号改了再跑\n"
+            s += "- run_js {\"code\":\"JavaScript\"}：沙盒里运行代码（与技能同一套环境），console.log 输出，最后一个表达式的值也会返回。同步函数：httpGet/httpPost/fetchJSON/fetchText(url)、readPage(url) 网页正文、webSearch(词)→[{title,url,snippet}]、ask/askJSON(提示) 问大模型、htmlText/htmlLinks(html,基准网址)/parseFeed(RSS或Atom文本)、htmlSelect(html,CSS选择器,基准网址)→[{tag,text,html,href,src,attrs}]、htmlTables(html)→二维数组、htmlMeta(html)、runSkill(技能名,输入)、parseTime(\"明早9点\")、remind(标题,\"明早9点\")、store.get/set、sha256/md5/csvParse 等、URL、URLSearchParams。计算、日期推算、数据整理、统计排序、格式转换、解析 JSON 都写代码做，不要心算。顶层可以直接 return / await（结果用 return 或 console.log 给出）；fetch 也能用。报错会带行号，按行号改了再跑\n"
         }
         s += "- http_request {\"method\":\"GET\",\"url\":\"https://…\",\"headers\":{…},\"body\":\"…\"}：调用任意 https 接口（GET 直接执行，其他方法会先问用户）\n"
         s += "- create_file {\"name\":\"文件名.扩展名\",\"content\":\"内容\"}：生成文件（md txt csv json html pdf ics 等）放进工作区，并附在回复下方供预览分享。文章、表格、简历、代码、日历文件用它交付\n"
         s += "- read_file {\"name\":\"文件名\",\"offset\":0}：读工作区文件，一次最多 12000 字节，较长的用 offset 接着往后读；list_files {}；delete_file {\"name\":\"文件名\"}（删除会先问用户）\n"
         s += "- edit_file {\"name\":\"文件名\",\"mode\":\"append|prepend|replace\",\"content\":\"新内容\",\"find\":\"replace 时要被替换的原文\"}：修改工作区里已有的文件：在末尾追加、在开头插入、或把 find 精确替换成 content。改完会重新附在回复下方\n"
         if Flavor.scripting {
-            s += "- save_skill {\"name\":\"技能名\",\"desc\":\"用途\",\"sample\":\"测试输入\",\"code\":\"function(input){…return 字符串;}\"}：没有现成工具时，自己写一个可复用的脚本技能（可用 fetchJSON(url)、readPage(url)、webSearch、httpGet/httpPost、store、notify、remind、bark、ask、askJSON、parseFeed、htmlText、kbSearch、sha256 等同步函数），测试通过才保存，之后用 run_skill 调用\n"
+            s += "- save_skill {\"name\":\"技能名\",\"desc\":\"用途\",\"sample\":\"测试输入\",\"code\":\"function(input){…return 字符串;}\"}：没有现成工具时，自己写一个可复用的脚本技能（可用 fetchJSON(url)、readPage(url)、webSearch、httpGet/httpPost、store、notify、remind、bark、ask、askJSON、parseFeed、htmlText、htmlSelect、runSkill、kbSearch、sha256 等同步函数），测试通过才保存，之后用 run_skill 调用\n"
         }
         s += "- agenda {\"days\":3}：读取用户未来几天的日历日程和提醒事项（安排时间、问「我明天有什么事」时先用它）\n"
         s += "- timer {\"minutes\":10,\"title\":\"泡面\"}：倒计时，到点响铃（相对时间一律用它，不要自己算绝对时间）\n"
