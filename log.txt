@@ -1,0 +1,254 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-12 12:28:53.872 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10a2ba470] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-12 12:28:54.347 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10a2bfc30] activating connection: mach=true listener=false peer=false name=com.apple.metrickit.xpc
+2026-12-12 12:28:54.347 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10a2bfc30] failed to do a bootstrap look-up: xpc_error=[3: No such process]
+2026-12-12 12:28:54.347 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10a2bfc30] invalidated after a failed init
+2026-12-12 12:28:54.352 Df OSVIA[24800:10f8b] [com.apple.runningboard:connection] Initializing connection
+2026-12-12 12:28:54.352 Df OSVIA[24800:10f8b] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-12 12:28:54.352 Df OSVIA[24800:11077] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-12 12:28:54.352 Df OSVIA[24800:11077] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-12 12:28:54.352 Df OSVIA[24800:11077] [com.apple.xpc:connection] [0x10a2ba6e0] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-12 12:28:54.353 A  OSVIA[24800:110e3] (RunningBoardServices) didChangeInheritances
+2026-12-12 12:28:54.353 Df OSVIA[24800:11077] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-12 12:28:54.353 Df OSVIA[24800:11077] [com.apple.runningboard:connection] Identity resolved as app<com.Hao-Yi-Miao.TSTZ-Agent((null))>
+2026-12-12 12:28:54.357 Df OSVIA[24800:10f8b] [com.apple.UserNotifications:Connections] [com.Hao-Yi-Miao.TSTZ-Agent] Creating a user notification center
+2026-12-12 12:28:54.359 Df OSVIA[24800:10f8b] [com.apple.UserNotifications:Connections] [com.Hao-Yi-Miao.TSTZ-Agent] Setting 1 notification categories
+2026-12-12 12:28:54.625 Df OSVIA[24800:110e3] [com.apple.xpc:connection] [0x10a9b4000] activating connection: mach=true listener=false peer=false name=com.apple.metrickit.xpc
+2026-12-12 12:28:54.820 Df OSVIA[24800:110e3] [com.apple.xpc:connection] [0x10a9b4000] failed to do a bootstrap look-up: xpc_error=[3: No such process]
+2026-12-12 12:28:54.822 Df OSVIA[24800:110e3] [com.apple.xpc:connection] [0x10a9b4000] invalidated after a failed init
+2026-12-12 12:28:55.181 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10a9b4140] activating connection: mach=true listener=false peer=false name=com.apple.usernotifications.listener
+2026-12-12 12:28:55.248 A  OSVIA[24800:11077] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-12 12:28:55.536 Df OSVIA[24800:10f8b] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-12 12:28:55.536 Df OSVIA[24800:110e3] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-12 12:28:55.536 Df OSVIA[24800:110e3] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-12 12:28:55.536 Df OSVIA[24800:110e3] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x10a9c80f0>
+2026-12-12 12:28:55.537 Df OSVIA[24800:110e3] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x10a9c80f0>
+2026-12-12 12:28:55.539 Df OSVIA[24800:110e3] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x10a8551c0>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1026 (elapsed = 0).
+2026-12-12 12:28:55.539 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-12 12:28:55.557 Df OSVIA[24800:11077] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-12 12:28:55.557 Df OSVIA[24800:11077] [com.apple.xpc:connection] [0x10a9b4640] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-12 12:28:55.573 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-12 12:28:55.574 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-12 12:28:55.575 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-12 12:28:55.575 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-12 12:28:55.576 Df OSVIA[24800:10f8b] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-12 12:28:55.576 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-12 12:28:55.576 Df OSVIA[24800:10f8b] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-12 12:28:55.577 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-12 12:28:55.577 Df OSVIA[24800:10f8b] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-12 12:28:55.578 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-12 12:28:55.578 Df OSVIA[24800:10f8b] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x10a980800; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-12 12:28:55.579 Df OSVIA[24800:10f8b] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x10a858fa0 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-12 12:28:55.579 Df OSVIA[24800:10f8b] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x10a858fa0 com.apple.frontboard.systemappservices> sent handshake
+2026-12-12 12:28:55.579 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-12 12:28:55.579 Df OSVIA[24800:10f8b] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x10a981d20>
+2026-12-12 12:28:55.579 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-12 12:28:55.580 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-12 12:28:55.580 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-12 12:28:55.580 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-12 12:28:55.580 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-12 12:28:55.580 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-12 12:28:55.580 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-12 12:28:55.581 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-12 12:28:55.583 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-12 12:28:55.584 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-12 12:28:55.585 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-12 12:28:55.586 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-12 12:28:55.587 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-12 12:28:55.588 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-12 12:28:55.589 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-12 12:28:55.590 Df OSVIA[24800:110e3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-12 12:28:55.590 Df OSVIA[24800:11077] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-12 12:28:55.591 Df OSVIA[24800:11077] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-12 12:28:55.593 Df OSVIA[24800:11077] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-12 12:28:55.594 Df OSVIA[24800:11077] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-12 12:28:55.594 Df OSVIA[24800:11077] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-12 12:28:55.602 Df OSVIA[24800:10f8b] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x10a9b48c0> for initial
+2026-12-12 12:28:55.602 Df OSVIA[24800:10f8b] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x10a9b48c0> for CADisplay KVO
+2026-12-12 12:28:55.625 Df OSVIA[24800:10f8b] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-12 12:28:55.626 Df OSVIA[24800:10f8b] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-12 12:28:55.639 Df OSVIA[24800:10f8b] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-12 12:28:55.639 Df OSVIA[24800:10f8b] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-12 12:28:55.640 Df OSVIA[24800:10f8b] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-12 12:28:55.640 Df OSVIA[24800:10f8b] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-12 12:28:55.641 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-12 12:28:55.644 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-12 12:28:55.646 Df OSVIA[24800:10f8b] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-12 12:28:55.646 Df OSVIA[24800:10f8b] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-12 12:28:55.646 Df OSVIA[24800:10f8b] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-12 12:28:55.651 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10a9b4dc0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-12 12:28:55.709 A  OSVIA[24800:10f8b] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-12 12:28:55.859 E  OSVIA[24800:10f8b] [com.apple.UIKit:MenuBuilder] Inserted elements conflict with existing elements:
+
+Keyboard Shortcut (duplicate modifierFlags: command, input: ,):
+- Existing keyboard shortcut: <UIKeyCommand: 0x10aa7a920; title = OSVIA设置…; action: orderFrontPreferencesPanel:; input: ,; modifierFlags: Cmd>
+- Conflicting keyboard shortcut: <UIKeyCommand: 0x10d8480e0; title = 设置; action: _performMainMenuShortcutKeyCommand:; input: ,; modifierFlags: Cmd>
+Ensure all keyboard shortcuts are unique to avoid undefined behavior.
+
+Make a symbolic breakpoint at _UIMenuBuilderError to catch this in the debugger.
+2026-12-12 12:28:55.861 Df OSVIA[24800:10f8b] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-12 12:28:55.861 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10a9b5040] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-12 12:28:55.866 Df OSVIA[24800:11077] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-12 12:28:55.867 Df OSVIA[24800:10f8b] [com.apple.app_launch_measurement:ApplicationLaunch] alm_acquire_pageins_recording_assertion: acquired pageins recording assertion!
+2026-12-12 12:28:55.874 Df OSVIA[24800:10f8b] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Persistent SceneSession Map Update, expirationHandler: <__NSGlobalBlock__: 0x1e78c84e8>
+2026-12-12 12:28:55.874 Df OSVIA[24800:10f8b] [com.apple.UIKit:BackgroundTask] Reusing background assertion <BKSProcessAssertion: 0x10a9c80f0>
+2026-12-12 12:28:55.874 Df OSVIA[24800:10f8b] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x10a9c80f0>
+2026-12-12 12:28:55.874 Df OSVIA[24800:10f8b] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x10aaca000>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 1026 (elapsed = 0).
+2026-12-12 12:28:55.875 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-12 12:28:55.876 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.877 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.878 Df OSVIA[24800:10f8b] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x10aaccee0>; with scene: <UIWindowScene: 0x10a2b9520>
+2026-12-12 12:28:55.878 Df OSVIA[24800:10f8b] [com.apple.BacklightServices:scenes] 0x10d8a1290 setDelegate:<0x10d8a1050 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:com.Hao-Yi-Miao.TSTZ-Agent-default
+2026-12-12 12:28:55.879 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.880 Df OSVIA[24800:10f8b] [com.apple.UIKit:EventDeferring] [0x10aaccf50] Initialized with scene: <UIWindowScene: 0x10a2b9520>; behavior: <_UIEventDeferringBehavior_iOS: 0x10abad840>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-12 12:28:55.882 Df OSVIA[24800:11077] [com.apple.BackBoard:EventDelivery] BKSHIDEventObserver - connection activation
+2026-12-12 12:28:55.882 Df OSVIA[24800:10f8b] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x10a85e220; process scope; status: target> was:none
+2026-12-12 12:28:55.882 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-12 12:28:55.882 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x10a2b9520; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.Hao-Yi-Miao.TSTZ-Agent-default
+2026-12-12 12:28:55.882 Df OSVIA[24800:10f8b] [com.apple.UIKit:EventDeferring] [0x10aaccf50] Scene target of event deferring environments did update: scene: 0x10a2b9520; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-12 12:28:55.882 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10a2b9520; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.Hao-Yi-Miao.TSTZ-Agent-default
+2026-12-12 12:28:55.882 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Stack[KeyWindow] 0x10d8a0bd0: Taking no further action for migration from LastOneWins -> SystemShellManaged as there are no scenes
+2026-12-12 12:28:55.882 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-12 12:28:55.883 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x10a2b9520; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x10a2b9520: Window scene became target of keyboard environment
+2026-12-12 12:28:55.883 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.883 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.884 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.972 Df OSVIA[24800:10f8b] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627) Scene updated orientation preferences: none -> ( Pu Ll Lr )
+2026-12-12 12:28:55.981 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-12 12:28:55.981 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] UIWindowScene: 0x10a2b9520: Window became key in scene: UIWindow: 0x10a9d4400; contextId: 0x14D279F0: reason: UIWindowScene: 0x10a2b9520: Window requested to become key in scene: 0x10a9d4400
+2026-12-12 12:28:55.981 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Key window needs update: 1; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x10a2b9520; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x10a9d4400; reason: UIWindowScene: 0x10a2b9520: Window requested to become key in scene: 0x10a9d4400
+2026-12-12 12:28:55.981 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x10a9d4400; contextId: 0x14D279F0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.Hao-Yi-Miao.TSTZ-Agent-default
+2026-12-12 12:28:55.982 Df OSVIA[24800:10f8b] [com.apple.UIKit:EventDeferring] [0x10aaccf50] Begin local event deferring requested for token: 0x10a85d440; environments: 1; reason: UIWindowScene: 0x10a2b9520: Begin event deferring in keyboardFocus for window: 0x10a9d4400
+2026-12-12 12:28:55.984 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.984 Df OSVIA[24800:110e3] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x10a85e220; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.Hao-Yi-Miao.TSTZ-Agent-default; status: ancestor> was:target
+2026-12-12 12:28:55.987 Df OSVIA[24800:10f8b] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.Hao-Yi-Miao.TSTZ-Agent-default  persistentID: F9946D40-4AE6-4085-99B1-13B5776A4627
+2026-12-12 12:28:55.987 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-12 12:28:55.987 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-12 12:28:55.987 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-12 12:28:55.988 Df OSVIA[24800:10f8b] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-12 12:28:55.993 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:55.994 Df OSVIA[24800:110e3] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-12 12:28:56.000 Df OSVIA[24800:110e3] [com.apple.xpc:session] [0x10a9c9400] Session created.
+2026-12-12 12:28:56.000 Df OSVIA[24800:110e3] [com.apple.xpc:session] [0x10a9c9400] Session created from connection [0x10d90c8c0]
+2026-12-12 12:28:56.000 Df OSVIA[24800:110e3] [com.apple.xpc:connection] [0x10d90c8c0] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-12 12:28:56.000 Df OSVIA[24800:110e3] [com.apple.xpc:session] [0x10a9c9400] Session activated
+2026-12-12 12:28:56.003 A  OSVIA[24800:10f8b] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-12 12:28:56.392 Df OSVIA[24800:11077] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 2
+2026-12-12 12:28:56.393 Df OSVIA[24800:11077] [com.apple.UIKit:BackgroundTask] Ending task with identifier 2 and description: <_UIBackgroundTaskInfo: 0x10aaca000>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 1026 (elapsed = 1), _expireHandler: <__NSGlobalBlock__: 0x1e78c84e8>
+2026-12-12 12:28:56.394 Df OSVIA[24800:11077] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x10a9c80f0> (used by background task with identifier 2: <_UIBackgroundTaskInfo: 0x10aaca000>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 1026 (elapsed = 1))
+2026-12-12 12:28:56.574 Df OSVIA[24800:11270] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-12 12:28:56.574 Df OSVIA[24800:11270] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x10a8551c0>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1026 (elapsed = 1), _expireHandler: (null)
+2026-12-12 12:28:56.574 Df OSVIA[24800:11270] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x10a9c80f0> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x10a8551c0>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1026 (elapsed = 1))
+2026-12-12 12:28:56.574 Df OSVIA[24800:11270] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x10a9c80f0> for task identifier: 1
+2026-12-12 12:28:56.615 Df OSVIA[24800:110e3] [com.apple.xpc:connection] [0x10d90ca00] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-12 12:28:56.693 A  OSVIA[24800:11270] (RunningBoardServices) didChangeInheritances
+2026-12-12 12:28:57.310 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:57.311 Df OSVIA[24800:10f8b] [com.apple.securityd:secitemratelimit] Not internal release, disabling SIRL
+2026-12-12 12:28:57.312 Df OSVIA[24800:10f8b] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+2026-12-12 12:28:57.313 Df OSVIA[24800:10f8b] [com.apple.securityd:keychain] System Keychain Always Supported set via feature flag to disabled
+2026-12-12 12:28:57.314 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x10d90fc00] activating connection: mach=true listener=false peer=false name=com.apple.securityd
+2026-12-12 12:28:57.336 Df OSVIA[24800:10f8b] [com.apple.tokengenerationcore:ModelBundle] ModelBundle: Creating with preverified identifier: com.apple.fm.language.instruct_3b.fm_api_generic
+2026-12-12 12:28:57.379 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:57.380 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:57.380 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:57.381 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:57.381 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:57.381 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:57.409 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:57.410 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:57.410 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:57.411 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:57.412 Df OSVIA[24800:10f8b] [com.apple.tokengenerationcore:ModelBundle] ModelBundle: Creating with preverified identifier: com.apple.fm.language.instruct_3b.fm_api_generic
+2026-12-12 12:28:57.416 Df OSVIA[24800:11270] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:57.416 Df OSVIA[24800:11270] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:57.417 Df OSVIA[24800:11270] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:57.417 Df OSVIA[24800:11270] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:57.417 Df OSVIA[24800:11270] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:57.417 Df OSVIA[24800:11270] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:57.741 Df OSVIA[24800:10f8b] [PrototypeTools:domain] Not observing PTDefaults on customer install.
+2026-12-12 12:28:57.741 Df OSVIA[24800:11077] [com.apple.calls.callkit:Default] Call host has no calls
+2026-12-12 12:28:58.515 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:58.517 Df OSVIA[24800:10f8b] [com.apple.tokengenerationcore:ModelBundle] ModelBundle: Creating with preverified identifier: com.apple.fm.language.instruct_3b.fm_api_generic
+2026-12-12 12:28:58.522 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:58.523 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:58.523 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:58.523 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:58.523 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:58.523 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:58.523 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:58.524 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:58.525 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:58.525 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:58.525 Df OSVIA[24800:10f8b] [com.apple.tokengenerationcore:ModelBundle] ModelBundle: Creating with preverified identifier: com.apple.fm.language.instruct_3b.fm_api_generic
+2026-12-12 12:28:58.527 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:58.527 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:58.527 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:58.527 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:58.527 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:58.528 Df OSVIA[24800:110e3] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:59.367 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x1261a2800] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-12 12:28:59.407 A  OSVIA[24800:110e3] (RunningBoardServices) didChangeInheritances
+2026-12-12 12:28:59.424 Df OSVIA[24800:10f8b] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [11B7EC1A-AA19-4AAB-A232-781956019085] (reporting strategy default)>
+2026-12-12 12:28:59.424 Df OSVIA[24800:10f8b] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [3A652ED6-0286-4F66-921A-093BB5D42CB1] (reporting strategy default)>
+2026-12-12 12:28:59.424 Df OSVIA[24800:10f8b] [com.apple.network:activity] Set activity <nw_activity 50:1 [11B7EC1A-AA19-4AAB-A232-781956019085] (reporting strategy default)> as the global parent
+2026-12-12 12:28:59.427 Df OSVIA[24800:10f8b] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-12 12:28:59.430 A  OSVIA[24800:11077] (RunningBoardServices) didChangeInheritances
+2026-12-12 12:28:59.431 Df OSVIA[24800:10f8b] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.Hao-Yi-Miao.TSTZ-Agent-default  persistentID: F9946D40-4AE6-4085-99B1-13B5776A4627
+2026-12-12 12:28:59.432 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:59.433 Df OSVIA[24800:10f8b] [com.apple.BackgroundTasks:Framework] Handling app launch
+2026-12-12 12:28:59.459 Df OSVIA[24800:10f8b] [com.apple.UIKit:EventDeferring] [0x10aaccf50] Scene target of event deferring environments did update: scene: 0x10a2b9520; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-12 12:28:59.459 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10a2b9520; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.Hao-Yi-Miao.TSTZ-Agent-default
+2026-12-12 12:28:59.459 Df OSVIA[24800:10f8b] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-12 12:28:59.464 Df OSVIA[24800:10f8b] [com.apple.FrontBoard:SceneExtension] Realizing settings extension SBUISecureRenderingSettingsExtension on FBSSceneSettings
+2026-12-12 12:28:59.467 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:59.469 Df OSVIA[24800:10f8b] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10a2b9520> (F9946D40-4AE6-4085-99B1-13B5776A4627)
+2026-12-12 12:28:59.473 Df OSVIA[24800:10f8b] [com.apple.UserNotifications:Connections] [com.Hao-Yi-Miao.TSTZ-Agent] Setting 1 notification categories
+2026-12-12 12:28:59.477 Df OSVIA[24800:10f8b] [com.apple.chrono:widget] Creating WidgetCenter connection.
+2026-12-12 12:28:59.481 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x1261a3700] activating connection: mach=true listener=false peer=false name=com.apple.chrono.widgetcenterconnection
+2026-12-12 12:28:59.482 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:59.484 Df OSVIA[24800:10f8b] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.Hao-Yi-Miao.TSTZ-Agent-default  persistentID: F9946D40-4AE6-4085-99B1-13B5776A4627
+2026-12-12 12:28:59.484 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-12 12:28:59.484 Df OSVIA[24800:10f8b] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-12 12:28:59.488 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:28:59.489 Df OSVIA[24800:10f8b] [com.apple.tokengenerationcore:ModelBundle] ModelBundle: Creating with preverified identifier: com.apple.fm.language.instruct_3b.fm_api_generic
+2026-12-12 12:28:59.494 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:59.494 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:59.494 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] registering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:59.494 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.gms.availability.notification
+2026-12-12 12:28:59.494 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.os-eligibility-domain.change.greymatter
+2026-12-12 12:28:59.494 Df OSVIA[24800:11077] [com.apple.GenerativeModels:availability] deregistering darwin observer for name: com.apple.language.changed
+2026-12-12 12:28:59.499 Df OSVIA[24800:11077] [com.apple.chrono:widget] reloadTimelines(ofKind:) - reloaded timelines of kind 'OSVIAToday'
+2026-12-12 12:28:59.499 Df OSVIA[24800:10f8b] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-12 12:28:59.619 Df OSVIA[24800:10f8b] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-12 12:28:59.637 Df OSVIA[24800:10f8b] [com.apple.xpc:connection] [0x1261a1a40] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-12 12:28:59.645 Df OSVIA[24800:10f8b] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-12 12:28:59.647 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-12 12:28:59.647 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <(null): 0x0; > force:Y
+2026-12-12 12:28:59.652 Df OSVIA[24800:110e3] [com.apple.BoardServices:XPCErrors] [C:3] Alloc com.apple.sessionservices
+2026-12-12 12:28:59.653 Df OSVIA[24800:110e3] [com.apple.xpc:connection] [0x1261a0dc0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-12 12:28:59.655 Df OSVIA[24800:10f8b] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-12 12:28:59.660 Df OSVIA[24800:110e3] [com.apple.activitykit:pushToken] Activated ActivityPushTokenClient connection
+2026-12-12 12:28:59.672 Df OSVIA[24800:110e3] [com.apple.activitykit:outputClient] Activated ActivityOutputClient connection
+2026-12-12 12:28:59.692 Df OSVIA[24800:110e3] [com.apple.activitykit:activityClient] Activated ActivityClient connection
+2026-12-12 12:28:59.701 Df OSVIA[24800:10f8b] [com.apple.network:activity] <nw_activity 50:1 [11B7EC1A-AA19-4AAB-A232-781956019085] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 8652ms
+2026-12-12 12:28:59.703 Df OSVIA[24800:10f8b] [com.apple.network:activity] <nw_activity 50:2 [3A652ED6-0286-4F66-921A-093BB5D42CB1] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 8653ms
+2026-12-12 12:28:59.703 Df OSVIA[24800:10f8b] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [11B7EC1A-AA19-4AAB-A232-781956019085] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-12 12:28:59.703 Df OSVIA[24800:10f8b] [com.apple.network:activity] Unset the global parent activity
+2026-12-12 12:28:59.703 Df OSVIA[24800:10f8b] [com.apple.app_launch_measurement:ApplicationLaunch] alm_release_pageins_recording_assertion: releasing pageins recording assertion
+2026-12-12 12:28:59.734 Df OSVIA[24800:110e1] [com.apple.activitykit:pushToken] Push tokens changed: [:]
+2026-12-12 12:28:59.743 Df OSVIA[24800:110e3] [com.apple.activitykit:outputClient] Fetched descriptors for content states: []
+2026-12-12 12:28:59.757 Df OSVIA[24800:110e3] [com.apple.BoardServices:XPCErrors] [C:4] Alloc com.apple.alarmkitservices
+2026-12-12 12:28:59.757 Df OSVIA[24800:110e3] [com.apple.xpc:connection] [0x1261a1040] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-12 12:28:59.759 Df OSVIA[24800:110e3] [com.apple.AlarmKit:client] Activated connection
+2026-12-12 12:28:59.807 Df OSVIA[24800:110e3] [com.apple.activitykit:outputClient] Fetched descriptors for content states: []
+2026-12-12 12:29:00.386 A  OSVIA[24800:1126d] (RunningBoardServices) didChangeInheritances
+2026-12-12 12:29:02.248 A  OSVIA[24800:10f8b] (Security) SecItemCopyMatching_ios
+2026-12-12 12:29:02.251 Df OSVIA[24800:11270] [com.apple.corespotlight:index] ((null)) deleteSearchableItemsWithDomainIdentifiers, protectionClass:(null), domainIdentifiers number:1
+2026-12-12 12:29:02.251 A  OSVIA[24800:11270] (CoreSpotlight) delete-domains
+2026-12-12 12:29:02.280 Df OSVIA[24800:11270] [com.apple.corespotlight:index] CSInlineDonation:com.Hao-Yi-Miao.TSTZ-Agent: Skipping donation (feature flag disabled)
+2026-12-12 12:29:02.280 Df OSVIA[24800:11270] (CoreSpotlight) sConnectionName: com.apple.spotlight.IndexAgent
+2026-12-12 12:29:02.280 Df OSVIA[24800:11270] (CoreSpotlight) Start service name com.apple.spotlight.IndexAgent
+2026-12-12 12:29:02.280 Df OSVIA[24800:11270] [com.apple.xpc:connection] [0x1261a0b40] activating connection: mach=true listener=false peer=false name=com.apple.spotlight.IndexAgent
+2026-12-12 12:29:03.102 A  OSVIA[24800:11270] (CoreSpotlight) index-items
+2026-12-12 12:29:03.122 Df OSVIA[24800:11270] [com.apple.corespotlight:index] CSInlineDonation:com.Hao-Yi-Miao.TSTZ-Agent: Skipping donation (feature flag disabled)
