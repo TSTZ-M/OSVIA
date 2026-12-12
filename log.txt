@@ -1,0 +1,15 @@
+** TEST EXECUTE SUCCEEDED **
+** TEST SUCCEEDED **
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditChat]' passed (189.270 seconds).
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditChat]' started.
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditDrawer]' passed (107.127 seconds).
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditDrawer]' started.
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditMorePages]' passed (131.914 seconds).
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditMorePages]' started.
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditPages]' passed (132.292 seconds).
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditPages]' started.
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditSheets]' passed (104.060 seconds).
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testAuditSheets]' started.
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testHighContrast]' passed (67.033 seconds).
+Test Case '-[OSVIAUITests.AccessibilityAuditTests testHighContrast]' started.
+0c376553387ac9f9e5c84f4823e4005c67c1c252 EXIT=0
