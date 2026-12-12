@@ -163,6 +163,20 @@ enum ShotHooks {
         check("脚本-取代码", Skills.clean(Skills.extractCode("好的：\n```js\nfunction(input){return 1}\n```\n说明")) == "function(input){return 1}"
               && Skills.extractCode("改好了 function(i){return 2}") == "function(i){return 2}" && Skills.extractCode("return input") == "return input"
               && Skills.clean(Skills.extractCode("```\nfunction(){return 3}")) == "function(){return 3}")
+        // 脚本调用本机工具：白名单、次数上限、试运行不真的写入。放到后台线程跑，把主线程让给工具执行
+        func bg(_ code: String, name: String = "~selftest") async -> String {
+            await Task.detached { ScriptEngine.run(code: code, input: "", name: name).output }.value
+        }
+        let tlOK = await bg("function(){return tool('calc', {expr:'2+3*4'}) + '|' + tool('now').length}")
+        let tlDeny = await bg("function(){try{tool('mail_send',{});return 'noerr'}catch(e){return e.message}}")
+        let tlQuota = await bg("function(){var n=0;try{for(var i=0;i<12;i++){tool('calc',{expr:'1+1'});n++}}catch(e){return n+'|'+e.message}return 'noerr'}")
+        let tlTrial = await bg("function(){return tool('add_reminder',{time:'2030-01-01T09:00',title:'x'})}", name: Skills.testName)
+        let tlWrites = await bg("function(){var n=0;try{for(var i=0;i<4;i++){tool('create_file',{name:'a.txt',content:'b'});n++}}catch(e){return n+'|'+e.message}return 'noerr'}", name: Skills.testName)
+        let tlBad = await bg("function(){try{tool('calc',{expr:'((('});return 'noerr'}catch(e){return e.message.slice(0,8)}}")
+        check("脚本-调用工具", !Flavor.scripting || (tlOK.hasPrefix("2+3*4 = 14|") && (Int(tlOK.dropFirst("2+3*4 = 14|".count)) ?? 0) > 10
+              && tlDeny.hasPrefix("脚本不能调用工具「mail_send」") && tlQuota == "10|一次运行最多调用 10 次工具"
+              && tlTrial == "（试运行：没有真正执行 add_reminder）" && tlWrites.hasPrefix("3|一次运行最多执行 3 次写入类工具") && tlBad == "工具「calc」"),
+              "\(tlOK) | \(tlDeny) | \(tlQuota) | \(tlTrial) | \(tlWrites) | \(tlBad)")
         let l1 = ScriptEngine.run(code: "function(input) {\n  var a = 1;\n  return a.b.c;\n}", input: "", name: "~selftest").output
         let l2 = ScriptEngine.run(code: "var a = 1;\nreturn a.b.c;", input: "", name: "~selftest").output
         let l3 = ScriptEngine.runSnippet("var a = 1;\nconsole.log(a.b.c)").output

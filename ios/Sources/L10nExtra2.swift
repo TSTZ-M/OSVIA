@@ -708,5 +708,7 @@ RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS /
 联网搜索，读前两个结果，让大模型归纳要点 ⇒ Search the web, read the top two results, and let the model summarize
 链接预览 ⇒ Link preview
 取网页的标题、描述、站点和封面图 ⇒ Get a page's title, description, site and cover image
+每日简报 ⇒ Daily brief
+读取日程和天气，整理成一条通知（配合定时运行） ⇒ Read today's agenda and weather and turn them into one notification (use with scheduled runs)
 """#
 }

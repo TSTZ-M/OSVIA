@@ -43,6 +43,7 @@ enum Skills {
     htmlSelect(html, CSS选择器, 基准网址?)：按选择器取网页元素，返回 [{tag, id, cls, attrs, text, html, href, src}]，href/src 已按基准网址补全。选择器支持 标签、#id、.类、[属性]、[属性=值]（也有 ^= $= *=）、空格、>、+、~、逗号、:first-child、:last-child、:nth-child(n/odd/even)、:not(…)、:contains(文字)。htmlFirst(html, 选择器) 返回第一个或 null。
     htmlTables(html)：返回每个表格的二维文本数组；htmlMeta(html)：返回 {title, description, image, url, site, lang, author}。抓网页先用 httpGet(url).body 拿到 html，再用 htmlSelect 取内容，比写正则可靠。
     runSkill(技能名, 输入)：调用另一个已保存的技能，返回它的输出文本，出错会抛异常（最多嵌套 2 层、一次最多 5 个）。env：{lang, tz, app, skill, now}。
+    tool(工具名, 参数对象)：调用本机工具，返回文字结果，出错会抛异常（一次最多 10 次，其中写入类最多 3 次，试运行时写入类不会真的执行）。读取类：now {}、calc {expr}、agenda {days}（日历日程和提醒事项）、weather {city?}、device {}（电量存储）、search_memory {q}、list_files {}、read_file {name}。写入类：add_reminder / add_event / set_alarm {time:"yyyy-MM-dd'T'HH:mm", title, ...}、create_file {name, content}、copy_text {text}。读日历、查天气再整理成通知，用 tool 而不是自己拼网络请求。
     console.log 用于调试。必须有返回值。不要输出解释。
     """
 
@@ -211,6 +212,24 @@ enum Skills {
                    var pages = hits.slice(0, 2).map(function(h) { return h.title + "\\n" + readPage(h.url).slice(0, 2500); });
                    var answer = ask("根据下面的资料回答问题「" + q + "」，简洁，给出要点：\\n\\n" + pages.join("\\n\\n---\\n\\n"));
                    return answer + "\\n\\n来源：\\n" + hits.map(function(h) { return "· " + h.url; }).join("\\n");
+                 }
+                 """),
+        Template(id: "brief", icon: "sun.max", title: "每日简报", desc: "读取日程和天气，整理成一条通知（配合定时运行）", sample: "",
+                 code: """
+                 function(input) {
+                   function safe(name, args) {
+                     try { return tool(name, args); } catch (e) { return ""; }
+                   }
+                   var city = input.trim();
+                   var info = [
+                     safe("now", {}),
+                     safe("weather", city ? { city: city } : {}),
+                     safe("agenda", { days: 1 })
+                   ].filter(Boolean).join("\\n\\n");
+                   var brief = ask("把下面的信息整理成早晨简报，三五句话：先说今天最重要的安排，再说天气和穿衣建议，没有的信息不要编。\\n\\n" + info);
+                   if (!brief) return info;
+                   notify("今日简报", brief.slice(0, 150));
+                   return brief;
                  }
                  """),
         Template(id: "meta", icon: "link", title: "链接预览", desc: "取网页的标题、描述、站点和封面图", sample: "https://www.apple.com",
