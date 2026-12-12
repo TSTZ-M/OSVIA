@@ -9,6 +9,8 @@ final class ScriptBox: @unchecked Sendable {
     private var lines: [String] = []
     var http = 0
     var asks = 0
+    var tools = 0
+    var writes = 0
     var notes = 0
     var slept = 0
     var subs = 0
@@ -29,6 +31,7 @@ final class ScriptBox: @unchecked Sendable {
 // 跨线程交接结果用，避免闭包直接修改外面的变量
 private final class Slot: @unchecked Sendable {
     var text = ""
+    var ok = true
     var hits: [[String: String]] = []
     var data: Data?
     var resp: URLResponse?
@@ -45,6 +48,21 @@ enum ScriptEngine {
 
     static let maxHTTP = 20
     static let maxAsk = 3
+    // 脚本能调用的本机工具：只放读取类和少数写入类。邮件、MCP、网络请求、删除类不开放
+    static let scriptTools: Set<String> = ["now", "calc", "agenda", "weather", "device", "search_memory", "list_files", "read_file",
+                                           "create_file", "add_reminder", "add_event", "set_alarm", "copy_text"]
+    static let writeTools: Set<String> = ["create_file", "add_reminder", "add_event", "set_alarm", "copy_text"]
+    static let maxTools = 10    // 一次运行最多调用工具的次数
+    static let maxWrites = 3    // 其中写入类最多几次
+
+    // 在主线程上执行工具并取回文字结果。不是对话在跑时，顺手收掉工具弄出来的灵动岛
+    @MainActor private static func runTool(_ n: String, json: String) async -> (String, Bool) {
+        let args = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+        let wasBusy = Agent.shared.busy
+        let r = await AgentTools.run(ToolCall(name: n, args: args), trace: Tracer(UUID()), cloud: false)
+        if !wasBusy { Live.sweep() }
+        return (r.text, r.ok)
+    }
     static let maxNotify = 3
     static let maxDepth = 2     // 技能调用技能：最多嵌套两层
     static let maxSubs = 5      // 一次运行最多调用其他技能的次数
@@ -400,6 +418,7 @@ enum ScriptEngine {
       var cn=__pick(root,'link[rel=canonical]')[0];if(cn&&cn.a.href&&!m.url)m.url=cn.a.href;
       return m;
     }
+    function tool(n,a){return __tool(String(n),a==null?'{}':(typeof a==='string'?a:JSON.stringify(a)))}
     function runSkill(n,i){return __runSkill(String(n),i==null?'':(typeof i==='string'?i:JSON.stringify(i)))}
     var env=Object.assign({now:Date.now()},__env);
     """#
@@ -638,6 +657,34 @@ enum ScriptEngine {
             for l in r.logs.prefix(20) { box.log("[\(n)] " + l) }
             return r.ok ? r.output : raise("技能「\(n)」出错：" + r.output)
         }
+        // 调用本机工具：tool("agenda", {days: 3}) 返回文字结果；不在白名单、超次数、工具报错都会抛异常
+        let toolB: @convention(block) (String, String) -> String = { n, j in
+            func raise(_ m: String) -> String {
+                if let c = JSContext.current() { c.exception = JSValue(newErrorFromMessage: m, in: c) }
+                return ""
+            }
+            guard Flavor.scripting else { return raise("此版本不支持脚本技能") }
+            guard scriptTools.contains(n) else { return raise("脚本不能调用工具「\(n)」。可用：" + scriptTools.sorted().joined(separator: "、")) }
+            guard box.tools < maxTools else { return raise("一次运行最多调用 \(maxTools) 次工具") }
+            let isWrite = writeTools.contains(n)
+            if isWrite {
+                guard box.writes < maxWrites else { return raise("一次运行最多执行 \(maxWrites) 次写入类工具（\(writeTools.sorted().joined(separator: "、"))）") }
+                box.writes += 1
+            }
+            box.tools += 1
+            // 试运行不真的写入（不会建出日程、提醒、文件）
+            if isWrite, name == Skills.testName { return "（试运行：没有真正执行 \(n)）" }
+            let slot = Slot()
+            let sem = DispatchSemaphore(value: 0)
+            Task.detached {
+                let r = await runTool(n, json: String(j.prefix(20_000)))
+                slot.text = r.0
+                slot.ok = r.1
+                sem.signal()
+            }
+            guard sem.wait(timeout: .now() + 40) == .success else { return raise("工具「\(n)」超时") }
+            return slot.ok ? slot.text : raise("工具「\(n)」出错：" + slot.text)
+        }
         // 运行环境：语言、时区、App 版本、当前技能名
         let envD: [String: Any] = [
             "lang": Locale.preferredLanguages.first ?? "zh-Hans",
@@ -746,7 +793,7 @@ enum ScriptEngine {
         set("base64", b64B); set("unbase64", unb64B); set("uuid", uuidB); set("secureRandom", randB)
         set("formatDate", dateB); set("csvParse", csvInB); set("csvStringify", csvOutB); set("sleep", sleepB)
         set("webSearch", searchB); set("parseTime", timeB); set("remind", remindB)
-        set("__runSkill", subB); set("__env", envD)
+        set("__runSkill", subB); set("__env", envD); set("__tool", toolB)
         set("__input", input); set("__chk", chkB)
         ctx.evaluateScript(prelude, withSourceURL: URL(string: preludeSrc))
         ctx.evaluateScript(prelude2, withSourceURL: URL(string: preludeSrc))

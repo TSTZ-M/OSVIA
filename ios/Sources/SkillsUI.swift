@@ -559,6 +559,12 @@ enum SkillsDoc {
     组合
     runSkill(技能名, 输入) → 对方输出（最多嵌套 2 层，一次最多 5 个）
 
+    本机工具
+    tool(工具名, 参数) → 文字结果，出错抛异常（一次最多 10 次，写入类最多 3 次）
+      读取：now  calc {expr}  agenda {days}  weather {city}  device  search_memory {q}  list_files  read_file {name}
+      写入：add_reminder / add_event / set_alarm {time, title}  create_file {name, content}  copy_text {text}
+      试运行时写入类不会真的执行
+
     支持 async / await，但没有 setTimeout；上面的函数都是同步的，直接调用即可。
     """
 }
