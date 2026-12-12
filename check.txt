@@ -1,0 +1,16 @@
+13-1-plan.png 2064x2752 alpha=no
+13-2-calc.png 2064x2752 alpha=no
+13-3-write.png 2064x2752 alpha=no
+13-4-tools.png 2064x2752 alpha=no
+13-5-drawer.png 2064x2752 alpha=no
+6.3-1-plan.png 1206x2622 alpha=no
+6.3-2-calc.png 1206x2622 alpha=no
+6.3-3-write.png 1206x2622 alpha=no
+6.3-4-tools.png 1206x2622 alpha=no
+6.3-5-drawer.png 1206x2622 alpha=no
+6.9-1-plan.png 1320x2868 alpha=no
+6.9-2-calc.png 1320x2868 alpha=no
+6.9-3-write.png 1320x2868 alpha=no
+6.9-4-tools.png 1320x2868 alpha=no
+6.9-5-drawer.png 1320x2868 alpha=no
+0c376553387ac9f9e5c84f4823e4005c67c1c252
