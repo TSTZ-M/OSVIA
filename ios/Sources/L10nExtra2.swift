@@ -687,5 +687,26 @@ AI 摘要会占用内置 AI 的每日额度。 ⇒ AI summaries count toward the
 测试备用线路 ⇒ Test backup route
 主线路遇到限流、额度用完、服务故障或超时，会自动改用这里的服务商重新回答，不用你操作。密钥只保存在本机钥匙串；开启授权后内容才会发给它。 ⇒ If the main provider hits a rate limit, runs out of quota, fails or times out, the answer is retried with this provider automatically. The key stays in this phone’s Keychain; content is sent to it only after you grant permission.
 连接失败：请先填好备用服务商的密钥，并开启授权 ⇒ Connection failed: enter the backup provider’s key and grant permission first
+想怎么改？比如：失败时重试一次、结果按时间排序 ⇒ What to change? e.g. retry once on failure, sort by time
+让 AI 修改并试运行 ⇒ Edit with AI and test
+让 AI 帮你改 ⇒ Edit with AI
+撤销这次修改 ⇒ Undo this change
+改完会自动试运行，通过才替换上面的代码（不会自动保存）；不满意可以撤销。 ⇒ The edit is test-run automatically and only replaces the code above if it passes (nothing is saved automatically). You can undo it.
+正在修改脚本… ⇒ Editing the script…
+正在修复脚本（第 {} 次尝试）… ⇒ Fixing the script (attempt {})…
+正在测试运行… ⇒ Test running…
+没改成功，原脚本没有变： ⇒ Couldn't make the change; the original script is unchanged: 
+模型没有返回内容 ⇒ The model returned nothing
+模型没有返回代码 ⇒ The model returned no code
+网页抓取 ⇒ Web scraper
+按 CSS 选择器取网页内容：「网址 | 选择器」 ⇒ Extract page content by CSS selector: "URL | selector"
+网页表格提取 ⇒ Web table extractor
+把网页里的第一个表格取出来，转成 CSV ⇒ Pull the first table from a page as CSV
+订阅新内容提醒 ⇒ New-post alerts
+RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS / Atom posts (use with scheduled runs)
+搜索并总结 ⇒ Search and summarize
+联网搜索，读前两个结果，让大模型归纳要点 ⇒ Search the web, read the top two results, and let the model summarize
+链接预览 ⇒ Link preview
+取网页的标题、描述、站点和封面图 ⇒ Get a page's title, description, site and cover image
 """#
 }

@@ -40,6 +40,9 @@ enum Skills {
     htmlText(html)：网页转纯文本；htmlLinks(html, 基准网址)：返回 [{text, href}]；parseFeed(文本)：解析 RSS/Atom，返回 [{title, link, date(毫秒), summary}]。
     parseTime("明早9点")：返回 {ts(毫秒), repeat(0一次/1每天/7每周), clock, rest}，认不出为 null；remind(标题, "明早9点")：设一条本机提醒，返回是否成功。
     URL、URLSearchParams、atob/btoa、structuredClone 可以直接用。
+    htmlSelect(html, CSS选择器, 基准网址?)：按选择器取网页元素，返回 [{tag, id, cls, attrs, text, html, href, src}]，href/src 已按基准网址补全。选择器支持 标签、#id、.类、[属性]、[属性=值]（也有 ^= $= *=）、空格、>、+、~、逗号、:first-child、:last-child、:nth-child(n/odd/even)、:not(…)、:contains(文字)。htmlFirst(html, 选择器) 返回第一个或 null。
+    htmlTables(html)：返回每个表格的二维文本数组；htmlMeta(html)：返回 {title, description, image, url, site, lang, author}。抓网页先用 httpGet(url).body 拿到 html，再用 htmlSelect 取内容，比写正则可靠。
+    runSkill(技能名, 输入)：调用另一个已保存的技能，返回它的输出文本，出错会抛异常（最多嵌套 2 层、一次最多 5 个）。env：{lang, tz, app, skill, now}。
     console.log 用于调试。必须有返回值。不要输出解释。
     """
 
@@ -152,6 +155,73 @@ enum Skills {
                    notify("提醒", text);
                    bark("提醒", text);
                    return "已发送：" + text;
+                 }
+                 """),
+        Template(id: "scrape", icon: "scope", title: "网页抓取", desc: "按 CSS 选择器取网页内容：「网址 | 选择器」", sample: "https://news.ycombinator.com | .titleline > a",
+                 code: """
+                 function(input) {
+                   var parts = input.split("|");
+                   var url = parts[0].trim(), sel = (parts[1] || "a").trim();
+                   if (!url) return "格式：网址 | CSS选择器";
+                   var r = httpGet(url);
+                   if (!r.ok) return "请求失败：" + (r.error || r.status);
+                   var list = htmlSelect(r.body, sel, url, 20);
+                   if (!list.length) return "没有匹配「" + sel + "」的元素";
+                   return list.map(function(e, i) {
+                     return (i + 1) + ". " + e.text + (e.href ? "\\n   " + e.href : "");
+                   }).join("\\n");
+                 }
+                 """),
+        Template(id: "tables", icon: "tablecells.badge.ellipsis", title: "网页表格提取", desc: "把网页里的第一个表格取出来，转成 CSV", sample: "https://en.wikipedia.org/wiki/ISO_4217",
+                 code: """
+                 function(input) {
+                   var r = httpGet(input.trim());
+                   if (!r.ok) return "请求失败：" + (r.error || r.status);
+                   var tables = htmlTables(r.body);
+                   if (!tables.length) return "页面里没有表格";
+                   var t = tables[0];
+                   return "共 " + tables.length + " 个表格，第一个 " + t.length + " 行：\\n" + csvStringify(t.slice(0, 50));
+                 }
+                 """),
+        Template(id: "rss", icon: "dot.radiowaves.up.forward", title: "订阅新内容提醒", desc: "RSS / Atom 有新文章就通知（配合定时运行）", sample: "https://hnrss.org/frontpage",
+                 code: """
+                 function(input) {
+                   var url = input.trim();
+                   if (!url) return "请输入 RSS / Atom 地址";
+                   var r = httpGet(url);
+                   if (!r.ok) return "请求失败：" + (r.error || r.status);
+                   var items = parseFeed(r.body);
+                   if (!items.length) return "没有解析到条目";
+                   var seen = store.get("seen:" + url, []);
+                   var fresh = items.filter(function(x) { return seen.indexOf(x.link) < 0; });
+                   store.set("seen:" + url, items.map(function(x) { return x.link; }).slice(0, 100));
+                   if (!seen.length) return "已订阅，当前最新：\\n" + items.slice(0, 3).map(function(x) { return "· " + x.title; }).join("\\n");
+                   if (!fresh.length) return "没有新内容";
+                   notify("有 " + fresh.length + " 条新内容", fresh[0].title);
+                   return fresh.slice(0, 10).map(function(x) { return "· " + x.title + "\\n  " + x.link; }).join("\\n");
+                 }
+                 """),
+        Template(id: "research", icon: "magnifyingglass.circle", title: "搜索并总结", desc: "联网搜索，读前两个结果，让大模型归纳要点", sample: "iPhone 电池健康怎么保养",
+                 code: """
+                 function(input) {
+                   var q = input.trim();
+                   if (!q) return "请输入要查的问题";
+                   var hits = webSearch(q).slice(0, 4);
+                   if (!hits.length) return "没有搜到结果";
+                   var pages = hits.slice(0, 2).map(function(h) { return h.title + "\\n" + readPage(h.url).slice(0, 2500); });
+                   var answer = ask("根据下面的资料回答问题「" + q + "」，简洁，给出要点：\\n\\n" + pages.join("\\n\\n---\\n\\n"));
+                   return answer + "\\n\\n来源：\\n" + hits.map(function(h) { return "· " + h.url; }).join("\\n");
+                 }
+                 """),
+        Template(id: "meta", icon: "link", title: "链接预览", desc: "取网页的标题、描述、站点和封面图", sample: "https://www.apple.com",
+                 code: """
+                 function(input) {
+                   var url = input.trim();
+                   var r = httpGet(url);
+                   if (!r.ok) return "请求失败：" + (r.error || r.status);
+                   var m = htmlMeta(r.body);
+                   var img = m.image ? new URL(m.image, url).href : "";
+                   return [m.title, m.description, m.site && ("站点：" + m.site), img && ("图片：" + img)].filter(Boolean).join("\\n");
                  }
                  """)
     ]
@@ -396,6 +466,45 @@ enum Skills {
             err = r.output
         }
         return ("", false, err)
+    }
+
+    // 模型回复里取出代码：优先第一个 ``` 围栏里的内容，其次从第一个 function 开始，都没有就原样
+    static func extractCode(_ t: String) -> String {
+        if let a = t.range(of: "```") {
+            let rest = t[a.upperBound...]
+            let body = rest.drop(while: { $0 != "\n" }).dropFirst()   // 跳过 ```js 这一行
+            if let b = body.range(of: "```") { return String(body[..<b.lowerBound]) }
+            return String(body)
+        }
+        if let f = t.range(of: "function") { return String(t[f.lowerBound...]) }
+        return t
+    }
+
+    // 用一句话修改已有脚本：改完自动试运行，报错就把结果交回模型修复（最多 3 次）。不保存，由编辑器决定是否采用
+    static func revise(code: String, instruction: String, sample: String, progress: @escaping (String) -> Void) async -> (code: String, ok: Bool, out: String) {
+        guard Flavor.scripting else { return (code, false, "此版本不支持脚本技能") }
+        var last = ""
+        var err = ""
+        for attempt in 1...3 {
+            progress(attempt == 1 ? "正在修改脚本…" : "正在修复脚本（第 \(attempt) 次尝试）…")
+            var prompt = "已有的脚本：\n" + code + "\n\n修改要求：" + instruction
+                + "\n\n输出修改后的完整脚本（形式 function(input){ ... return 结果; }），保留原有功能，只输出代码，不要解释，不要 Markdown 围栏。"
+            if attempt > 1 { prompt += "\n\n上次修改后的代码：\n" + last + "\n运行结果：" + err + "\n请修复后重新输出完整脚本。" }
+            guard let text = await AI.oneShot(rules, prompt, maxTokens: 2000) else {
+                err = "模型没有返回内容"
+                continue
+            }
+            last = clean(extractCode(text))
+            guard !last.isEmpty else {
+                err = "模型没有返回代码"
+                continue
+            }
+            progress("正在测试运行…")
+            let r = await testAsync(last, sample, timeout: 45)
+            if r.ok { return (last, true, r.output) }
+            err = r.output
+        }
+        return (code, false, err)
     }
 
     // 导入技能包：[{"name","desc","code"}]，也接受单个对象；返回导入数量

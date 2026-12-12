@@ -11,6 +11,7 @@ final class ScriptBox: @unchecked Sendable {
     var asks = 0
     var notes = 0
     var slept = 0
+    var subs = 0
 
     func log(_ s: String) {
         lock.lock()
@@ -45,6 +46,8 @@ enum ScriptEngine {
     static let maxHTTP = 20
     static let maxAsk = 3
     static let maxNotify = 3
+    static let maxDepth = 2     // 技能调用技能：最多嵌套两层
+    static let maxSubs = 5      // 一次运行最多调用其他技能的次数
 
     // MARK: 一段 JS 里把原生函数包装成顺手的写法
     private static let prelude = """
@@ -82,9 +85,9 @@ enum ScriptEngine {
         return T.hasOwnProperty(e)?T[e]:m});
     }
     function htmlText(h){
-      h=String(h==null?'':h);
+      h=String(h==null?'':h).slice(0,600000);
       h=h.replace(/<(script|style|noscript|template|svg)[\s\S]*?<\/\1>/gi,' ').replace(/<!--[\s\S]*?-->/g,' ');
-      h=h.replace(/<\/(?:p|div|li|tr|h[1-6]|section|article|blockquote|pre|ul|ol|table)>|<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ');
+      h=h.replace(/<\/(?:p|div|li|tr|h[1-6]|section|article|blockquote|pre|ul|ol|table)>|<br\s*\/?>/gi,'\n').replace(/<[^<>]*>/g,' ');
       return __ent(h).replace(/[ \t ]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
     }
     function __dots(p){
@@ -190,6 +193,215 @@ enum ScriptEngine {
       try{return JSON.parse(t.slice(a,b+1))}catch(e){return null}
     }
     function askJSON(p,s){return parseJSON(ask(String(p)+'\n只输出一个合法的 JSON，不要解释，不要 Markdown 代码块。',s||'你是严谨的数据提取助手，只输出 JSON。'))}
+    """#
+
+    // 网页选择器：htmlSelect / htmlFirst / htmlTables / htmlMeta（宽松 HTML 解析 + CSS 选择器），依赖 prelude2 里的 __ent / __resolve
+    private static let prelude3 = #"""
+    var __VOID={area:1,base:1,br:1,col:1,embed:1,hr:1,img:1,input:1,link:1,meta:1,param:1,source:1,track:1,wbr:1};
+    var __RAWT={script:1,style:1,textarea:1,title:1};
+    var __PCLOSE={address:1,article:1,aside:1,blockquote:1,div:1,dl:1,fieldset:1,figure:1,footer:1,form:1,h1:1,h2:1,h3:1,h4:1,h5:1,h6:1,header:1,hr:1,main:1,nav:1,ol:1,pre:1,section:1,table:1,ul:1};
+    var __CLOSES={li:{li:1},dt:{dt:1,dd:1},dd:{dt:1,dd:1},p:{p:1},tr:{td:1,th:1,tr:1},td:{td:1,th:1},th:{td:1,th:1},option:{option:1},thead:{tbody:1,tr:1,td:1,th:1},tbody:{thead:1,tbody:1,tr:1,td:1,th:1}};
+    var __BLOCK={address:1,article:1,aside:1,blockquote:1,dd:1,div:1,dl:1,dt:1,fieldset:1,figcaption:1,figure:1,footer:1,form:1,h1:1,h2:1,h3:1,h4:1,h5:1,h6:1,header:1,hr:1,li:1,main:1,nav:1,ol:1,p:1,pre:1,section:1,table:1,tr:1,ul:1};
+    function __attrs(s){
+      var a={},m,re=/([^\s=\/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+      while((m=re.exec(s))){var k=m[1].toLowerCase();if(!a.hasOwnProperty(k))a[k]=__ent(m[2]!==undefined?m[2]:(m[3]!==undefined?m[3]:(m[4]!==undefined?m[4]:'')))}
+      return a;
+    }
+    // 宽松的 HTML 解析：返回根节点。元素 {t,a,c,e,p,k,i0,i1}，文本 {t:'#text',x}。最多 20000 个节点
+    function __dom(src){
+      src=String(src==null?'':src);if(src.length>800000)src=src.slice(0,800000);
+      var root={t:'#root',a:{},c:[],e:[],p:null,k:0,d:0,i0:0,i1:src.length,src:src},cur=root,nodes=0;
+      var re=/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\?[^>]*>|<\/([a-zA-Z][^\s>\/]*)\s*>|<([a-zA-Z][^\s>\/]*)((?:"[^"]*"|'[^']*'|[^>"']){0,800}?)(\/?)>|([^<]+|<)/g,m;
+      while((m=re.exec(src))&&nodes<20000){
+        if(m[5]!==undefined){cur.c.push({t:'#text',x:m[5]});continue}
+        if(m[1]){
+          var cn=m[1].toLowerCase(),q=cur;
+          while(q&&q.t!==cn&&q.t!=='#root')q=q.p;
+          if(q&&q.t===cn){
+            for(var z=cur;z!==q.p&&z;z=z.p)z.i1=m.index;
+            cur=q.p||root;
+          }
+          continue;
+        }
+        if(!m[2])continue;
+        var tn=m[2].toLowerCase(),cl=__CLOSES[tn]||(__PCLOSE[tn]?__CLOSES.p:null);
+        if(cl)while(cur.t!=='#root'&&cl[cur.t]){cur.i1=m.index;cur=cur.p}
+        var nd={t:tn,a:__attrs(m[3]),c:[],e:[],p:cur,k:cur.e.length+1,d:cur.d+1,i0:re.lastIndex,i1:src.length};
+        cur.c.push(nd);cur.e.push(nd);nodes++;
+        if(__VOID[tn]||m[4]){nd.i1=nd.i0;continue}
+        if(__RAWT[tn]){
+          var low=src.toLowerCase(),end=low.indexOf('</'+tn,re.lastIndex);
+          if(end<0)end=src.length;
+          if(end>re.lastIndex)nd.c.push({t:'#text',x:src.slice(re.lastIndex,end)});
+          nd.i1=end;re.lastIndex=end;
+          var gt=src.indexOf('>',end);re.lastIndex=gt<0?src.length:gt+1;
+          continue;
+        }
+        if(nd.d<200)cur=nd;
+      }
+      return root;
+    }
+    function __nodeText(n,raw){
+      var out=[];
+      (function w(x){
+        if(x.t==='#text'){out.push(raw?x.x:__ent(x.x));return}
+        if(x.t==='script'||x.t==='style'||x.t==='noscript'||x.t==='template')return;
+        if(x.t==='br'){out.push('\n');return}
+        var b=__BLOCK[x.t];if(b)out.push('\n');
+        for(var i=0;i<x.c.length;i++)w(x.c[i]);
+        if(b)out.push('\n');
+      })(n);
+      return out.join('').replace(/[ \t\r ]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{2,}/g,'\n').trim();
+    }
+    function __flat(n){return __nodeText(n).replace(/\s+/g,' ')}
+    function __cls(n){return(n.a['class']||'').split(/\s+/).filter(Boolean)}
+    // —— CSS 选择器：标签、#id、.class、[属性]、[属性=值]（^= $= *= ~= |=）、:not() :first-child :last-child :nth-child() :empty :contains()，组合符 空格 > + ~，逗号并列
+    function __parseSel(s){
+      var i=0,n=s.length,groups=[],parts=[],comp=null,comb=' ';
+      function ws(){while(i<n&&/\s/.test(s.charAt(i)))i++}
+      function ident(){var j=i;while(i<n&&/[\w\-\u00a0-\uffff]/.test(s.charAt(i)))i++;if(i===j)throw new SyntaxError('选择器无法解析：'+s);return s.slice(j,i)}
+      function endComp(){if(comp){parts.push({b:comb,c:comp});comp=null}}
+      while(true){
+        var j0=i;ws();var sp=i>j0;
+        if(i>=n)break;
+        var ch=s.charAt(i);
+        if(ch===','){endComp();if(parts.length)groups.push(parts);parts=[];comb=' ';i++;continue}
+        if(ch==='>'||ch==='+'||ch==='~'){endComp();comb=ch;i++;continue}
+        if(sp&&comp){endComp();comb=' '}
+        if(!comp)comp={tag:null,id:null,cls:[],at:[],ps:[]};
+        if(ch==='*'){i++;comp.tag='*'}
+        else if(ch==='#'){i++;comp.id=ident()}
+        else if(ch==='.'){i++;comp.cls.push(ident())}
+        else if(ch==='['){
+          i++;ws();var an=ident().toLowerCase(),op=null,av='';ws();
+          if(s.charAt(i)!==']'){
+            var o=s.charAt(i);
+            if('~|^$*'.indexOf(o)>=0){op=o+'=';i+=2}else if(o==='='){op='=';i++}else throw new SyntaxError('选择器无法解析：'+s);
+            ws();var qc=s.charAt(i);
+            if(qc==='"'||qc==="'"){var e=s.indexOf(qc,i+1);if(e<0)throw new SyntaxError('选择器无法解析：'+s);av=s.slice(i+1,e);i=e+1}
+            else{var jj=i;while(i<n&&s.charAt(i)!==']'&&!/\s/.test(s.charAt(i)))i++;av=s.slice(jj,i)}
+            ws();
+          }
+          if(s.charAt(i)!==']')throw new SyntaxError('选择器无法解析：'+s);
+          i++;comp.at.push({n:an,o:op,v:av});
+        }
+        else if(ch===':'){
+          i++;var pn=ident().toLowerCase(),arg=null;
+          if(s.charAt(i)==='('){
+            var d=1,j2=i+1;i++;
+            while(i<n&&d>0){var c2=s.charAt(i);if(c2==='(')d++;else if(c2===')')d--;i++}
+            arg=s.slice(j2,i-1);
+          }
+          comp.ps.push({n:pn,a:arg,g:pn==='not'&&arg!=null?__parseSel(arg):null});
+        }
+        else if(/[\w\-\u00a0-\uffff]/.test(ch)){comp.tag=ident().toLowerCase()}
+        else throw new SyntaxError('选择器无法解析：'+s);
+      }
+      endComp();if(parts.length)groups.push(parts);
+      return groups;
+    }
+    function __nth(a,k){
+      a=String(a).replace(/\s+/g,'').toLowerCase();
+      if(a==='odd')return k%2===1;if(a==='even')return k%2===0;
+      var m=/^([+-]?\d*)n([+-]\d+)?$/.exec(a);
+      if(m){var A=m[1]===''||m[1]==='+'?1:(m[1]==='-'?-1:parseInt(m[1],10)),B=m[2]?parseInt(m[2],10):0;
+        if(A===0)return k===B;var q=(k-B)/A;return q>=0&&q===Math.floor(q)}
+      return k===parseInt(a,10);
+    }
+    function __comp(n,c){
+      if(n.t.charAt(0)==='#')return false;
+      if(c.tag&&c.tag!=='*'&&c.tag!==n.t)return false;
+      if(c.id!==null&&n.a.id!==c.id)return false;
+      if(c.cls.length){var cl=__cls(n);for(var i=0;i<c.cls.length;i++)if(cl.indexOf(c.cls[i])<0)return false}
+      for(var j=0;j<c.at.length;j++){
+        var t=c.at[j],v=n.a[t.n];
+        if(v===undefined)return false;
+        if(t.o===null)continue;
+        if(t.o==='='&&v!==t.v)return false;
+        if(t.o==='^='&&(t.v===''||v.indexOf(t.v)!==0))return false;
+        if(t.o==='$='&&(t.v===''||v.slice(-t.v.length)!==t.v))return false;
+        if(t.o==='*='&&(t.v===''||v.indexOf(t.v)<0))return false;
+        if(t.o==='~='&&v.split(/\s+/).indexOf(t.v)<0)return false;
+        if(t.o==='|='&&v!==t.v&&v.indexOf(t.v+'-')!==0)return false;
+      }
+      for(var p=0;p<c.ps.length;p++){
+        var ps=c.ps[p],sib=n.p?n.p.e:[n];
+        if(ps.n==='first-child'){if(n.k!==1)return false}
+        else if(ps.n==='last-child'){if(n.k!==sib.length)return false}
+        else if(ps.n==='only-child'){if(sib.length!==1)return false}
+        else if(ps.n==='nth-child'){if(!__nth(ps.a,n.k))return false}
+        else if(ps.n==='nth-last-child'){if(!__nth(ps.a,sib.length-n.k+1))return false}
+        else if(ps.n==='empty'){if(n.c.length)return false}
+        else if(ps.n==='contains'){var w=String(ps.a).replace(/^\s*["']|["']\s*$/g,'');if(__flat(n).indexOf(w)<0)return false}
+        else if(ps.n==='not'){for(var g=0;g<ps.g.length;g++)if(__matchAt(n,ps.g[g],ps.g[g].length-1))return false}
+        else throw new SyntaxError('不支持的伪类 :'+ps.n);
+      }
+      return true;
+    }
+    function __matchAt(n,parts,k){
+      if(!__comp(n,parts[k].c))return false;
+      if(k===0)return true;
+      var b=parts[k].b,p;
+      if(b==='>'){p=n.p;return !!p&&p.t!=='#root'&&__matchAt(p,parts,k-1)}
+      if(b===' '||b===''){for(p=n.p;p&&p.t!=='#root';p=p.p)if(__matchAt(p,parts,k-1))return true;return false}
+      var sib=n.p?n.p.e:[];
+      if(b==='+'){var q=sib[n.k-2];return !!q&&__matchAt(q,parts,k-1)}
+      for(var i=n.k-2;i>=0;i--)if(__matchAt(sib[i],parts,k-1))return true;
+      return false;
+    }
+    function __all(root,out){var st=[],i,j;for(i=root.e.length-1;i>=0;i--)st.push(root.e[i]);while(st.length){var x=st.pop();out.push(x);for(j=x.e.length-1;j>=0;j--)st.push(x.e[j])}return out}
+    function __pick(root,sel){
+      var gs=__parseSel(String(sel)),all=__all(root,[]),res=[];
+      for(var i=0;i<all.length;i++)for(var g=0;g<gs.length;g++)if(__matchAt(all[i],gs[g],gs[g].length-1)){res.push(all[i]);break}
+      return res;
+    }
+    function __el(n,root,base){
+      var e={tag:n.t,id:n.a.id||'',cls:n.a['class']||'',attrs:n.a,text:__flat(n),html:root.src.slice(n.i0,n.i1).trim()};
+      e.href=n.a.href?__resolve(n.a.href,base):'';e.src=n.a.src?__resolve(n.a.src,base):'';
+      return e;
+    }
+    function htmlSelect(h,sel,base,limit){
+      var root=__dom(h),res=__pick(root,sel),out=[],max=limit||500;
+      for(var i=0;i<res.length&&out.length<max;i++)out.push(__el(res[i],root,base));
+      return out;
+    }
+    function htmlFirst(h,sel,base){var r=htmlSelect(h,sel,base,1);return r.length?r[0]:null}
+    function htmlTables(h){
+      var root=__dom(h),out=[];
+      __pick(root,'table').slice(0,30).forEach(function(t){
+        var rows=[];
+        (function w(x){
+          x.e.forEach(function(c){
+            if(c.t==='table')return;
+            if(c.t==='tr'){rows.push(c.e.filter(function(d){return d.t==='td'||d.t==='th'}).map(__flat))}
+            else w(c);
+          });
+        })(t);
+        out.push(rows);
+      });
+      return out;
+    }
+    function htmlMeta(h){
+      var root=__dom(h),m={title:'',description:'',image:'',url:'',site:'',type:'',lang:'',author:''},t=__pick(root,'title')[0];
+      m.title=t?__flat(t):'';
+      var hl=__pick(root,'html')[0];if(hl&&hl.a.lang)m.lang=hl.a.lang;
+      __pick(root,'meta').forEach(function(x){
+        var k=(x.a.property||x.a.name||'').toLowerCase(),v=x.a.content||'';
+        if(!v)return;
+        if(k==='og:title'&&!m.ogTitle)m.ogTitle=v;
+        if((k==='description'||k==='og:description')&&!m.description)m.description=v;
+        if(k==='og:image'&&!m.image)m.image=v;
+        if(k==='og:url'&&!m.url)m.url=v;
+        if(k==='og:site_name')m.site=v;
+        if(k==='og:type')m.type=v;
+        if(k==='author'&&!m.author)m.author=v;
+      });
+      if(!m.title&&m.ogTitle)m.title=m.ogTitle;delete m.ogTitle;
+      var cn=__pick(root,'link[rel=canonical]')[0];if(cn&&cn.a.href&&!m.url)m.url=cn.a.href;
+      return m;
+    }
+    function runSkill(n,i){return __runSkill(String(n),i==null?'':(typeof i==='string'?i:JSON.stringify(i)))}
+    var env=Object.assign({now:Date.now()},__env);
     """#
 
     private static let userSrc = "osvia-user.js"
@@ -323,7 +535,7 @@ enum ScriptEngine {
     }
 
     // MARK: 运行（阻塞，调用方放到后台线程）
-    static func run(code: String, input: String, name: String, mode: Mode = .skill) -> Outcome {
+    static func run(code: String, input: String, name: String, mode: Mode = .skill, depth: Int = 0) -> Outcome {
         let t0 = Date()
         let box = ScriptBox()
         func done(_ ok: Bool, _ out: String) -> Outcome {
@@ -409,6 +621,32 @@ enum ScriptEngine {
             }
             return true
         }
+
+        // 技能调用技能：runSkill("名称", 输入) 返回对方的输出文本；对方出错会在这里抛出，可以 try/catch
+        let subB: @convention(block) (String, String) -> String = { n, i in
+            func raise(_ m: String) -> String {
+                if let c = JSContext.current() { c.exception = JSValue(newErrorFromMessage: m, in: c) }
+                return ""
+            }
+            guard Flavor.scripting else { return raise("此版本不支持脚本技能") }
+            guard depth < maxDepth else { return raise("技能嵌套太深（最多 \(maxDepth) 层）") }
+            guard box.subs < maxSubs else { return raise("一次运行最多调用 \(maxSubs) 个其他技能") }
+            box.subs += 1
+            guard n != name else { return raise("技能不能调用自己") }
+            guard !n.hasPrefix("~"), let row = Skills.get(n) else { return raise("找不到技能「\(n)」") }
+            let r = run(code: row.s("code"), input: String(i.prefix(100_000)), name: n, depth: depth + 1)
+            for l in r.logs.prefix(20) { box.log("[\(n)] " + l) }
+            return r.ok ? r.output : raise("技能「\(n)」出错：" + r.output)
+        }
+        // 运行环境：语言、时区、App 版本、当前技能名
+        let envD: [String: Any] = [
+            "lang": Locale.preferredLanguages.first ?? "zh-Hans",
+            "tz": TimeZone.current.identifier,
+            "platform": "iOS",
+            "app": (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "",
+            "skill": name == Skills.testName ? "(试运行)" : name,
+            "depth": depth
+        ]
 
         // 存储
         let sGet: @convention(block) (String) -> String? = { k in
@@ -508,9 +746,11 @@ enum ScriptEngine {
         set("base64", b64B); set("unbase64", unb64B); set("uuid", uuidB); set("secureRandom", randB)
         set("formatDate", dateB); set("csvParse", csvInB); set("csvStringify", csvOutB); set("sleep", sleepB)
         set("webSearch", searchB); set("parseTime", timeB); set("remind", remindB)
+        set("__runSkill", subB); set("__env", envD)
         set("__input", input); set("__chk", chkB)
         ctx.evaluateScript(prelude, withSourceURL: URL(string: preludeSrc))
         ctx.evaluateScript(prelude2, withSourceURL: URL(string: preludeSrc))
+        ctx.evaluateScript(prelude3, withSourceURL: URL(string: preludeSrc))
         err = ""
         errLine = nil
 

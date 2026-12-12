@@ -136,6 +136,33 @@ enum ShotHooks {
         check("脚本-片段顶层return", sr.ok && sr.output == "返回值：42", sr.output)
         let sAwait = ScriptEngine.runSnippet("const r = await fetch('http://127.0.0.1/x').catch(e => 'blocked');\nconsole.log(r);\nreturn 1")
         check("脚本-片段顶层await", sAwait.ok && sAwait.output == "blocked\n返回值：1", sAwait.output)
+        // 脚本增强：CSS 选择器抓网页、表格/元信息、技能互调、运行环境、新模板能跑、模型回复取代码
+        let jsSel = js(##"function(){var h='<ul class="l"><li class="i"><a href="/a?x=1&amp;y=2">甲</a><li class="i hot"><a href="b.html">乙</a><li class="i"><a href="https://o.com/c">丙</a></ul><p>段一<p>段二<table><tr><th>名<th>量<tr><td>苹果<td>3</table>';return JSON.stringify([htmlSelect(h,'li.i a','https://ex.com/p/').map(function(e){return e.href}),htmlSelect(h,'li:not(.hot):last-child')[0].text,htmlSelect(h,'ul > li:nth-child(2) a')[0].text,htmlSelect(h,'a:contains("丙")').length,htmlSelect(h,'p').length,htmlTables(h),htmlFirst(h,'.none'),htmlMeta('<html lang=en><head><title>T &amp; U</title><meta property="og:image" content="/x.png"><meta name=description content=D></head></html>')])}"##)
+        check("脚本-选择器", jsSel == ##"[["https://ex.com/a?x=1&y=2","https://ex.com/p/b.html","https://o.com/c"],"丙","乙",1,2,[[["名","量"],["苹果","3"]]],null,{"title":"T & U","description":"D","image":"/x.png","url":"","site":"","type":"","lang":"en","author":""}]"##, jsSel)
+        let jsSelBad = js("function(){try{htmlSelect('<a></a>','a[');return 'noerr'}catch(e){return e.name+'|'+e.message}}")
+        check("脚本-选择器报错", jsSelBad.hasPrefix("SyntaxError|"), jsSelBad)
+        let jsEnv = js("function(){return JSON.stringify([typeof env.lang, env.skill, env.platform, env.depth, env.now > 1e12])}")
+        check("脚本-运行环境", jsEnv == ##"["string","~selftest","iOS",0,true]"##, jsEnv)
+        Skills.save("自测被调", "临时", "function(input){ return input.toUpperCase() + '!' }")
+        Skills.save("自测甲", "临时", "function(){ return '甲>' + runSkill('自测乙', '') }")
+        Skills.save("自测乙", "临时", "function(){ try { return runSkill('自测丙', '') } catch (e) { return 'E:' + e.message } }")
+        Skills.save("自测丙", "临时", "function(){ return '丙' }")
+        let subOK = js("function(){return runSkill('自测被调', 'ab') + '|' + runSkill('自测被调', {k:1})}")
+        let subMissing = js("function(){try{runSkill('不存在的技能','');return 'noerr'}catch(e){return e.message}}")
+        let subSelf = ScriptEngine.run(code: "function(){try{runSkill('自测被调','');return 'noerr'}catch(e){return e.message}}", input: "", name: "自测被调").output
+        let subDeep = js("function(){return runSkill('自测甲', '')}")
+        let subTilde = js("function(){try{runSkill('~test','');return 'noerr'}catch(e){return e.message}}")
+        for n in ["自测被调", "自测甲", "自测乙", "自测丙"] { Skills.remove(n) }
+        check("脚本-技能互调", !Flavor.scripting || subOK == ##"AB!|{"K":1}!"## && subMissing == "找不到技能「不存在的技能」" && subSelf == "技能不能调用自己"
+              && subDeep == "甲>E:技能嵌套太深（最多 2 层）" && subTilde == "找不到技能「~test」", "\(subOK) | \(subMissing) | \(subSelf) | \(subDeep) | \(subTilde)")
+        let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
+            guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
+            return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok
+        }
+        check("脚本-新模板可运行", tplBad.isEmpty, tplBad.joined(separator: ","))
+        check("脚本-取代码", Skills.clean(Skills.extractCode("好的：\n```js\nfunction(input){return 1}\n```\n说明")) == "function(input){return 1}"
+              && Skills.extractCode("改好了 function(i){return 2}") == "function(i){return 2}" && Skills.extractCode("return input") == "return input"
+              && Skills.clean(Skills.extractCode("```\nfunction(){return 3}")) == "function(){return 3}")
         let l1 = ScriptEngine.run(code: "function(input) {\n  var a = 1;\n  return a.b.c;\n}", input: "", name: "~selftest").output
         let l2 = ScriptEngine.run(code: "var a = 1;\nreturn a.b.c;", input: "", name: "~selftest").output
         let l3 = ScriptEngine.runSnippet("var a = 1;\nconsole.log(a.b.c)").output
