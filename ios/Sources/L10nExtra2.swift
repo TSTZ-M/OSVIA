@@ -710,5 +710,7 @@ RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS /
 取网页的标题、描述、站点和封面图 ⇒ Get a page's title, description, site and cover image
 每日简报 ⇒ Daily brief
 读取日程和天气，整理成一条通知（配合定时运行） ⇒ Read today's agenda and weather and turn them into one notification (use with scheduled runs)
+④ 在「快捷指令」App 里添加「运行脚本技能」动作并选这个技能，配合「自动化」可在到家、充电、闹钟响起等时刻自动运行（后台运行，输出能接给后面的动作）。 ⇒ ④ In the Shortcuts app, add the “Run Script Skill” action and pick this skill. With an Automation it can run on its own when you arrive home, start charging, an alarm goes off, etc. (runs in the background; its output can feed later actions).
+注意：调用链接是给别的 App 用的，不要粘贴到上面的输入框里。 ⇒ Note: the call link is for other apps — don't paste it into the input box above.
 """#
 }
