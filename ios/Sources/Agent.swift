@@ -490,7 +490,10 @@ final class Agent: ObservableObject {
         }
         tr.end(sid, ok: r.ok, detail: r.ok ? r.name : String(r.out.prefix(60)))
         if r.ok {
-            return "已创建脚本技能「\(r.name)」：\(r.desc)\n试运行结果：\n\(String(r.out.prefix(600)))\n\n以后说「运行 \(r.name)」，或到 工具箱 → 脚本技能 里使用、改动、定时运行。"
+            var tail = "\n\n以后说「运行 \(r.name)」，或到 工具箱 → 脚本技能 里使用、改动、定时运行。"
+            if !r.note.isEmpty { tail = "\n\n" + r.note + tail }
+            else if r.suggest != nil { tail += "\n需求里提到了时间：到脚本页的「定时运行」里选好时间就能自动运行。" }
+            return "已创建脚本技能「\(r.name)」：\(r.desc)\n试运行结果：\n\(String(r.out.prefix(600)))" + tail
         }
         return "没能生成可运行的脚本（\(String(r.out.prefix(200)))）。请把需求说具体一点：输入是什么、希望输出什么；也可以到 工具箱 → 脚本技能 里用一句话重试，失败的草稿能保存下来继续改。"
     }

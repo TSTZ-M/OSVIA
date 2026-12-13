@@ -726,5 +726,9 @@ RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS /
 输入一个城市名，查它现在的天气 ⇒ Given a city name, look up its current weather
 监控一个网页，内容变了就通知我 ⇒ Watch a web page and notify me when it changes
 把输入的一段话翻译成英文并润色 ⇒ Translate the input into English and polish it
+已设为{}自动运行，结果会用通知送达；可在脚本页取消。 ⇒ Set to run automatically {}; results arrive as notifications. You can cancel it on the script page.
+设为 {} 自动运行 ⇒ Run automatically {}
+正在读取网页… ⇒ Reading the web page…
+正在检查输出… ⇒ Checking the output…
 """#
 }

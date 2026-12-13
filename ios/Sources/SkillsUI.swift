@@ -52,6 +52,18 @@ struct SkillsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Label { Text(L10n.f("已创建「{}」并运行成功", r.name)) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
                             Text(verbatim: String(r.out.prefix(600))).font(.callout).textSelection(.enabled)
+                            if !r.note.isEmpty {
+                                Label { Text(verbatim: r.note) } icon: { Image(systemName: "clock.badge.checkmark") }.font(.footnote).foregroundStyle(.secondary)
+                            }
+                            if let sg = r.suggest {
+                                let when = (sg.rep > 0 ? Sys.repText(sg.rep) + " " : "") + Sys.friendly(sg.date)
+                                Button {
+                                    Skills.schedule(r.name, input: r.sample, at: sg.date, rep: sg.rep)
+                                    Task { _ = await Tasks.refresh() }
+                                    result?.suggest = nil
+                                    result?.note = L10n.f("已设为{}自动运行，结果会用通知送达；可在脚本页取消。", when)
+                                } label: { Label { Text(verbatim: L10n.f("设为 {} 自动运行", when)) } icon: { Image(systemName: "clock") } }
+                            }
                             NavigationLink { SkillRunView(name: r.name) } label: { Label("打开并运行", systemImage: "play.circle") }
                         }
                     } else {
