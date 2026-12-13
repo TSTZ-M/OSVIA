@@ -204,6 +204,8 @@ enum Nlp {
 // 确定性指令路由：闹钟、提醒、日程、定时任务、文件转换，不依赖小模型猜参数
 enum Router {
     static func handle(_ t: String) async -> String? {
+        // 「每天8点帮我做个脚本告诉我天气」是在要脚本，由脚本生成去处理（会顺手把定时设好），不当成普通定时任务
+        if Flavor.scripting, Agent.wantsScript(t) { return nil }
         func has(_ ks: [String]) -> Bool { ks.contains { t.contains($0) } }
         let p = Nlp.parse(t)
         let alarmW = has(["闹钟", "起床", "叫醒", "闹铃"])

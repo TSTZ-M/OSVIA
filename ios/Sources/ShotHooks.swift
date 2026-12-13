@@ -182,6 +182,29 @@ enum ShotHooks {
         check("脚本-一句话生成", !Flavor.scripting || (gnBroken.map { $0 != nil } == [true, true, true, true, false] && gnPrompt.contains("ReferenceError") && gnPrompt.contains("上次的代码")
               && !gnFirst.contains("上次的代码") && gnDraft?.name == "文字倒序" && gnRun.ok && gnRun.output == "cba" && !gnWant.contains(false) && !gnNot.contains(true)),
               "\(gnBroken.map { $0 != nil }) | \(gnDraft?.name ?? "nil") | \(gnRun.output) | \(gnWant) | \(gnNot)")
+        // 脚本生成加强：网页真实内容精简（保留类名、去脚本样式、未闭合标签不卡死、脚本渲染页有提示）、需求里的网址与时间
+        let dgHTML = "<html><head><title>T</title><style>.a{color:red}</style><script>var x=1;</script></head><body><div class=\"item\"><a href=\"/x\">标题一</a></div><!-- 注释 --></body></html>"
+        let dg1 = Skills.digest(dgHTML)
+        let dgT0 = Date()
+        let dgBad = Skills.digest(String(repeating: "<script ", count: 50000) + "x")
+        let dgBadMs = Int(Date().timeIntervalSince(dgT0) * 1000)
+        let dgSpa = Skills.digest("<html><body><div id=app></div>" + String(repeating: "<link rel=x href=y>", count: 200) + "</body></html>")
+        let dgJSON = Skills.digest("{\"a\":1}")
+        let dgCut = Skills.digest("<p>" + String(repeating: "字", count: 5000) + "</p>", limit: 100)
+        let ur1 = Skills.urls(in: "抓取 https://example.com/news?id=1。再看看（https://a.org/x），别的 http://no.com 不要")
+        let spNow = Date()
+        let sp1 = Skills.schedulePlan("每天早上8点帮我查天气", now: spNow)
+        let sp2 = Skills.schedulePlan("每天早上告诉我天气", now: spNow)
+        let sp3 = Skills.schedulePlan("统计输入文字的字数", now: spNow)
+        let sp4 = Skills.schedulePlan("明早9点查一下汇率", now: spNow)
+        var rtScript: String?
+        if Flavor.scripting { rtScript = await Router.handle("每天8点帮我做个脚本告诉我天气") }   // 不是脚本版时会真的建任务，所以不调
+        check("脚本-真实内容与定时", dg1.contains("class=\"item\"") && dg1.contains("标题一") && !dg1.contains("color:red") && !dg1.contains("var x=1") && !dg1.contains("注释")
+              && dgBad.count < 400 && dgBadMs < 3000 && dgSpa.contains("浏览器里的脚本渲染") && dgJSON == "{\"a\":1}" && dgCut.count == 100
+              && ur1 == ["https://example.com/news?id=1", "https://a.org/x"]
+              && sp1?.rep == 1 && sp1?.auto == true && sp2?.rep == 1 && sp2?.auto == false && sp3 == nil && sp4?.rep == 0 && sp4?.auto == false
+              && rtScript == nil || !Flavor.scripting,
+              "\(dg1.count) | \(dgBad.count) \(dgBadMs)ms | \(dgCut.count) | \(ur1) | \(String(describing: sp1?.auto)) \(String(describing: sp2?.auto)) \(sp3 == nil) \(String(describing: sp4?.rep)) | \(rtScript ?? "nil")")
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok

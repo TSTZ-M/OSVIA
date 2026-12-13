@@ -460,6 +460,8 @@ enum Skills {
         var code = ""
         var ok = false
         var out = ""
+        var note = ""                                   // 额外做了什么，例如「已设为每天 08:00 定时运行」
+        var suggest: (date: Date, rep: Int)?            // 需求里提到了时间但不够明确：界面给一个「定时运行」按钮，由用户点
     }
 
     // 试运行「跑通了」不等于「做对了」：空输出、undefined、[object Object] 都是脚本没取到值或拼错了，交给模型继续修
@@ -486,6 +488,74 @@ enum Skills {
         return p
     }
 
+    // MARK: 让模型看到真实数据：需求里的网址先取回来，选择器和字段名才不会靠想象
+    nonisolated static func urls(in spec: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: "https://[^\\s\"'<>，。、）)】」》]+") else { return [] }
+        var out: [String] = []
+        for m in re.matches(in: spec, range: NSRange(spec.startIndex..., in: spec)) {
+            if let r = Range(m.range, in: spec) {
+                let u = String(spec[r]).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!?"))
+                if !out.contains(u) { out.append(u) }
+            }
+            if out.count >= 2 { break }
+        }
+        return out
+    }
+
+    // 网页 → 给模型看的精简内容：去掉脚本样式，保留标签和类名（写选择器要用），压缩空白，截断。全程线性扫描，不用会卡死的正则
+    nonisolated static func digest(_ raw: String, limit: Int = 3500) -> String {
+        let src = String(raw.prefix(400_000)).trimmingCharacters(in: .whitespacesAndNewlines)
+        if src.hasPrefix("{") || src.hasPrefix("[") { return String(src.prefix(min(limit, 2500))) }
+        func cut(_ text: String, _ open: String, _ close: String) -> String {
+            var out = ""
+            var rest = Substring(text)
+            while let a = rest.range(of: open, options: .caseInsensitive) {
+                out += rest[..<a.lowerBound]
+                guard let b = rest.range(of: close, options: .caseInsensitive, range: a.upperBound..<rest.endIndex) else { return out }
+                rest = rest[b.upperBound...]
+            }
+            return out + rest
+        }
+        var t = src
+        for (o, c) in [("<script", "</script>"), ("<style", "</style>"), ("<svg", "</svg>"), ("<noscript", "</noscript>"), ("<!--", "-->")] { t = cut(t, o, c) }
+        t = t.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        var visible = 0
+        var inTag = false
+        for ch in t {
+            if ch == "<" { inTag = true } else if ch == ">" { inTag = false } else if !inTag, ch != " " { visible += 1 }
+        }
+        var out = String(t.prefix(limit))
+        if visible < 200 && src.count > 2000 {
+            out += "\n（注意：这个页面的正文很少，内容多半靠浏览器里的脚本渲染，普通请求拿不到；优先找它背后的公开 JSON 接口）"
+        }
+        return out
+    }
+
+    private static func fetchDigest(_ url: String, limit: Int) async -> String? {
+        let r = await testAsync("function(u){ var r = httpGet(u); return r.ok ? r.body : ''; }", url, timeout: 20)
+        guard r.ok else { return nil }
+        let d = digest(r.output, limit: limit)
+        return d.isEmpty ? nil : d
+    }
+
+    // 跑通了还要问一句「答对题了吗」：只拦明显没做到的（答非所问、原样返回、内容空泛、请求失败），云端大脑才做，其余不额外花调用
+    private static func critique(_ spec: String, sample: String, out: String) async -> String? {
+        let ins = "你是严格的测试员，只判断脚本的输出是否在合理地完成需求。"
+        let p = "需求：" + spec + "\n示例输入：" + (sample.isEmpty ? "（空）" : sample) + "\n脚本的输出：\n" + String(out.prefix(1500))
+            + "\n\n只有明显没做到（答非所问、原样返回了输入、内容空泛、显示请求失败或没取到数据）才回答 NO，并用一句话说明原因；否则只回答 OK。格式：OK 或 NO: 原因"
+        guard let r = await AI.oneShot(ins, p, maxTokens: 120, local: false) else { return nil }
+        let t = r.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.uppercased().hasPrefix("NO") ? t : nil
+    }
+
+    // 需求里的时间 → 定时方案。「每天8点」这样既有重复又有几点的才自动设（auto）；只说「每天早上」「明早」的给个按钮让用户点
+    nonisolated static func schedulePlan(_ spec: String, now: Date = Date()) -> (date: Date, rep: Int, auto: Bool)? {
+        let p = Nlp.parse(spec, now: now)
+        guard let d = p.date, d > now || p.rep > 0 else { return nil }
+        if p.rep > 0 { return (d, p.rep, p.clock) }
+        return p.clock ? (d, 0, false) : nil
+    }
+
     // 生成 → 试运行 → 检查输出 → 有问题把错误交还模型修复（云端 4 次，本机 3 次）。不保存，由调用方决定
     static func generate(_ spec: String, progress: @escaping (String) -> Void) async -> Made {
         guard Flavor.scripting else { return Made(out: "此版本不支持脚本技能") }
@@ -497,11 +567,24 @@ enum Skills {
         var local = false
         if !cloud { local = await LLM.localAvailable() }
         let tries = cloud ? 4 : 3
+        // 网页真实内容：云端给得多，本机模型和系统模型上下文小，少给一点
+        let cap = cloud ? 4000 : (local ? 2500 : 1200)
+        var facts = ""
+        var seen: Set<String> = []
+        func ground(_ u: String) async {
+            guard !seen.contains(u), seen.count < 3 else { return }
+            seen.insert(u)
+            progress("正在读取网页…")
+            if let d = await fetchDigest(u, limit: cap) { facts += "【\(u) 的真实内容（开头部分）】\n" + d + "\n\n" }
+        }
+        for u in urls(in: spec) { await ground(u) }
         for attempt in 1...tries {
             progress(attempt == 1 ? "正在编写脚本…" : "正在修复脚本（第 \(attempt) 次尝试）…")
+            // 附上真实内容后，选择器、字段名必须以它为准
+            let specF = facts.isEmpty ? spec : spec + "\n\n下面是需求里网址的真实内容，写选择器、字段名和解析逻辑时必须以它为准，不要凭想象：\n" + facts
             var draft: Draft?
             if cloud {
-                let prompt = draftPrompt(spec, last: m.code, err: err)
+                let prompt = draftPrompt(specF, last: m.code, err: err)
                 if let text = await AI.oneShot(rules, prompt, maxTokens: 2600) {
                     draft = parseDraft(text)
                 } else {
@@ -509,9 +592,9 @@ enum Skills {
                     if silent >= 2 { err = "模型没有响应，请检查网络和云端大脑的密钥"; break }   // 连着没回应就不再空等
                 }
             } else if local {
-                draft = await localDraft(spec, m.code, err, attempt)
+                draft = await localDraft(specF, m.code, err, attempt)
             } else {
-                var prompt = "需求：" + spec
+                var prompt = "需求：" + specF
                 if attempt > 1 { prompt += "\n上次的代码：\n" + m.code + "\n运行结果：" + err + "\n请修复后重新输出。" }
                 let s = LanguageModelSession(instructions: rules)
                 if let g = try? await s.respond(to: prompt, generating: SkillDraft.self).content {
@@ -529,22 +612,43 @@ enum Skills {
             m.out = r.output
             if r.ok, let why = brokenReason(r.output) {
                 err = why + "。输出：" + String(r.output.prefix(200))
+                if d.sample.hasPrefix("https://") { await ground(d.sample) }   // 模型自己挑的网址也取回来看看真实结构
                 continue
             }
             if r.ok {
+                if cloud, attempt < tries {
+                    progress("正在检查输出…")
+                    if let why = await critique(spec, sample: d.sample, out: r.output) {
+                        err = "输出没有满足需求（" + String(why.prefix(160)) + "）。输出：" + String(r.output.prefix(200))
+                        if d.sample.hasPrefix("https://") { await ground(d.sample) }
+                        continue
+                    }
+                }
                 m.ok = true
                 return m
             }
             err = String(r.output.prefix(600)) + (r.logs.isEmpty ? "" : "\n控制台：" + r.logs.suffix(5).joined(separator: " | "))
+            if d.sample.hasPrefix("https://") { await ground(d.sample) }
         }
         m.out = err.isEmpty ? m.out : err
         return m
     }
 
-    // 创建并运行：生成成功就保存
+    // 创建并运行：生成成功就保存；需求里说了「每天8点」这类明确的时间，顺手设好定时运行
     static func create(_ spec: String, progress: @escaping (String) -> Void) async -> Made {
-        let m = await generate(spec, progress: progress)
-        if m.ok { save(m.name, m.desc, m.code) }
+        var m = await generate(spec, progress: progress)
+        guard m.ok else { return m }
+        save(m.name, m.desc, m.code)
+        if let plan = schedulePlan(spec) {
+            if plan.auto, schedules(m.name).isEmpty {
+                schedule(m.name, input: m.sample, at: plan.date, rep: plan.rep)
+                _ = await Tasks.refresh()
+                let when = (plan.rep > 0 ? Sys.repText(plan.rep) + " " : "") + Sys.friendly(plan.date)
+                m.note = L10n.f("已设为{}自动运行，结果会用通知送达；可在脚本页取消。", when)
+            } else {
+                m.suggest = (plan.date, plan.rep)
+            }
+        }
         return m
     }
 
