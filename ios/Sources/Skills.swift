@@ -452,39 +452,100 @@ enum Skills {
         return parseDraft(text)
     }
 
-    // 创建并运行：最多尝试 3 次，失败时把错误交还模型修复
-    static func create(_ spec: String, progress: @escaping (String) -> Void) async -> (name: String, ok: Bool, out: String) {
-        guard Flavor.scripting else { return ("", false, "此版本不支持脚本技能") }
-        var last = ""
+    // 一句话生成的结果。失败时 code 是最后一版草稿，界面可以让用户带着它去编辑器继续改
+    struct Made {
+        var name = ""
+        var desc = ""
+        var sample = ""
+        var code = ""
+        var ok = false
+        var out = ""
+    }
+
+    // 试运行「跑通了」不等于「做对了」：空输出、undefined、[object Object] 都是脚本没取到值或拼错了，交给模型继续修
+    nonisolated static func brokenReason(_ out: String) -> String? {
+        let t = out.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return "脚本没有返回任何内容，必须 return 一段给人看的文字" }
+        if t == "null" || t == "NaN" || t == "undefined" { return "脚本返回了「\(t)」，说明取值有问题" }
+        if t.count < 300, t.contains("undefined") || t.contains("[object Object]") || t.contains("NaN") {
+            return "输出里出现了 undefined / [object Object] / NaN，说明字段取错或拼接有问题"
+        }
+        return nil
+    }
+
+    // 生成提示。云端大脑和本地大模型都用这套分段格式（不用 JSON，多行代码不会因为转义出错）
+    nonisolated static func draftPrompt(_ spec: String, last: String, err: String) -> String {
+        var p = "需求：" + spec + "\n\n写一个能直接在 iPhone 上运行的脚本技能。要求：\n"
+        p += "1. 先想清楚输入是什么、输出给人看什么。input 可能为空：为空时返回一句使用说明或合理的默认结果，不要报错。\n"
+        p += "2. 优先用上面列出的现成函数：联网用 httpGet / fetchJSON / readPage / webSearch，网页取内容用 htmlSelect，问大模型用 ask，日历天气等本机信息用 tool，不要自己写复杂的解析。\n"
+        p += "3. 全程容错：网络失败、字段缺失、结果为空都返回一句清楚的说明，不要抛异常，也不要返回 undefined。\n"
+        p += "4. 返回值是给人直接看的文字（可以分行、带序号），不要返回 JSON 原文，除非需求本身就要 JSON。\n"
+        p += "5. SAMPLE 填真实可用的示例输入（需要网址就用真实可访问的公开网址，需要文字就写一句真实的话；不需要输入就留空），用来测试。\n\n"
+        p += "严格按下面的格式输出，不要输出别的：\nNAME: 技能名（4到8个汉字概括用途；需求是外语时用该语言 2 到 4 个词）\nDESC: 一句话用途\nSAMPLE: 测试用的示例输入（一行）\nCODE:\nfunction(input){ ... return 字符串; }"
+        if !err.isEmpty { p += "\n\n上次的代码：\n" + last + "\n\n试运行的问题：" + err + "\n请修复后重新按上面的格式输出完整内容。" }
+        return p
+    }
+
+    // 生成 → 试运行 → 检查输出 → 有问题把错误交还模型修复（云端 4 次，本机 3 次）。不保存，由调用方决定
+    static func generate(_ spec: String, progress: @escaping (String) -> Void) async -> Made {
+        guard Flavor.scripting else { return Made(out: "此版本不支持脚本技能") }
+        guard await AI.available() else { return Made(out: "现在没有可用的 AI 模型：请到 设置 → 云端大脑 填入密钥，或下载本机模型") }
+        var m = Made()
         var err = ""
-        let local = await LLM.localAvailable()
-        for attempt in 1...3 {
+        let cloud = await MainActor.run { CloudLLM.ready }
+        var silent = 0
+        var local = false
+        if !cloud { local = await LLM.localAvailable() }
+        let tries = cloud ? 4 : 3
+        for attempt in 1...tries {
             progress(attempt == 1 ? "正在编写脚本…" : "正在修复脚本（第 \(attempt) 次尝试）…")
             var draft: Draft?
-            if local {
-                draft = await localDraft(spec, last, err, attempt)
+            if cloud {
+                let prompt = draftPrompt(spec, last: m.code, err: err)
+                if let text = await AI.oneShot(rules, prompt, maxTokens: 2600) {
+                    draft = parseDraft(text)
+                } else {
+                    silent += 1
+                    if silent >= 2 { err = "模型没有响应，请检查网络和云端大脑的密钥"; break }   // 连着没回应就不再空等
+                }
+            } else if local {
+                draft = await localDraft(spec, m.code, err, attempt)
             } else {
                 var prompt = "需求：" + spec
-                if attempt > 1 { prompt += "\n上次的代码：\n" + last + "\n运行结果：" + err + "\n请修复后重新输出。" }
+                if attempt > 1 { prompt += "\n上次的代码：\n" + m.code + "\n运行结果：" + err + "\n请修复后重新输出。" }
                 let s = LanguageModelSession(instructions: rules)
                 if let g = try? await s.respond(to: prompt, generating: SkillDraft.self).content {
                     draft = (g.name, g.desc, g.sample, g.code)
                 }
             }
             guard let d = draft else {
-                err = "模型没有返回内容"
+                err = "模型没有按格式返回内容"
                 continue
             }
-            last = clean(d.code)
+            m.name = d.name; m.desc = d.desc; m.sample = d.sample
+            m.code = clean(d.code.contains("```") ? extractCode(d.code) : d.code)
             progress("正在测试运行…")
-            let r = await testAsync(last, d.sample, timeout: 45)
-            if r.ok {
-                save(d.name, d.desc, last)
-                return (d.name, true, r.output)
+            let r = await testAsync(m.code, d.sample, timeout: 45)
+            m.out = r.output
+            if r.ok, let why = brokenReason(r.output) {
+                err = why + "。输出：" + String(r.output.prefix(200))
+                continue
             }
-            err = r.output
+            if r.ok {
+                m.ok = true
+                return m
+            }
+            err = String(r.output.prefix(600)) + (r.logs.isEmpty ? "" : "\n控制台：" + r.logs.suffix(5).joined(separator: " | "))
         }
-        return ("", false, err)
+        m.out = err.isEmpty ? m.out : err
+        return m
+    }
+
+    // 创建并运行：生成成功就保存
+    static func create(_ spec: String, progress: @escaping (String) -> Void) async -> Made {
+        let m = await generate(spec, progress: progress)
+        if m.ok { save(m.name, m.desc, m.code) }
+        return m
     }
 
     // 模型回复里取出代码：优先第一个 ``` 围栏里的内容，其次从第一个 function 开始，都没有就原样

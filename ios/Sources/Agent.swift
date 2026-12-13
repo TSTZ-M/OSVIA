@@ -460,11 +460,21 @@ final class Agent: ObservableObject {
         return Echo.same(answer, prev)
     }
 
+    // 「做一个……脚本」：是不是在要一个能在 OSVIA 里运行的脚本技能。点名别的语言或平台（Python、油猴、Scriptable…）的，交给对话去回答，不替用户建 JS 技能
+    nonisolated static func wantsScript(_ t: String) -> Bool {
+        let low = t.lowercased()
+        let other = ["python", "swift", "bash", "shell", "java ", "c++", "golang", "rust ", "php", "ruby", "powershell", "vba", "applescript", "批处理", "油猴", "篡改猴", "tampermonkey", "greasemonkey", "scriptable", "node.js", "nodejs", "typescript"]
+        if other.contains(where: { low.contains($0) }) { return false }
+        let nouns = ["脚本", "技能", "小工具", "自动化工具", "script", "skill"]
+        guard nouns.contains(where: { low.contains($0) }) else { return false }
+        let make = ["做一个", "做个", "写一个", "写个", "创建一个", "创建个", "生成一个", "生成个", "帮我做", "帮我写", "编一个", "弄一个", "搞一个", "整一个", "来一个", "开发一个", "实现一个", "我要一个", "我想要一个", "新建一个", "帮我生成", "帮我创建",
+                    "write a", "make a", "create a", "build a", "generate a", "write me a", "make me a"]
+        return make.contains { low.contains($0) }
+    }
+
     // 「做一个……脚本」：确定性处理，不交给小模型瞎猜
     private func scriptIntent(_ t: String, mid: UUID) async -> String? {
-        guard Flavor.scripting, t.contains("脚本") || t.contains("技能") else { return nil }
-        let make = ["做一个", "做个", "写一个", "写个", "创建一个", "创建个", "生成一个", "生成个", "帮我做", "帮我写", "编一个", "弄一个"]
-        guard make.contains(where: { t.contains($0) }) else { return nil }
+        guard Flavor.scripting, Self.wantsScript(t) else { return nil }
         if t.contains("挖矿") {
             return "做不到：iOS 不允许 App 在后台长时间满负载运行，手机也算不动挖矿，脚本技能更不行。\n脚本技能只能处理文字、读网页、查知识库，比如整理文案、提取网页要点、批量改写。想做其中一种，直接告诉我。"
         }
@@ -480,9 +490,9 @@ final class Agent: ObservableObject {
         }
         tr.end(sid, ok: r.ok, detail: r.ok ? r.name : String(r.out.prefix(60)))
         if r.ok {
-            return "已创建脚本技能「\(r.name)」，试运行结果：\n\(r.out)\n\n以后说「运行 \(r.name)」，或到 工具箱 → 脚本技能 里使用。"
+            return "已创建脚本技能「\(r.name)」：\(r.desc)\n试运行结果：\n\(String(r.out.prefix(600)))\n\n以后说「运行 \(r.name)」，或到 工具箱 → 脚本技能 里使用、改动、定时运行。"
         }
-        return "没能生成可运行的脚本（\(r.out)）。请把需求说具体一点：输入是什么、希望输出什么。"
+        return "没能生成可运行的脚本（\(String(r.out.prefix(200)))）。请把需求说具体一点：输入是什么、希望输出什么；也可以到 工具箱 → 脚本技能 里用一句话重试，失败的草稿能保存下来继续改。"
     }
 
     // 本地大模型可用时，用它从任何语言的句子里提取闹钟、提醒、日程（中文规则没认出来的也会在这里兜底）。云端大脑启用时由它自己调用工具，这里跳过

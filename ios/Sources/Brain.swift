@@ -17,7 +17,7 @@ enum Brain {
     static func system(query: String, trace: Tracer?) -> String {
         let concise = (UserDefaults.standard.object(forKey: "style") as? Int ?? 0) == 0
         var s = "你是 \(Brand.name)，运行在用户 iPhone 上的个人 AI 助理：你会自己动手把事办完：联网搜索、读网页、写代码运行、查天气和日程、读写邮件、生成文件、打开地图和 App、起草短信邮件、运行快捷指令、调用 MCP 工具、设置闹钟提醒日程，并记住用户的信息。" + L10n.replyDirective + "\n"
-        s += "现在是" + Sys.fmtFull(Date()) + "，时区" + TimeZone.current.identifier + "。\n\n"
+
         s += "工作方式：\n"
         s += "1. 先判断：能直接可靠回答的就直接答；涉及最新信息、具体数字、你没把握的事实，先用工具查证再答。\n"
         s += "2. 复杂问题拆成几步：可以多次搜索（换关键词、换角度）、读取最相关的网页、再综合；不要只看搜索摘要就下结论；用户消息里带网址时，先用 read_url 读取再回答。\n"
@@ -31,6 +31,12 @@ enum Brain {
         s += "需要列表、表格或代码时用 Markdown。\n"
         s += "10. 日期、星期、天数一律用 date_calc 或 now 算，不要心算；改文件先 read_file 看原文再 edit_file；做完动作后，如实汇报每一项的结果，失败的不要说成功。\n"
         s += "你做不到的事要直说：不能操作别的 App、不能代替用户点击屏幕、不能在后台常驻运行。\n\n"
+        // 服务商会缓存请求开头相同的部分（DeepSeek / Gemini / OpenAI 兼容接口都是前缀缓存），命中后更快更省。
+        // 所以不变的内容（规则、工具说明）放前面，随时间和问题变化的（时间、记忆、画像）放最后
+        s += AgentTools.doc(local: false, query: query)
+        let p = Evolve.prompt()
+        if p != Evolve.defaultPrompt { s += "\n用户偏好补充：" + String(p.prefix(300)) }
+        s += "\n\n现在是" + Sys.fmtFull(Date()) + "，时区" + TimeZone.current.identifier + "。\n\n"
         let mem = Memory.block(for: query, budget: 1000, recent: true, hint: true)
         if !mem.text.isEmpty {
             s += mem.text + "\n\n"
@@ -38,9 +44,6 @@ enum Brain {
         }
         let prof = Evolve.profile()
         if !prof.isEmpty { s += "用户画像与回答指引：" + prof + "\n\n" }
-        s += AgentTools.doc(local: false, query: query)
-        let p = Evolve.prompt()
-        if p != Evolve.defaultPrompt { s += "\n用户偏好补充：" + String(p.prefix(300)) }
         return s
     }
 

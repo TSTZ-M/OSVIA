@@ -712,5 +712,19 @@ RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS /
 读取日程和天气，整理成一条通知（配合定时运行） ⇒ Read today's agenda and weather and turn them into one notification (use with scheduled runs)
 ④ 在「快捷指令」App 里添加「运行脚本技能」动作并选这个技能，配合「自动化」可在到家、充电、闹钟响起等时刻自动运行（后台运行，输出能接给后面的动作）。 ⇒ ④ In the Shortcuts app, add the “Run Script Skill” action and pick this skill. With an Automation it can run on its own when you arrive home, start charging, an alarm goes off, etc. (runs in the background; its output can feed later actions).
 注意：调用链接是给别的 App 用的，不要粘贴到上面的输入框里。 ⇒ Note: the call link is for other apps — don't paste it into the input box above.
+请求次数 ⇒ Requests
+输入 tokens ⇒ Input tokens
+其中缓存命中 ⇒ Of which cache hits
+输出 tokens ⇒ Output tokens
+今日用量（仅在本机统计） ⇒ Today's usage (counted on this device only)
+缓存命中的输入通常按更低的价格计费，响应也更快。是否命中取决于服务商，部分服务商不返回这项数据。 ⇒ Cached input is usually billed at a lower price and answered faster. Hits depend on the provider, and some providers don't report this.
+打开并运行 ⇒ Open and run
+保存草稿，去编辑器里继续改 ⇒ Save the draft and keep editing
+每天早上告诉我天气和今天的日程 ⇒ Every morning, tell me the weather and today's agenda
+把输入的网址文章总结成三个要点 ⇒ Summarize the article at the given URL into three key points
+统计输入文字的字数和大约阅读时长 ⇒ Count the words in the input and estimate reading time
+输入一个城市名，查它现在的天气 ⇒ Given a city name, look up its current weather
+监控一个网页，内容变了就通知我 ⇒ Watch a web page and notify me when it changes
+把输入的一段话翻译成英文并润色 ⇒ Translate the input into English and polish it
 """#
 }

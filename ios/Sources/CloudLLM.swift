@@ -198,10 +198,48 @@ enum CloudLLM {
         if r.contains("bigmodel.cn") || r.contains("api.z.ai") { if !m.contains("glm-5") { b["thinking"] = ["type": "disabled"] } }
         if r.contains("siliconflow") { b["enable_thinking"] = false }
         // DeepSeek V4 默认开启思考（high），聊天场景关掉，首字更快
-        if r.contains("api.deepseek.com") { b["thinking"] = ["type": "disabled"] }
+        if r.contains("api.deepseek.com") { b["thinking"] = ["type": "disabled"]; b["stream_options"] = ["include_usage": true] }
         // Gemini：2.5 Flash 可关思考；3 系列关不掉，只能调到 low
-        if r.contains("generativelanguage.googleapis.com") { b["reasoning_effort"] = m.contains("2.5") && !m.contains("pro") ? "none" : "low" }
+        if r.contains("generativelanguage.googleapis.com") {
+            b["reasoning_effort"] = m.contains("2.5") && !m.contains("pro") ? "none" : "low"
+            b["stream_options"] = ["include_usage": true]
+        }
         return b
+    }
+
+    // MARK: 用量统计（只存在本机，按天累计；用来看提示词缓存有没有命中）
+    struct Usage: Equatable {
+        var calls = 0
+        var input = 0
+        var output = 0
+        var cached = 0
+        var hitPercent: Int { input > 0 ? min(100, cached * 100 / input) : 0 }
+    }
+
+    // 各家字段不同：DeepSeek 是 prompt_cache_hit_tokens，OpenAI 兼容的是 prompt_tokens_details.cached_tokens
+    nonisolated static func parseUsage(_ j: [String: Any]) -> (input: Int, output: Int, cached: Int)? {
+        guard let u = j["usage"] as? [String: Any] else { return nil }
+        func n(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
+        let inp = n(u["prompt_tokens"]), out = n(u["completion_tokens"])
+        guard inp > 0 || out > 0 else { return nil }
+        var c = n(u["prompt_cache_hit_tokens"])
+        if c == 0, let d = u["prompt_tokens_details"] as? [String: Any] { c = n(d["cached_tokens"]) }
+        return (inp, out, min(max(c, 0), inp))
+    }
+
+    private static var usageDay: Int { Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0 }
+
+    static func usageToday() -> Usage {
+        guard let d = UserDefaults.standard.dictionary(forKey: "cloudUsage"), d["day"] as? Int == usageDay else { return Usage() }
+        func n(_ k: String) -> Int { d[k] as? Int ?? 0 }
+        return Usage(calls: n("calls"), input: n("input"), output: n("output"), cached: n("cached"))
+    }
+
+    static func record(_ u: (input: Int, output: Int, cached: Int)) {
+        var t = usageToday()
+        t.calls += 1; t.input += u.input; t.output += u.output; t.cached += u.cached
+        UserDefaults.standard.set(["day": usageDay, "calls": t.calls, "input": t.input, "output": t.output, "cached": t.cached], forKey: "cloudUsage")
+        Diag.mark("云端用量：输入 \(u.input)（缓存 \(u.cached)）输出 \(u.output)")
     }
 
     // MARK: 看图（多模态）
@@ -475,13 +513,16 @@ enum CloudLLM {
             throw CloudError.http(h.statusCode, err)
         }
         var acc = ""
+        var usage: (input: Int, output: Int, cached: Int)?
+        defer { if let u = usage { record(u) } }
         for try await line in bytes.lines {
             guard line.hasPrefix("data:") else { continue }
             let d = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
             if d == "[DONE]" { break }
             guard let data = d.data(using: .utf8),
-                  let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let ch = (j["choices"] as? [[String: Any]])?.first,
+                  let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            if let u = parseUsage(j) { usage = u }   // 有的服务商每个块都带累计值，取最后一个
+            guard let ch = (j["choices"] as? [[String: Any]])?.first,
                   let delta = ch["delta"] as? [String: Any],
                   let c = delta["content"] as? String, !c.isEmpty else { continue }
             acc += c
