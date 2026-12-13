@@ -205,6 +205,35 @@ enum ShotHooks {
               && sp1?.rep == 1 && sp1?.auto == true && sp2?.rep == 1 && sp2?.auto == false && sp3 == nil && sp4?.rep == 0 && sp4?.auto == false
               && rtScript == nil || !Flavor.scripting,
               "\(dg1.count) | \(dgBad.count) \(dgBadMs)ms | \(dgCut.count) | \(ur1) | \(String(describing: sp1?.auto)) \(String(describing: sp2?.auto)) \(sp3 == nil) \(String(describing: sp4?.rep)) | \(rtScript ?? "nil")")
+        // 对话里改/修/撤销脚本：认得出是哪个技能、改还是修还是撤销；改动可撤销（再撤销就是重做）；运行正常的脚本不会被「修复」动
+        let edNames = ["天气播报", "字数统计"]
+        let ed1 = Skills.editTarget("把天气播报改成只显示明天", names: edNames)
+        let ed2 = Skills.editTarget("字数统计脚本不好用了，修一下", names: edNames)
+        let ed3 = Skills.editTarget("撤销对天气播报脚本的修改", names: edNames)
+        let ed4 = Skills.editTarget("把刚才的脚本改成输出更短", names: edNames)
+        let edNo = ["运行天气播报", "帮我写个脚本统计字数", "做一个比天气播报更好的脚本", "把这段话改成英文", "天气怎么样"].map { Skills.editTarget($0, names: edNames) == nil }
+        var edFlow = "skip"
+        var edRepair = "skip"
+        if Flavor.scripting {
+            Skills.save("自测改动", "临时", "function(i){ return 'v1' }")
+            Skills.apply("自测改动", code: "function(i){ return 'v2' }")
+            let c2 = Skills.get("自测改动")?.s("code") ?? ""
+            let hp = Skills.hasPrevious("自测改动")
+            Skills.undo("自测改动")
+            let c1 = Skills.get("自测改动")?.s("code") ?? ""
+            Skills.undo("自测改动")
+            let c3 = Skills.get("自测改动")?.s("code") ?? ""
+            Skills.remove("自测改动")
+            edFlow = (c2.contains("v2") && hp && c1.contains("v1") && c3.contains("v2") && !Skills.hasPrevious("自测改动")) ? "ok" : "bad \(c2.count) \(hp) \(c1.count) \(c3.count)"
+            Skills.save("自测修复", "临时", "function(i){ return 'fine' }")
+            let rp = await Skills.repair("自测修复", input: "") { _ in }
+            let after = Skills.get("自测修复")?.s("code") ?? ""
+            Skills.remove("自测修复")
+            edRepair = (rp.ok && !rp.changed && rp.out == "fine" && after.contains("fine")) ? "ok" : "bad \(rp.ok) \(rp.changed) \(rp.out)"
+        }
+        check("脚本-对话改与修复", ed1?.name == "天气播报" && ed1?.kind == 0 && ed2?.name == "字数统计" && ed2?.kind == 1 && ed3?.name == "天气播报" && ed3?.kind == 2
+              && ed4?.name == "天气播报" && ed4?.kind == 0 && !edNo.contains(false) && edFlow != "bad" && !edFlow.hasPrefix("bad") && !edRepair.hasPrefix("bad"),
+              "\(String(describing: ed1)) \(String(describing: ed2)) \(String(describing: ed3)) \(String(describing: ed4)) | \(edNo) | \(edFlow) | \(edRepair)")
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok

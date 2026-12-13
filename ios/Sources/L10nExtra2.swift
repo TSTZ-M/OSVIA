@@ -730,5 +730,13 @@ RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS /
 设为 {} 自动运行 ⇒ Run automatically {}
 正在读取网页… ⇒ Reading the web page…
 正在检查输出… ⇒ Checking the output…
+让 AI 修复这个脚本 ⇒ Fix this script with AI
+撤销上一次修改 ⇒ Undo the last change
+已切换到另一个版本。再点一次可以换回来。 ⇒ Switched to the other version. Tap again to switch back.
+会用上面的输入重现问题，把错误和网页现在的真实内容交给模型修改，试运行通过才替换原脚本，旧版本留着可以撤销。 ⇒ It reproduces the problem with the input above, gives the error and the page's current real content to the model, and only replaces the script if the test run passes. The old version is kept so you can undo.
+正在重现问题… ⇒ Reproducing the problem…
+已修复，并通过试运行。 ⇒ Fixed, and the test run passed.
+现在运行正常，没有改动。 ⇒ It runs fine now, nothing changed.
+没能修好（{}），原脚本没有改动。 ⇒ Couldn't fix it ({}); the original script is unchanged.
 """#
 }
