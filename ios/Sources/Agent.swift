@@ -478,7 +478,7 @@ final class Agent: ObservableObject {
     private func skillEditIntent(_ t: String, mid: UUID) async -> String? {
         guard Flavor.scripting else { return nil }
         let names = Skills.list().map { $0.s("name") }
-        guard !names.isEmpty, let tg = Self.editTarget(t, names: names) else { return nil }
+        guard !names.isEmpty, let tg = Skills.editTarget(t, names: names) else { return nil }
         let n = tg.name
         if tg.kind == 2 {
             return Skills.undo(n) ? "已撤销对「\(n)」的上一次修改。再说一次「撤销」可以恢复。" : "「\(n)」没有可以撤销的修改。"
