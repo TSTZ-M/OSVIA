@@ -18,6 +18,7 @@ struct CloudPage: View {
     @State private var backupKey = ""
     @State private var backupTesting = false
     @State private var backupResult = ""
+    @State private var usage = CloudLLM.Usage()
 
     private var current: CloudPreset { CloudLLM.presets.first { $0.id == preset } ?? CloudLLM.presets[0] }
 
@@ -92,10 +93,23 @@ struct CloudPage: View {
                     Text(result).font(.subheadline).foregroundStyle(result.hasPrefix("连接成功") ? Color.green : Color.red)
                 }
             }
+            if usage.calls > 0 {
+                Section {
+                    LabeledContent("请求次数", value: "\(usage.calls)")
+                    LabeledContent("输入 tokens", value: "\(usage.input)")
+                    LabeledContent("其中缓存命中", value: "\(usage.cached)（\(usage.hitPercent)%）")
+                    LabeledContent("输出 tokens", value: "\(usage.output)")
+                } header: {
+                    Text("今日用量（仅在本机统计）")
+                } footer: {
+                    Text("缓存命中的输入通常按更低的价格计费，响应也更快。是否命中取决于服务商，部分服务商不返回这项数据。")
+                }
+            }
         }
         .navigationTitle("云端大脑")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            usage = CloudLLM.usageToday()
             key = SecretStore.get("cloudKey")
             backupKey = SecretStore.get(CloudLLM.backupKeyAccount(backupID))
         }

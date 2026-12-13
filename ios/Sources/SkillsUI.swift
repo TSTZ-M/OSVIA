@@ -7,10 +7,14 @@ struct SkillsView: View {
     @State private var spec = ""
     @State private var busy = false
     @State private var status = ""
-    @State private var result: (name: String, ok: Bool, out: String)?
+    @State private var result: Skills.Made?
     @State private var showPack = false
     @State private var note = ""
     @State private var exportURL: URL?
+
+    // 点一下就填进输入框，给第一次用的人参考怎么描述
+    static let ideas = ["每天早上告诉我天气和今天的日程", "把输入的网址文章总结成三个要点", "统计输入文字的字数和大约阅读时长",
+                        "输入一个城市名，查它现在的天气", "监控一个网页，内容变了就通知我", "把输入的一段话翻译成英文并润色"]
 
     var body: some View {
         List {
@@ -29,14 +33,36 @@ struct SkillsView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(busy || spec.trimmingCharacters(in: .whitespaces).isEmpty)
                 .listRowBackground(Color.clear)
+                if spec.isEmpty && result == nil {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SkillsView.ideas, id: \.self) { idea in
+                                Button { spec = L10n.tr(idea) } label: {
+                                    Text(verbatim: L10n.tr(idea)).font(.footnote).padding(.horizontal, 10).padding(.vertical, 6)
+                                        .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
                 if let r = result {
                     if r.ok {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 8) {
                             Label { Text(L10n.f("已创建「{}」并运行成功", r.name)) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
-                            Text(verbatim: r.out).textSelection(.enabled)
+                            Text(verbatim: String(r.out.prefix(600))).font(.callout).textSelection(.enabled)
+                            NavigationLink { SkillRunView(name: r.name) } label: { Label("打开并运行", systemImage: "play.circle") }
                         }
                     } else {
-                        Label { Text(L10n.f("没能生成可运行的脚本（{}），请换个描述再试一次", r.out)) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label { Text(L10n.f("没能生成可运行的脚本（{}），请换个描述再试一次", String(r.out.prefix(200)))) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                            if !r.code.isEmpty {
+                                NavigationLink {
+                                    SkillEditor(name: nil, template: Skills.Template(id: "draft", icon: "pencil", title: r.name, desc: r.desc, sample: r.sample, code: r.code))
+                                } label: { Label("保存草稿，去编辑器里继续改", systemImage: "square.and.pencil") }
+                            }
+                        }
                     }
                 }
             }

@@ -170,6 +170,18 @@ enum ShotHooks {
         check("脚本-快捷指令", !Flavor.scripting || (qAll.contains("自测意图") && qGet.count == 1 && qGet.first?.desc == "临时用途"
               && pickOut == "好啊" && pickErr.contains("炸了")), "\(qAll.count) | \(qGet.count) | \(pickOut) | \(pickErr)")
         #endif
+        // 一句话生成脚本：输出体检、提示词带上次的错误、分段格式能解析并跑通、聊天里哪些说法算「要脚本」
+        let gnBroken = [Skills.brokenReason(""), Skills.brokenReason("undefined"), Skills.brokenReason("价格：undefined"), Skills.brokenReason("[object Object]"), Skills.brokenReason("结果：3 条")]
+        let gnPrompt = Skills.draftPrompt("把文字倒过来", last: "function(i){return 1}", err: "ReferenceError")
+        let gnFirst = Skills.draftPrompt("把文字倒过来", last: "", err: "")
+        let gnDraft = Skills.parseDraft("NAME: 文字倒序\nDESC: 把输入倒过来\nSAMPLE: abc\nCODE:\n```js\nfunction(input){ return input.split('').reverse().join('') }\n```")
+        let gnCode = gnDraft.map { Skills.clean($0.code.contains("```") ? Skills.extractCode($0.code) : $0.code) } ?? ""
+        let gnRun = await Skills.testAsync(gnCode, gnDraft?.sample ?? "", timeout: 20)
+        let gnWant = ["帮我写个脚本把文字倒过来", "做一个能查汇率的小工具", "make a script that counts words", "帮我生成一个每天提醒喝水的技能"].map { Agent.wantsScript($0) }
+        let gnNot = ["帮我写个python脚本", "什么是脚本", "写个油猴脚本去广告", "把这段话润色一下"].map { Agent.wantsScript($0) }
+        check("脚本-一句话生成", !Flavor.scripting || (gnBroken.map { $0 != nil } == [true, true, true, true, false] && gnPrompt.contains("ReferenceError") && gnPrompt.contains("上次的代码")
+              && !gnFirst.contains("上次的代码") && gnDraft?.name == "文字倒序" && gnRun.ok && gnRun.output == "cba" && !gnWant.contains(false) && !gnNot.contains(true)),
+              "\(gnBroken.map { $0 != nil }) | \(gnDraft?.name ?? "nil") | \(gnRun.output) | \(gnWant) | \(gnNot)")
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok
@@ -204,6 +216,19 @@ enum ShotHooks {
         let ex3 = CloudLLM.extraBody(root: "https://api.deepseek.com", model: "deepseek-flash")
         let ex4 = CloudLLM.extraBody(root: gUrl, model: "gemini-3.8-flash")
         check("云端-思考参数", (ex1["thinking"] as? [String: String])?["type"] == "disabled" && ex2["thinking"] == nil && (ex3["thinking"] as? [String: String])?["type"] == "disabled" && ex4["reasoning_effort"] as? String == "low" && CloudLLM.extraBody(root: "https://api.groq.com/openai/v1", model: "x").isEmpty)
+        // 用量统计与提示词前缀缓存：各家用量字段都能读；不同问题的系统提示开头必须一致，时间/记忆/画像在工具说明之后
+        let us1 = CloudLLM.parseUsage(["usage": ["prompt_tokens": 1200, "completion_tokens": 80, "prompt_cache_hit_tokens": 1000]])
+        let us2 = CloudLLM.parseUsage(["usage": ["prompt_tokens": 900, "completion_tokens": 20, "prompt_tokens_details": ["cached_tokens": 512]]])
+        let us3 = CloudLLM.parseUsage(["choices": []])
+        let us4 = CloudLLM.parseUsage(["usage": ["prompt_tokens": 10, "completion_tokens": 5, "prompt_cache_hit_tokens": 99]])
+        let sy1 = Brain.system(query: "你好", trace: nil)
+        let sy2 = Brain.system(query: "明天北京天气怎么样，顺便帮我查一下航班", trace: nil)
+        let syCommon = zip(sy1, sy2).prefix { $0 == $1 }.count
+        let syDoc = sy1.range(of: "调用格式：").map { sy1.distance(from: sy1.startIndex, to: $0.lowerBound) } ?? Int.max
+        let syTime = sy1.range(of: "现在是").map { sy1.distance(from: sy1.startIndex, to: $0.lowerBound) } ?? 0
+        check("云端-用量与缓存前缀", us1?.input == 1200 && us1?.cached == 1000 && us1?.output == 80 && us2?.cached == 512 && us3 == nil && us4?.cached == 10
+              && CloudLLM.extraBody(root: "https://api.deepseek.com", model: "deepseek-flash")["stream_options"] != nil
+              && syCommon > syDoc && syTime > syDoc && syDoc > 500, "\(syCommon) | \(syDoc) | \(syTime) | \(sy1.count)")
         let rb1 = CloudLLM.requestBody(root: gUrl, model: "gemini-3.8-flash", messages: [], maxTokens: 10, temperature: 0.4, extras: true)
         let rb2 = CloudLLM.requestBody(root: "https://api.deepseek.com", model: "deepseek-flash", messages: [], maxTokens: 10, temperature: 0.4, extras: false)
         check("云端-请求体", rb1["temperature"] == nil && rb1["reasoning_effort"] != nil && rb2["temperature"] as? Double == 0.4 && rb2["thinking"] == nil && rb2["stream"] as? Bool == true)
