@@ -155,6 +155,21 @@ enum ShotHooks {
         for n in ["自测被调", "自测甲", "自测乙", "自测丙"] { Skills.remove(n) }
         check("脚本-技能互调", !Flavor.scripting || subOK == ##"AB!|{"K":1}!"## && subMissing == "找不到技能「不存在的技能」" && subSelf == "技能不能调用自己"
               && subDeep == "甲>E:技能嵌套太深（最多 2 层）" && subTilde == "找不到技能「~test」", "\(subOK) | \(subMissing) | \(subSelf) | \(subDeep) | \(subTilde)")
+        #if !APPSTORE
+        // 快捷指令：技能选择器能列出/按 id 取到已保存的技能；运行成功返回输出，脚本出错时抛错
+        Skills.save("自测意图", "临时用途", "function(i){ return '好' + i }")
+        Skills.save("自测意图错", "临时用途", "function(){ throw new Error('炸了') }")
+        let qAll = ((try? await SkillQuery().suggestedEntities()) ?? []).map { $0.id }
+        let qGet = (try? await SkillQuery().entities(for: ["自测意图", "不存在的技能"])) ?? []
+        var pickOK = RunSkillPickIntent(); pickOK.skill = SkillEntity(id: "自测意图", desc: ""); pickOK.input = "啊"
+        var pickBad = RunSkillPickIntent(); pickBad.skill = SkillEntity(id: "自测意图错", desc: ""); pickBad.input = ""
+        let pickOut = (try? await pickOK.perform().value) ?? "∅"
+        var pickErr = "noerr"
+        do { _ = try await pickBad.perform() } catch { pickErr = error.localizedDescription }
+        for n in ["自测意图", "自测意图错"] { Skills.remove(n) }
+        check("脚本-快捷指令", !Flavor.scripting || (qAll.contains("自测意图") && qGet.count == 1 && qGet.first?.desc == "临时用途"
+              && pickOut == "好啊" && pickErr.contains("炸了")), "\(qAll.count) | \(qGet.count) | \(pickOut) | \(pickErr)")
+        #endif
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok
