@@ -234,6 +234,26 @@ enum ShotHooks {
         check("脚本-对话改与修复", ed1?.name == "天气播报" && ed1?.kind == 0 && ed2?.name == "字数统计" && ed2?.kind == 1 && ed3?.name == "天气播报" && ed3?.kind == 2
               && ed4?.name == "天气播报" && ed4?.kind == 0 && !edNo.contains(false) && edFlow != "bad" && !edFlow.hasPrefix("bad") && !edRepair.hasPrefix("bad"),
               "\(String(describing: ed1)) \(String(describing: ed2)) \(String(describing: ed3)) \(String(describing: ed4)) | \(edNo) | \(edFlow) | \(edRepair)")
+        // 定时脚本自愈：每天最多一次的节流（删技能后清掉）、没有云端时失败说明里带脚本名、正常脚本原样返回
+        var hlFlow = "skip"
+        if Flavor.scripting {
+            Skills.save("自测定时", "临时", "function(i){ return '结果' + i }")
+            let hlOk = await Skills.runTask("skill:自测定时|甲")
+            Skills.save("自测定时坏", "临时", "function(){ throw new Error('炸') }")
+            let hlBad = await Skills.runTask("skill:自测定时坏|")
+            let hlT0 = Date()
+            let hlDue0 = Skills.healDue("自测定时坏", now: hlT0)
+            Skills.markHeal("自测定时坏", now: hlT0)
+            let hlDue1 = Skills.healDue("自测定时坏", now: hlT0.addingTimeInterval(3600))
+            let hlDue2 = Skills.healDue("自测定时坏", now: hlT0.addingTimeInterval(21 * 3600))
+            let hlLast = Skills.lastRun("自测定时坏")?.ok == false
+            Skills.remove("自测定时")
+            Skills.remove("自测定时坏")
+            let hlDue3 = Skills.healDue("自测定时坏")
+            hlFlow = (hlOk == "结果甲" && hlBad.contains("自测定时坏") && hlDue0 && !hlDue1 && hlDue2 && hlLast && hlDue3 && Skills.autoHeal) ? "ok"
+                : "bad \(hlOk) | \(hlBad.prefix(60)) | \(hlDue0) \(hlDue1) \(hlDue2) \(hlLast) \(hlDue3)"
+        }
+        check("脚本-定时自愈", !hlFlow.hasPrefix("bad"), hlFlow)
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok

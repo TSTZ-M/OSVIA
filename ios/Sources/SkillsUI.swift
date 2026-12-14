@@ -8,6 +8,7 @@ struct SkillsView: View {
     @State private var busy = false
     @State private var status = ""
     @State private var result: Skills.Made?
+    @AppStorage("skillAutoHeal") private var autoHeal = true
     @State private var showPack = false
     @State private var note = ""
     @State private var exportURL: URL?
@@ -130,6 +131,11 @@ struct SkillsView: View {
                 if !note.isEmpty { Text(verbatim: note).font(.footnote).foregroundStyle(.secondary) }
             } footer: {
                 Text("技能包是一个 .json 文件，可以在设备之间分享，也可以用电脑写好再导入。")
+            }
+            Section {
+                Toggle("定时脚本出错时自动修复", isOn: $autoHeal)
+            } footer: {
+                Text("只在已填云端密钥时生效：定时脚本提前运行发现出错或没有输出，会让云端大脑尝试修复，试运行通过才替换，旧版本可在脚本页撤销。每个脚本每天最多尝试一次。")
             }
         }
         .navigationTitle("脚本技能")
