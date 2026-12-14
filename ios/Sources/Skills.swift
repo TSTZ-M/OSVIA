@@ -257,7 +257,7 @@ enum Skills {
         DB.shared.run("DELETE FROM doc WHERE name=?", ["技能:" + name])
         for t in schedules(name) { Tasks.remove(t.i("id")) }
         ScriptEngine.clearStore(name)
-        DB.shared.run("DELETE FROM kv WHERE k IN (?,?)", ["skill.prev." + name, "skill.sample." + name])
+        DB.shared.run("DELETE FROM kv WHERE k IN (?,?,?)", ["skill.prev." + name, "skill.sample." + name, "skill.heal." + name])
     }
 
     static func save(_ name: String, _ desc: String, _ code: String) {
@@ -407,7 +407,42 @@ enum Skills {
         let input = parts.count > 1 ? String(parts[1]) : ""
         let r = await runAsyncFull(name, input, timeout: 40)
         let out = r.output.trimmingCharacters(in: .whitespacesAndNewlines)
-        return r.ok ? out : L10n.f("脚本「{}」运行失败：{}", name, out)
+        // 定时脚本是提前算好、到点才通知的：这时发现出错（网站改版常见），趁人不在先让云端大脑修一次，通知里直接是正确结果
+        if !r.ok || brokenReason(out) != nil, autoHeal, healDue(name), await MainActor.run(body: { CloudLLM.ready }) {
+            markHeal(name)
+            if let h = await healWithin(80, name: name, input: input), h.ok {
+                let fixed = h.out.trimmingCharacters(in: .whitespacesAndNewlines)
+                return h.changed ? L10n.f("（脚本「{}」出了问题，已自动修复；原来的版本可在脚本页撤销）", name) + "\n" + fixed : fixed
+            }
+        }
+        if r.ok { return out }
+        return L10n.f("脚本「{}」运行失败：{}", name, out) + "\n" + L10n.tr("可以打开 脚本技能，点「让 AI 修复这个脚本」。")
+    }
+
+    // MARK: 定时脚本自愈：默认开；只在已填云端密钥时动手（不在后台加载本地大模型）；每个脚本每天最多试一次，免得网站挂了反复烧调用
+    static var autoHeal: Bool { UserDefaults.standard.object(forKey: "skillAutoHeal") as? Bool ?? true }
+
+    static func healDue(_ name: String, now: Date = Date()) -> Bool {
+        guard let s = DB.shared.kv("skill.heal." + name), let t = Double(s) else { return true }
+        return now.timeIntervalSince1970 - t > 20 * 3600
+    }
+
+    static func markHeal(_ name: String, now: Date = Date()) {
+        DB.shared.setKV("skill.heal." + name, String(now.timeIntervalSince1970))
+    }
+
+    // 修复可能要几轮云端调用：超过时限就不等了（修复还在后台跑，改好会照常替换），这次通知先用失败说明
+    private static func healWithin(_ seconds: Double, name: String, input: String) async -> Edited? {
+        await withCheckedContinuation { (c: CheckedContinuation<Edited?, Never>) in
+            let once = Once()
+            Task {
+                let r = await Skills.repair(name, input: input) { _ in }
+                if once.claim() { c.resume(returning: r) }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + seconds) {
+                if once.claim() { c.resume(returning: nil) }
+            }
+        }
     }
 
     // MARK: 导出

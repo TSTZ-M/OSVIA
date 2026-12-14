@@ -738,5 +738,9 @@ RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS /
 已修复，并通过试运行。 ⇒ Fixed, and the test run passed.
 现在运行正常，没有改动。 ⇒ It runs fine now, nothing changed.
 没能修好（{}），原脚本没有改动。 ⇒ Couldn't fix it ({}); the original script is unchanged.
+（脚本「{}」出了问题，已自动修复；原来的版本可在脚本页撤销） ⇒ (Script "{}" had a problem and was fixed automatically; the old version can be undone on the script page)
+可以打开 脚本技能，点「让 AI 修复这个脚本」。 ⇒ Open Script Skills and tap "Fix this script with AI".
+定时脚本出错时自动修复 ⇒ Auto-fix scheduled scripts when they fail
+只在已填云端密钥时生效：定时脚本提前运行发现出错或没有输出，会让云端大脑尝试修复，试运行通过才替换，旧版本可在脚本页撤销。每个脚本每天最多尝试一次。 ⇒ Only works when a cloud key is set: if a scheduled script fails or returns nothing on its advance run, the cloud brain tries to fix it, replaces it only if the test run passes, and the old version can be undone on the script page. At most one attempt per script per day.
 """#
 }
