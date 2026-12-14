@@ -567,7 +567,7 @@ enum Skills {
         return out
     }
 
-    private static func fetchDigest(_ url: String, limit: Int) async -> String? {
+    static func fetchDigest(_ url: String, limit: Int) async -> String? {
         let r = await testAsync("function(u){ var r = httpGet(u); return r.ok ? r.body : ''; }", url, timeout: 20)
         guard r.ok else { return nil }
         let d = digest(r.output, limit: limit)

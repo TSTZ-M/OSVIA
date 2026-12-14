@@ -8,6 +8,9 @@ struct SkillsView: View {
     @State private var busy = false
     @State private var status = ""
     @State private var result: Skills.Made?
+    @State private var targetID = "auto"
+    @State private var made: ScriptStudio.Made?
+    @State private var files: [ScriptStudio.Item] = []
     @AppStorage("skillAutoHeal") private var autoHeal = true
     @State private var showPack = false
     @State private var note = ""
@@ -15,20 +18,28 @@ struct SkillsView: View {
 
     // 点一下就填进输入框，给第一次用的人参考怎么描述
     static let ideas = ["每天早上告诉我天气和今天的日程", "把输入的网址文章总结成三个要点", "统计输入文字的字数和大约阅读时长",
-                        "输入一个城市名，查它现在的天气", "监控一个网页，内容变了就通知我", "把输入的一段话翻译成英文并润色"]
+                        "输入一个城市名，查它现在的天气", "监控一个网页，内容变了就通知我", "把输入的一段话翻译成英文并润色",
+                        "写一个 Scriptable 脚本，把剪贴板里的链接去掉跟踪参数", "写一个 Python 脚本，把文件夹里的图片按拍摄日期重命名"]
 
     var body: some View {
         List {
             Section {
                 Text("脚本技能是用 JavaScript 写的小工具：能联网取数据、读网页、调用大模型、保存数据、发通知（含 Bark），还能定时运行。它看不到屏幕，也不能操作别的 App；翻译截图请用「屏幕翻译」。")
                     .font(.footnote).foregroundStyle(.secondary)
+                Text("想要能在别处用的脚本（Scriptable、油猴、Python、Shell…）：在下面选好类型，或直接在描述里写出来，生成后可以复制、导出文件。")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Section("用一句话创建") {
                 TextField("例如：把输入的文字倒过来", text: $spec, axis: .vertical).lineLimit(2...4)
+                Picker("类型", selection: $targetID) {
+                    Text("自动判断").tag("auto")
+                    Text("OSVIA 技能（在本 App 内运行）").tag("osvia")
+                    ForEach(ScriptStudio.targets) { t in Text(verbatim: t.label).tag(t.id) }
+                }
                 Button { create() } label: {
                     HStack(spacing: 8) {
                         if busy { ProgressView() }
-                        Text(busy ? status : "创建并运行").frame(maxWidth: .infinity)
+                        Text(busy ? status : L10n.tr(targetID == "auto" || targetID == "osvia" ? "创建并运行" : "生成脚本")).frame(maxWidth: .infinity)
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -47,6 +58,24 @@ struct SkillsView: View {
                         }
                     }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
+                if let m = made {
+                    if let it = m.item {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label {
+                                Text(verbatim: m.ok ? L10n.f("已生成「{}」", it.name) : L10n.f("已生成「{}」，但还有问题没解决", it.name))
+                            } icon: {
+                                Image(systemName: m.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(m.ok ? Color.green : Color.orange)
+                            }
+                            Text(verbatim: it.desc).font(.callout)
+                            ForEach(it.warn, id: \.self) { w in
+                                Text(verbatim: "⚠︎ " + w).font(.footnote).foregroundStyle(.orange)
+                            }
+                            NavigationLink { ScriptItemView(id: it.id) } label: { Label("查看、复制、导出", systemImage: "doc.text") }
+                        }
+                    } else {
+                        Label { Text(L10n.f("没能生成脚本（{}）", L10n.tr(String(m.out.prefix(200))))) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    }
                 }
                 if let r = result {
                     if r.ok {
@@ -105,6 +134,25 @@ struct SkillsView: View {
                     reload()
                 }
             }
+            if !files.isEmpty {
+                Section("我的脚本文件") {
+                    ForEach(files) { it in
+                        NavigationLink {
+                            ScriptItemView(id: it.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(verbatim: it.name).font(.headline)
+                                Text(verbatim: (ScriptStudio.target(id: it.target)?.label ?? "") + " · " + it.desc).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                    .onDelete { idx in
+                        for i in idx { ScriptStudio.remove(files[i].id) }
+                        reload()
+                    }
+                }
+            }
             Section("新建") {
                 NavigationLink {
                     SkillEditor(name: nil)
@@ -153,6 +201,7 @@ struct SkillsView: View {
     }
 
     func reload() {
+        files = ScriptStudio.list()
         skills = Skills.list()
         var m: [String: Skills.LastRun] = [:]
         for s in skills { if let l = Skills.lastRun(s.s("name")) { m[s.s("name")] = l } }
@@ -165,7 +214,20 @@ struct SkillsView: View {
         hideKeyboard()
         busy = true
         result = nil
+        made = nil
         status = L10n.tr("准备中…")
+        // 说了 Scriptable / 油猴 / Python 之类，或手动选了类型：生成普通脚本文件；否则是 OSVIA 里运行的技能
+        let tg = targetID == "auto" ? ScriptStudio.target(in: s) : ScriptStudio.target(id: targetID)
+        if let tg {
+            Task {
+                let r = await ScriptStudio.create(s, target: tg) { msg in DispatchQueue.main.async { status = L10n.tr(msg) } }
+                made = r
+                busy = false
+                if r.item != nil { spec = "" }
+                reload()
+            }
+            return
+        }
         Task {
             let r = await Skills.create(s) { msg in DispatchQueue.main.async { status = L10n.tr(msg) } }
             result = r

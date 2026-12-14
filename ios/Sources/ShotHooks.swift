@@ -254,6 +254,98 @@ enum ShotHooks {
                 : "bad \(hlOk) | \(hlBad.prefix(60)) | \(hlDue0) \(hlDue1) \(hlDue2) \(hlLast) \(hlDue3)"
         }
         check("脚本-定时自愈", !hlFlow.hasPrefix("bad"), hlFlow)
+        // 脚本工坊：平台识别、语法与平台写法检查、格式解析、保存导出
+        if Flavor.scripting {
+            do {
+                let wsSw = ScriptStudio.target(in: "帮我写个 Scriptable 脚本，把剪贴板里的链接去掉跟踪参数")
+                let wsPy = ScriptStudio.target(in: "写个python脚本批量重命名图片")
+                let wsUs = ScriptStudio.target(in: "做一个油猴脚本去掉页面广告")
+                let wsNone = ScriptStudio.target(in: "做一个能查汇率的小工具")
+                let wsUi = ScriptStudio.target(in: "写个 SwiftUI 小工具")
+                let wsYes = ["帮我写个 Scriptable 脚本查天气", "写个python脚本批量重命名", "生成一个油猴脚本隐藏评论区", "make a bash script that backs up a folder"].map { ScriptStudio.wantsTarget($0) != nil }
+                let wsNo = ["解释一下这段 python 代码", "什么是 scriptable", "写个脚本把文字倒过来", "python 和 swift 哪个好", "为什么我的 Scriptable 脚本报错"].map { ScriptStudio.wantsTarget($0) != nil }
+                let wsRef = ScriptStudio.refusal("写个脚本刷赞") != nil && ScriptStudio.refusal("写个脚本整理照片") == nil
+                let wsIdOK: Bool = wsSw?.id == "scriptable" && wsPy?.id == "python" && wsUs?.id == "userscript"
+                let wsNilOK: Bool = wsNone == nil && wsUi == nil
+                let wsListOK: Bool = !wsYes.contains(false) && !wsNo.contains(true)
+                check("脚本工坊-平台识别", wsIdOK && wsNilOK && wsListOK && wsRef,
+                      "\(wsSw?.id ?? "-") \(wsPy?.id ?? "-") \(wsUs?.id ?? "-") \(wsNone?.id ?? "-") \(wsUi?.id ?? "-") yes=\(wsYes) no=\(wsNo) ref=\(wsRef)")
+
+                let wsGood = ScriptStudio.jsSyntaxError("const r = new Request('https://a.b'); const j = await r.loadJSON(); return j.x")
+                let wsBad = ScriptStudio.jsSyntaxError("const a = (1 + ;\nreturn a") ?? ""
+                let wsEsm = ScriptStudio.jsSyntaxError("import fs from 'fs'\nconsole.log(1)")
+                let wsShebang = ScriptStudio.jsSyntaxError("#!/usr/bin/env node\nconsole.log(1)")
+                let wsSynOK: Bool = wsGood == nil && wsBad.contains("第 1 行")
+                let wsSynOK2: Bool = wsEsm != nil && wsShebang == nil
+                check("脚本工坊-语法检查", wsSynOK && wsSynOK2, "good=\(wsGood ?? "nil") bad=\(wsBad) esm=\(wsEsm ?? "nil") sheb=\(wsShebang ?? "nil")")
+
+                let wsT = ScriptStudio.targets
+                let wsSc = ScriptStudio.target(id: "scriptable")!
+                let wsUsT = ScriptStudio.target(id: "userscript")!
+                let wsPyT = ScriptStudio.target(id: "python")!
+                let wsNodeT = ScriptStudio.target(id: "node")!
+                let wsFetch = ScriptStudio.check(wsSc, "const r = await fetch('https://a.b')\nreturn r").issues
+                let wsScOK = ScriptStudio.check(wsSc, "// fetch 只是注释里的词\nconst r = new Request('https://a.b')\nconst j = await r.loadJSON()\nScript.setShortcutOutput(j.x)\nScript.complete()").issues
+                let wsUsBad = ScriptStudio.check(wsUsT, "(function(){ GM_setValue('a',1) })()").issues
+                let wsUsGood = ScriptStudio.check(wsUsT, "// ==UserScript==\n// @name T\n// @match https://example.com/*\n// @grant GM_setValue\n// ==/UserScript==\n(function(){ GM_setValue('a',1) })()").issues
+                let wsUsNone = ScriptStudio.check(wsUsT, "// ==UserScript==\n// @name T\n// @match https://example.com/*\n// @grant none\n// ==/UserScript==\n(function(){ GM_setValue('a',1) })()").issues
+                let wsPyChk = ScriptStudio.check(wsPyT, "import requests\nfrom bs4 import BeautifulSoup\nimport json\nprint('x')\n")
+                let wsPy2 = ScriptStudio.check(wsPyT, "print 'hello'\n").issues
+                let wsNodeChk = ScriptStudio.check(wsNodeT, "const fs = require('fs')\nconst ax = require('axios')\nconst y = require('@scope/pkg/sub')\n")
+                let wsNodeEsm = ScriptStudio.check(wsNodeT, "import fs from 'fs'\nconsole.log(1)\n").issues
+                let wsPipNote: String = wsPyChk.notes.first ?? ""
+                let wsNpmNote: String = wsNodeChk.notes.first ?? ""
+                let wsLintA: Bool = wsT.count >= 8 && wsFetch.count == 1 && wsScOK.isEmpty
+                let wsLintB: Bool = wsUsBad.count == 1 && wsUsGood.isEmpty && wsUsNone.count == 1
+                let wsLintC: Bool = wsPyChk.issues.isEmpty && wsPipNote == "需要先安装依赖：pip install beautifulsoup4 requests" && wsPy2.count == 1
+                let wsLintD: Bool = wsNodeChk.issues.isEmpty && wsNpmNote == "需要先安装依赖：npm install @scope/pkg axios" && !wsNodeEsm.isEmpty
+                check("脚本工坊-平台写法检查", wsLintA && wsLintB && wsLintC && wsLintD,
+                      "fetch=\(wsFetch) scOK=\(wsScOK) usBad=\(wsUsBad) usGood=\(wsUsGood) usNone=\(wsUsNone) py=\(wsPyChk) py2=\(wsPy2) node=\(wsNodeChk) esm=\(wsNodeEsm)")
+
+                let wsDraft = ScriptStudio.parse("NAME: 去跟踪链接\nDESC: 去掉链接里的跟踪参数\nUSAGE: 在快捷指令里运行\n第二行说明\nCODE:\n```javascript\nconst a = 1\n```\n")
+                let wsDraft2 = ScriptStudio.parse("**NAME:** 备份\nDESC: 备份文件夹\nCODE:\nset -e\necho hi")
+                let wsFin = ScriptStudio.finalize(wsPyT, "print('x')")
+                let wsFin2 = ScriptStudio.finalize(wsPyT, "#!/usr/bin/python3\r\nprint('x')")
+                let wsPrompt = ScriptStudio.prompt("加上重试", wsSc, base: "const a = 1", facts: "", last: "", issues: ["缺少 Script.complete()"])
+                let wsD1Name: String = wsDraft?.name ?? ""
+                let wsD1Code: String = wsDraft?.code ?? ""
+                let wsD1Usage: String = wsDraft?.usage ?? ""
+                let wsD2Name: String = wsDraft2?.name ?? ""
+                let wsD2Code: String = wsDraft2?.code ?? ""
+                let wsParseA: Bool = wsD1Name == "去跟踪链接" && wsD1Code == "const a = 1" && wsD1Usage == "在快捷指令里运行\n第二行说明"
+                let wsParseB: Bool = wsD2Name == "备份" && wsD2Code.hasPrefix("set -e") && ScriptStudio.parse("没有代码段") == nil
+                let wsParseC: Bool = wsFin == "#!/usr/bin/env python3\nprint('x')\n" && wsFin2 == "#!/usr/bin/python3\nprint('x')\n"
+                let wsParseD: Bool = wsPrompt.contains("现有脚本") && wsPrompt.contains("缺少 Script.complete()")
+                check("脚本工坊-格式解析", wsParseA && wsParseB && wsParseC && wsParseD, "\(wsD1Name)|\(wsD1Code)|\(wsD1Usage) | \(wsD2Code) | \(wsFin) | \(wsFin2)")
+
+                var wsItem = ScriptStudio.Item()
+                wsItem.name = "自测 脚本/工坊?"
+                wsItem.target = "python"
+                wsItem.code = "print('x')\n"
+                ScriptStudio.save(wsItem)
+                let wsGot = ScriptStudio.item(wsItem.id)
+                let wsURL = ScriptStudio.exportURL(wsItem)
+                let wsFile = wsURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+                var wsRev = wsItem
+                wsRev.code = "print('y')\n"
+                wsRev.prev = wsItem.code
+                ScriptStudio.save(wsRev)
+                let wsUndo = ScriptStudio.undo(wsItem.id)
+                let wsAfter = ScriptStudio.item(wsItem.id)
+                ScriptStudio.remove(wsItem.id)
+                let wsGone = ScriptStudio.item(wsItem.id) == nil
+                let wsReply = ScriptStudio.chatReply(ScriptStudio.Made(item: wsGot, ok: true, out: ""), target: wsPyT)
+                if let u = wsURL { try? FileManager.default.removeItem(at: u) }
+                let wsFileName: String = wsURL?.lastPathComponent ?? ""
+                let wsFileText: String = wsFile ?? ""
+                let wsAfterCode: String = wsAfter?.code ?? ""
+                let wsAfterPrev: String = wsAfter?.prev ?? ""
+                let wsSaveA: Bool = wsGot?.name == wsItem.name && wsFileName == "自测 脚本-工坊.py" && wsFileText == "print('x')\n"
+                let wsSaveB: Bool = wsUndo && wsAfterCode == "print('x')\n" && wsAfterPrev == "print('y')\n" && wsGone
+                let wsSaveC: Bool = wsReply.contains("```python\nprint('x')\n```")
+                check("脚本工坊-保存导出与回复", wsSaveA && wsSaveB && wsSaveC, "\(wsFileName) undo=\(wsUndo) after=\(wsAfterCode) gone=\(wsGone)")
+            }
+        }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok
