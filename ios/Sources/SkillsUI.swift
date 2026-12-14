@@ -185,6 +185,10 @@ struct SkillRunView: View {
     @State private var rep = 0
     @State private var exportURL: URL?
     @State private var storeCount = 0
+    @State private var repairing = false
+    @State private var repairMsg = ""
+    @State private var repairNote = ""
+    @State private var canUndo = false
 
     private struct Shown {
         var ok: Bool
@@ -261,6 +265,29 @@ struct SkillRunView: View {
                     Text(L10n.f("耗时 {} 毫秒", "\(s.ms)") + (s.date.map { " · " + Sys.friendly($0) } ?? ""))
                 }
             }
+            if Flavor.scripting, let s = shown, !s.ok || Skills.brokenReason(s.out) != nil || !repairNote.isEmpty || canUndo {
+                Section {
+                    if !s.ok || Skills.brokenReason(s.out) != nil {
+                        Button { repair() } label: {
+                            HStack(spacing: 8) {
+                                if repairing { ProgressView() }
+                                Label(repairing ? repairMsg : L10n.tr("让 AI 修复这个脚本"), systemImage: "wand.and.stars")
+                            }
+                        }
+                        .disabled(repairing || running)
+                    }
+                    if !repairNote.isEmpty { Text(verbatim: repairNote).font(.footnote).foregroundStyle(.secondary) }
+                    if canUndo && !repairing {
+                        Button {
+                            Skills.undo(name)
+                            canUndo = Skills.hasPrevious(name)
+                            repairNote = L10n.tr("已切换到另一个版本。再点一次可以换回来。")
+                        } label: { Label("撤销上一次修改", systemImage: "arrow.uturn.backward") }
+                    }
+                } footer: {
+                    Text("会用上面的输入重现问题，把错误和网页现在的真实内容交给模型修改，试运行通过才替换原脚本，旧版本留着可以撤销。")
+                }
+            }
             Section {
                 ForEach(Array(sched.enumerated()), id: \.offset) { _, t in
                     HStack {
@@ -326,7 +353,30 @@ struct SkillRunView: View {
         .onAppear(perform: reload)
     }
 
+    func repair() {
+        hideKeyboard()
+        repairing = true
+        repairNote = ""
+        repairMsg = L10n.tr("正在重现问题…")
+        let text = input
+        Task {
+            let r = await Skills.repair(name, input: text) { msg in
+                DispatchQueue.main.async { repairMsg = L10n.tr(msg) }
+            }
+            repairing = false
+            canUndo = Skills.hasPrevious(name)
+            if r.ok {
+                outcome = ScriptEngine.Outcome(ok: true, output: r.out, logs: [], ms: 0)
+                repairNote = r.changed ? L10n.tr("已修复，并通过试运行。") : L10n.tr("现在运行正常，没有改动。")
+            } else {
+                repairNote = L10n.f("没能修好（{}），原脚本没有改动。", String(r.out.prefix(200)))
+            }
+            UINotificationFeedbackGenerator().notificationOccurred(r.ok ? .success : .error)
+        }
+    }
+
     func reload() {
+        canUndo = Skills.hasPrevious(name)
         desc = Skills.get(name)?.s("desc") ?? ""
         last = Skills.lastRun(name)
         sched = Skills.schedules(name)

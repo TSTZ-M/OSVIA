@@ -257,6 +257,7 @@ enum Skills {
         DB.shared.run("DELETE FROM doc WHERE name=?", ["技能:" + name])
         for t in schedules(name) { Tasks.remove(t.i("id")) }
         ScriptEngine.clearStore(name)
+        DB.shared.run("DELETE FROM kv WHERE k IN (?,?)", ["skill.prev." + name, "skill.sample." + name])
     }
 
     static func save(_ name: String, _ desc: String, _ code: String) {
@@ -490,7 +491,7 @@ enum Skills {
 
     // MARK: 让模型看到真实数据：需求里的网址先取回来，选择器和字段名才不会靠想象
     nonisolated static func urls(in spec: String) -> [String] {
-        guard let re = try? NSRegularExpression(pattern: "https://[^\\s\"'<>，。、）)】」》]+") else { return [] }
+        guard let re = try? NSRegularExpression(pattern: "https://[^\\s\"'`<>，。、）)】」》]+") else { return [] }
         var out: [String] = []
         for m in re.matches(in: spec, range: NSRange(spec.startIndex..., in: spec)) {
             if let r = Range(m.range, in: spec) {
@@ -639,6 +640,7 @@ enum Skills {
         var m = await generate(spec, progress: progress)
         guard m.ok else { return m }
         save(m.name, m.desc, m.code)
+        DB.shared.setKV("skill.sample." + m.name, m.sample)
         if let plan = schedulePlan(spec) {
             if plan.auto, schedules(m.name).isEmpty {
                 schedule(m.name, input: m.sample, at: plan.date, rep: plan.rep)
@@ -665,7 +667,7 @@ enum Skills {
     }
 
     // 用一句话修改已有脚本：改完自动试运行，报错就把结果交回模型修复（最多 3 次）。不保存，由编辑器决定是否采用
-    static func revise(code: String, instruction: String, sample: String, progress: @escaping (String) -> Void) async -> (code: String, ok: Bool, out: String) {
+    static func revise(code: String, instruction: String, sample: String, strict: Bool = false, progress: @escaping (String) -> Void) async -> (code: String, ok: Bool, out: String) {
         guard Flavor.scripting else { return (code, false, "此版本不支持脚本技能") }
         var last = ""
         var err = ""
@@ -685,10 +687,98 @@ enum Skills {
             }
             progress("正在测试运行…")
             let r = await testAsync(last, sample, timeout: 45)
-            if r.ok { return (last, true, r.output) }
+            if r.ok {
+                // 修复场景要求输出真的有内容：空、undefined 之类还不算修好
+                if strict, let why = brokenReason(r.output) { err = why + "。输出：" + String(r.output.prefix(200)); continue }
+                return (last, true, r.output)
+            }
             err = r.output
         }
         return (code, false, err)
+    }
+
+    // MARK: 改过的脚本可以撤销：每次替换前把旧版本存下来，再撤销一次就是重做
+    static func sample(_ name: String) -> String { DB.shared.kv("skill.sample." + name) ?? "" }
+
+    static func hasPrevious(_ name: String) -> Bool { DB.shared.kv("skill.prev." + name) != nil }
+
+    static func apply(_ name: String, code: String) {
+        guard let row = get(name) else { return }
+        DB.shared.setKV("skill.prev." + name, row.s("code"))
+        save(name, row.s("desc"), code)
+    }
+
+    @discardableResult
+    static func undo(_ name: String) -> Bool {
+        guard let row = get(name), let prev = DB.shared.kv("skill.prev." + name) else { return false }
+        DB.shared.setKV("skill.prev." + name, row.s("code"))
+        save(name, row.s("desc"), prev)
+        return true
+    }
+
+    struct Edited {
+        var ok = false
+        var changed = false
+        var out = ""
+    }
+
+    // 按一句话修改已保存的技能：用它自己的示例输入试运行，通过了才替换（旧版本留着可撤销）
+    static func edit(_ name: String, instruction: String, input: String = "", progress: @escaping (String) -> Void) async -> Edited {
+        guard Flavor.scripting, let row = get(name) else { return Edited(out: "没有这个技能") }
+        let smp = input.isEmpty ? sample(name) : input
+        let rv = await revise(code: row.s("code"), instruction: instruction, sample: smp, progress: progress)
+        guard rv.ok else { return Edited(out: rv.out) }
+        apply(name, code: rv.code)
+        return Edited(ok: true, changed: true, out: rv.out)
+    }
+
+    // 一键修复：先用当前输入重现问题（现在正常就不动它），再把错误、控制台和代码里网址的真实内容一起交给模型改，试运行通过才替换
+    static func repair(_ name: String, input: String, progress: @escaping (String) -> Void) async -> Edited {
+        guard Flavor.scripting, let row = get(name) else { return Edited(out: "没有这个技能") }
+        let code = row.s("code")
+        let smp = input.isEmpty ? sample(name) : input
+        progress("正在重现问题…")
+        let r0 = await testAsync(code, smp, timeout: 45)
+        var problem = ""
+        if r0.ok {
+            guard let why = brokenReason(r0.output) else { return Edited(ok: true, changed: false, out: r0.output) }   // 现在运行正常
+            problem = why + "。输出：" + String(r0.output.prefix(200))
+        } else {
+            problem = String(r0.output.prefix(500)) + (r0.logs.isEmpty ? "" : "\n控制台：" + r0.logs.suffix(5).joined(separator: " | "))
+        }
+        guard await AI.available() else { return Edited(out: "现在没有可用的 AI 模型：请到 设置 → 云端大脑 填入密钥，或下载本机模型") }
+        let cloud = await MainActor.run { CloudLLM.ready }
+        var facts = ""
+        var seen: [String] = []
+        for u in urls(in: code) + urls(in: smp) where !seen.contains(u) && seen.count < 2 {
+            seen.append(u)
+            progress("正在读取网页…")
+            if let d = await fetchDigest(u, limit: cloud ? 4000 : 2000) { facts += "【\(u) 现在的真实内容（开头部分）】\n" + d + "\n\n" }
+        }
+        var ins = "这个脚本现在运行有问题：" + problem + "\n输入：" + (smp.isEmpty ? "（空）" : smp)
+            + "\n可能是网站结构、接口或数据格式变了。请修复，让它对这个输入返回正确的结果，保持原有功能。"
+        if !facts.isEmpty { ins += "\n\n下面是脚本里用到的网址现在的真实内容，选择器、字段名必须以它为准，不要凭想象：\n" + facts }
+        let rv = await revise(code: code, instruction: ins, sample: smp, strict: true, progress: progress)
+        guard rv.ok else { return Edited(out: rv.out) }
+        apply(name, code: rv.code)
+        return Edited(ok: true, changed: true, out: rv.out)
+    }
+
+    // 对话里改脚本：找出说的是哪个技能、是改、修还是撤销。名字完整出现在话里最可靠；说「刚才的脚本」就指最近改过的那个。
+    // 想新建脚本的口气（做一个…脚本）、或点名别的语言，一律不算
+    nonisolated static func editTarget(_ t: String, names: [String]) -> (name: String, kind: Int)? {
+        let low = t.lowercased()
+        guard !Agent.wantsScript(t), !low.isEmpty else { return nil }
+        let noun = ["脚本", "技能", "script", "skill"].contains { low.contains($0) }
+        var name = names.filter { $0.count >= 2 && t.contains($0) }.max { $0.count < $1.count }
+        if name == nil, noun, ["刚才", "刚刚", "上一个", "这个脚本", "那个脚本", "刚做的", "刚建的", "刚生成的", "最近的脚本"].contains(where: { t.contains($0) }) {
+            name = names.first
+        }
+        guard let n = name else { return nil }
+        if ["撤销", "还原", "恢复原来", "改回去", "回退", "undo"].contains(where: { low.contains($0) }), noun || low.contains("修改") || low.contains("改动") { return (n, 2) }
+        if ["修复", "修一下", "修好", "修修", "不好用", "不能用", "用不了", "坏了", "出错", "报错", "失效", "没结果", "跑不通", "fix", "broken"].contains(where: { low.contains($0) }) { return (n, 1) }
+        if ["改成", "改为", "修改", "改一下", "改改", "改下", "调整", "优化", "升级", "加上", "加个", "增加", "去掉", "换成", "精简", "缩短"].contains(where: { low.contains($0) }) { return (n, 0) }
+        return nil
     }
 
     // 导入技能包：[{"name","desc","code"}]，也接受单个对象；返回导入数量

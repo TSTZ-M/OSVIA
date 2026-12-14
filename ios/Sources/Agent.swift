@@ -308,6 +308,8 @@ final class Agent: ObservableObject {
         if !files.isEmpty { Live.set(.working, "正在处理文件") }
         if let f = files.last, let r = await Router.convert(t, file: f) {
             reply = r.0
+        } else if files.isEmpty, let r = await skillEditIntent(t, mid: mid) {
+            reply = r
         } else if files.isEmpty, let r = await Router.handle(t) {
             reply = r
         } else if files.isEmpty, let r = await Features.route(t) {
@@ -470,6 +472,28 @@ final class Agent: ObservableObject {
         let make = ["做一个", "做个", "写一个", "写个", "创建一个", "创建个", "生成一个", "生成个", "帮我做", "帮我写", "编一个", "弄一个", "搞一个", "整一个", "来一个", "开发一个", "实现一个", "我要一个", "我想要一个", "新建一个", "帮我生成", "帮我创建",
                     "write a", "make a", "create a", "build a", "generate a", "write me a", "make me a"]
         return make.contains { low.contains($0) }
+    }
+
+    // 「把天气播报改成只显示明天」「那个脚本不好用了」「撤销修改」：改、修、撤销已有的脚本技能
+    private func skillEditIntent(_ t: String, mid: UUID) async -> String? {
+        guard Flavor.scripting else { return nil }
+        let names = Skills.list().map { $0.s("name") }
+        guard !names.isEmpty, let tg = Skills.editTarget(t, names: names) else { return nil }
+        let n = tg.name
+        if tg.kind == 2 {
+            return Skills.undo(n) ? "已撤销对「\(n)」的上一次修改。再说一次「撤销」可以恢复。" : "「\(n)」没有可以撤销的修改。"
+        }
+        let tr = Tracer(mid)
+        let sid = tr.begin(.skill, tg.kind == 1 ? "修复脚本技能" : "修改脚本技能", t)
+        Live.set(.working, tg.kind == 1 ? "正在修复脚本" : "正在修改脚本")
+        let progress: (String) -> Void = { p in Task { @MainActor in tr.detail(sid, p) } }
+        let r = tg.kind == 1 ? await Skills.repair(n, input: "", progress: progress) : await Skills.edit(n, instruction: t, progress: progress)
+        tr.end(sid, ok: r.ok, detail: r.ok ? n : String(r.out.prefix(60)))
+        if r.ok {
+            if !r.changed { return "「\(n)」现在运行正常，没有改动。\n运行结果：\n\(String(r.out.prefix(600)))" }
+            return "已\(tg.kind == 1 ? "修复" : "修改")「\(n)」，试运行通过：\n\(String(r.out.prefix(600)))\n\n不满意可以说「撤销修改 \(n)」。"
+        }
+        return "没能\(tg.kind == 1 ? "修复" : "改好")「\(n)」，原来的脚本没有动（\(String(r.out.prefix(200)))）。可以把想要的结果说得更具体，或到 工具箱 → 脚本技能 里手动改。"
     }
 
     // 「做一个……脚本」：确定性处理，不交给小模型瞎猜
