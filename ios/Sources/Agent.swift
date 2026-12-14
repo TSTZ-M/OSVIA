@@ -310,6 +310,9 @@ final class Agent: ObservableObject {
             reply = r.0
         } else if files.isEmpty, let r = await skillEditIntent(t, mid: mid) {
             reply = r
+        } else if files.isEmpty, let r = await studioIntent(t, mid: mid) {
+            reply = r
+            fixed = false   // 回复里有代码，不能当固定文字整段翻译；固定部分在 chatReply 里已经按语言处理
         } else if files.isEmpty, let r = await Router.handle(t) {
             reply = r
         } else if files.isEmpty, let r = await Features.route(t) {
@@ -494,6 +497,20 @@ final class Agent: ObservableObject {
             return "已\(tg.kind == 1 ? "修复" : "修改")「\(n)」，试运行通过：\n\(String(r.out.prefix(600)))\n\n不满意可以说「撤销修改 \(n)」。"
         }
         return "没能\(tg.kind == 1 ? "修复" : "改好")「\(n)」，原来的脚本没有动（\(String(r.out.prefix(200)))）。可以把想要的结果说得更具体，或到 工具箱 → 脚本技能 里手动改。"
+    }
+
+    // 「帮我写个 Scriptable / 油猴 / Python / Shell 脚本……」：生成普通脚本文件，检查后把代码和文件一起给出
+    private func studioIntent(_ t: String, mid: UUID) async -> String? {
+        guard Flavor.scripting, let tg = ScriptStudio.wantsTarget(t) else { return nil }
+        let tr = Tracer(mid)
+        let sid = tr.begin(.skill, "生成脚本", t)
+        Live.set(.working, "正在编写脚本")
+        let r = await ScriptStudio.create(t, target: tg) { p in
+            Task { @MainActor in tr.detail(sid, p) }
+        }
+        tr.end(sid, ok: r.ok, detail: r.item?.name ?? String(r.out.prefix(60)))
+        if let it = r.item, let u = ScriptStudio.exportURL(it) { Out.add([u]) }
+        return ScriptStudio.chatReply(r, target: tg)
     }
 
     // 「做一个……脚本」：确定性处理，不交给小模型瞎猜

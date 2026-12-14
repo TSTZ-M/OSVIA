@@ -742,5 +742,54 @@ RSS / Atom 有新文章就通知（配合定时运行） ⇒ Notify on new RSS /
 可以打开 脚本技能，点「让 AI 修复这个脚本」。 ⇒ Open Script Skills and tap "Fix this script with AI".
 定时脚本出错时自动修复 ⇒ Auto-fix scheduled scripts when they fail
 只在已填云端密钥时生效：定时脚本提前运行发现出错或没有输出，会让云端大脑尝试修复，试运行通过才替换，旧版本可在脚本页撤销。每个脚本每天最多尝试一次。 ⇒ Only works when a cloud key is set: if a scheduled script fails or returns nothing on its advance run, the cloud brain tries to fix it, replaces it only if the test run passes, and the old version can be undone on the script page. At most one attempt per script per day.
+想要能在别处用的脚本（Scriptable、油猴、Python、Shell…）：在下面选好类型，或直接在描述里写出来，生成后可以复制、导出文件。 ⇒ Want a script you can use elsewhere (Scriptable, userscript, Python, Shell…)? Pick the type below, or just name it in your description. You can copy it or export it as a file.
+自动判断 ⇒ Auto-detect
+OSVIA 技能（在本 App 内运行） ⇒ OSVIA skill (runs inside this app)
+生成脚本 ⇒ Generate script
+已生成「{}」 ⇒ Generated "{}"
+已生成「{}」，但还有问题没解决 ⇒ Generated "{}", but some problems remain
+没能生成脚本（{}） ⇒ Couldn't generate the script ({})
+查看、复制、导出 ⇒ View, copy, export
+我的脚本文件 ⇒ My script files
+检查结果 ⇒ Checks
+复制代码 ⇒ Copy code
+导出为文件 ⇒ Export as file
+让 AI 改一下 ⇒ Ask AI to change it
+例如：加上失败重试；输出改成英文 ⇒ e.g. add retry on failure; make the output English
+修改 ⇒ Change
+删除这个脚本 ⇒ Delete this script
+找不到这个脚本 ⇒ Script not found
+已修改，检查通过。不满意可以撤销。 ⇒ Changed, and the checks passed. You can undo it if you're not happy.
+没能改好（{}），原脚本没有动。 ⇒ Couldn't make the change ({}); the original script is untouched.
+已撤销。再点一次可以恢复。 ⇒ Undone. Tap again to restore.
+没有可以撤销的修改。 ⇒ Nothing to undo.
+点「导出为文件」，在分享菜单里选 Scriptable 即可导入；也可以存到「文件」里的 Scriptable 文件夹。要在快捷指令里用，添加「运行脚本」动作选它。 ⇒ Tap "Export as file" and choose Scriptable in the share sheet to import it, or save it to the Scriptable folder in Files. To use it in Shortcuts, add a "Run Script" action and pick it.
+把文件放进 Userscripts（Safari 扩展）的脚本文件夹，或在 Tampermonkey 的「实用工具」里导入；电脑上的 Tampermonkey 也可以直接新建脚本后粘贴。 ⇒ Put the file in the Userscripts (Safari extension) script folder, or import it from Tampermonkey's Utilities. In desktop Tampermonkey you can also create a new script and paste it.
+在电脑终端运行：node 文件名.js（需要 Node.js 20 或更新）。 ⇒ Run in a terminal: node file.js (needs Node.js 20 or newer).
+在电脑终端运行：python3 文件名.py；iPhone 上可以用 Pyto 或 Pythonista 打开。 ⇒ Run in a terminal: python3 file.py. On iPhone, open it in Pyto or Pythonista.
+在 Mac 的终端运行：osascript 文件名.applescript，或在「脚本编辑器」里打开。 ⇒ On a Mac, run in Terminal: osascript file.applescript, or open it in Script Editor.
+在 Mac 的终端运行：swift 文件名.swift（需要安装 Xcode 或命令行工具）。 ⇒ On a Mac, run in Terminal: swift file.swift (needs Xcode or the command line tools).
+在 PowerShell 中运行：./文件名.ps1（可能需要先执行 Set-ExecutionPolicy -Scope Process Bypass）。 ⇒ Run in PowerShell: ./file.ps1 (you may need Set-ExecutionPolicy -Scope Process Bypass first).
+在 Windows 上双击运行，或在 cmd 里执行：文件名.bat。 ⇒ Double-click it on Windows, or run file.bat in cmd.
+在终端运行：chmod +x 文件名.sh && ./文件名.sh；iPhone 上可以在 a-Shell 或 iSH 里运行。 ⇒ Run in a terminal: chmod +x file.sh && ./file.sh. On iPhone, run it in a-Shell or iSH.
+语法检查通过（已用 JavaScriptCore 编译，没有实际运行） ⇒ Syntax check passed (compiled with JavaScriptCore, not actually run)
+写法检查通过（没有在手机上运行，手机上没有这个运行环境） ⇒ Style checks passed (not run on the phone, which has no runtime for it)
+模型复查：没发现会导致运行失败的问题 ⇒ Model review: found nothing that would make it fail
+匹配范围是所有网站，建议改成具体站点，避免在不相关的页面运行。 ⇒ It matches every website; narrow it to specific sites so it doesn't run on unrelated pages.
+脚本里有需要你自己填的密钥或账号，先按「怎么用」里的说明填好。 ⇒ The script has keys or accounts you need to fill in yourself; follow the usage notes first.
+这份脚本由本机模型写成，复杂需求更容易出错；在 设置 → 云端大脑 填入密钥后会多一轮复查，质量更稳。 ⇒ This script was written by the on-device model, which is more error-prone on complex requests. Add a key under Settings → Cloud Brain to get an extra review pass and steadier quality.
+这类脚本我不会写（涉及作弊、盗取或破坏）。换一个正当的需求试试。 ⇒ I won't write this kind of script (cheating, theft or damage). Try a legitimate request instead.
+此版本不支持脚本 ⇒ Scripts aren't supported in this version
+正在检查… ⇒ Checking…
+正在复查… ⇒ Reviewing…
+正在修复… ⇒ Fixing…
+没能生成脚本： ⇒ Couldn't generate the script: 
+已生成 {} 脚本「{}」：{} ⇒ Generated {} script "{}": {}
+用法： ⇒ Usage:
+上面这些问题我没能自动解决，可以在 脚本技能 → 我的脚本文件 里让 AI 继续改。 ⇒ I couldn't resolve the problems above automatically; you can ask the AI to keep working on it under Script Skills → My script files.
+文件已附在下面，可以分享或存到「文件」；也保存在 脚本技能 → 我的脚本文件，可以继续让 AI 修改。 ⇒ The file is attached below; share it or save it to Files. It's also kept under Script Skills → My script files, where you can keep asking the AI to change it.
+需要先安装依赖：pip install ⇒ Install dependencies first: pip install
+写一个 Scriptable 脚本，把剪贴板里的链接去掉跟踪参数 ⇒ Write a Scriptable script that strips tracking parameters from the link on the clipboard
+写一个 Python 脚本，把文件夹里的图片按拍摄日期重命名 ⇒ Write a Python script that renames the images in a folder by capture date
 """#
 }
