@@ -791,5 +791,13 @@ OSVIA 技能（在本 App 内运行） ⇒ OSVIA skill (runs inside this app)
 需要先安装依赖：pip install ⇒ Install dependencies first: pip install
 写一个 Scriptable 脚本，把剪贴板里的链接去掉跟踪参数 ⇒ Write a Scriptable script that strips tracking parameters from the link on the clipboard
 写一个 Python 脚本，把文件夹里的图片按拍摄日期重命名 ⇒ Write a Python script that renames the images in a folder by capture date
+模拟运行通过：按官方 API 声明在沙盒里从头跑到尾，API 名字和调用方式没有问题（没有联网、没有真实数据，不保证结果正是你要的） ⇒ Simulated run passed: the script ran start to finish in a sandbox built from the official API declarations, with no wrong API names or calls (no network, no real data, so it doesn't guarantee the result is what you wanted)
+模拟运行没发现 API 用法问题（脚本有些步骤要真实数据，没能在沙盒里跑完） ⇒ Simulated run found no API problems (some steps need real data, so it couldn't finish in the sandbox)
+正在模拟运行… ⇒ Simulating a run…
+想改的话直接接着说，比如「加上失败重试」「输出改成英文」；改坏了说「撤销」。 ⇒ To change it, just keep talking, e.g. "add retry on failure" or "make the output English"; if it gets worse, say "undo".
+已撤销，「{}」回到上一版。再说一次「撤销」可以恢复。 ⇒ Undone: "{}" is back to the previous version. Say "undo" again to restore.
+没能改好（{}），原脚本没有动。可以把想要的效果说得更具体些。 ⇒ Couldn't make the change ({}); the original script is untouched. Try describing the effect you want more specifically.
+已修改「{}」，检查通过： ⇒ Changed "{}"; checks passed:
+修改脚本 ⇒ Edit script
 """#
 }

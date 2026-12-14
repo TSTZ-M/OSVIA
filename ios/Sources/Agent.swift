@@ -45,6 +45,7 @@ final class Agent: ObservableObject {
     @Published var title = ""
     @Published var pinned = false
     private var gen = 0   // 每切换一次对话加一，旧任务的结果不再写进新对话
+    private var lastStudio: (id: String, until: Date, turns: Int)?   // 刚生成的脚本文件：接下来几句话里「加上…」「撤销」是在改它
     @Published var confirm: ConfirmRequest?
     var lastFile: URL?
     private var task: Task<Void, Never>?
@@ -308,6 +309,9 @@ final class Agent: ObservableObject {
         if !files.isEmpty { Live.set(.working, "正在处理文件") }
         if let f = files.last, let r = await Router.convert(t, file: f) {
             reply = r.0
+        } else if files.isEmpty, let r = await studioFollowUp(t, mid: mid) {
+            reply = r
+            fixed = false
         } else if files.isEmpty, let r = await skillEditIntent(t, mid: mid) {
             reply = r
         } else if files.isEmpty, let r = await studioIntent(t, mid: mid) {
@@ -509,8 +513,42 @@ final class Agent: ObservableObject {
             Task { @MainActor in tr.detail(sid, p) }
         }
         tr.end(sid, ok: r.ok, detail: r.item?.name ?? String(r.out.prefix(60)))
-        if let it = r.item, let u = ScriptStudio.exportURL(it) { Out.add([u]) }
+        if let it = r.item {
+            if let u = ScriptStudio.exportURL(it) { Out.add([u]) }
+            lastStudio = (it.id, Date().addingTimeInterval(30 * 60), 4)
+        }
         return ScriptStudio.chatReply(r, target: tg)
+    }
+
+    // 刚生成脚本后接着说「加上失败重试」「输出改成英文」「撤销」：直接改那份脚本，试过没问题才替换，可以撤销
+    private func studioFollowUp(_ t: String, mid: UUID) async -> String? {
+        guard Flavor.scripting, var st = lastStudio else { return nil }
+        st.turns -= 1
+        guard st.turns >= 0, Date() <= st.until, let it = ScriptStudio.item(st.id), let tg = ScriptStudio.target(id: it.target) else {
+            lastStudio = nil
+            return nil
+        }
+        lastStudio = st
+        if ScriptStudio.isUndo(t), it.prev != nil {
+            _ = ScriptStudio.undo(it.id)
+            guard let back = ScriptStudio.item(it.id) else { return nil }
+            if let u = ScriptStudio.exportURL(back) { Out.add([u]) }
+            return L10n.f("已撤销，「{}」回到上一版。再说一次「撤销」可以恢复。", back.name) + "\n\n```" + tg.fence + "\n" + back.code + "```"
+        }
+        guard ScriptStudio.isFollowUp(t) else { return nil }
+        let tr = Tracer(mid)
+        let sid = tr.begin(.skill, "修改脚本", t)
+        Live.set(.working, "正在修改脚本")
+        let r = await ScriptStudio.revise(it.id, instruction: t) { p in
+            Task { @MainActor in tr.detail(sid, p) }
+        }
+        tr.end(sid, ok: r.ok, detail: r.ok ? it.name : String(r.out.prefix(60)))
+        guard r.ok, let new = r.item else {
+            return L10n.f("没能改好（{}），原脚本没有动。可以把想要的效果说得更具体些。", String(r.out.prefix(200)))
+        }
+        if let u = ScriptStudio.exportURL(new) { Out.add([u]) }
+        lastStudio = (new.id, Date().addingTimeInterval(30 * 60), 4)
+        return L10n.f("已修改「{}」，检查通过：", new.name) + "\n\n" + ScriptStudio.chatReply(r, target: tg)
     }
 
     // 「做一个……脚本」：确定性处理，不交给小模型瞎猜

@@ -26,13 +26,14 @@ enum ScriptStudio {
                目标平台：iOS 上的 Scriptable App（JavaScript，系统 JavaScriptCore，支持现代语法、顶层 await 和顶层 return）。
                - 没有 fetch、require、import/export、XMLHttpRequest、localStorage、process、window、document（WebView 里的网页脚本除外）。
                - 联网：const r = new Request(url); r.method = "POST"; r.headers = {...}; r.body = ...; 然后 await r.loadJSON() / loadString() / loadImage() / load()；状态码看 r.response.statusCode。
-               - 交互：Alert（title、message、addAction、addCancelAction、addTextField、presentAlert()/presentSheet()，返回按钮序号；addTextField 之后用 getTextFieldValue(序号) 取值）、Notification（title、body、schedule()）、QuickLook.present(内容)、Safari.open(url)、Safari.openInApp(url)、Pasteboard.copyString(文本)/Pasteboard.paste()、UITable、WebView.loadURL/loadHTML/evaluateJavaScript、DocumentPicker.open()。
+               - 交互：Alert（title、message、addAction、addCancelAction、addTextField、presentAlert()/presentSheet()，返回按钮序号；addTextField 之后用 textFieldValue(序号) 取值）、Notification（title、body、schedule()）、QuickLook.present(内容)、Safari.open(url)、Safari.openInApp(url)、Pasteboard.copyString(文本)/Pasteboard.paste()、UITable、WebView.loadURL/loadHTML/evaluateJavaScript、DocumentPicker.open()。
                - 小组件：const w = new ListWidget(); w.addText("…")、addStack()、addImage(img)、addSpacer()；w.backgroundColor = new Color("#1c1c1e")；在小组件里 Script.setWidget(w)，在 App 里预览 await w.presentSmall()/presentMedium()/presentLarge()；用 config.runsInWidget 区分运行环境。
                - 输入：args.shortcutParameter（快捷指令传入，可以是文本、列表、字典）、args.plainTexts、args.urls、args.images、args.fileURLs、args.widgetParameter、args.queryParameters。
                - 输出给快捷指令：Script.setShortcutOutput(值)，或在脚本末尾 return 值；跑完调用 Script.complete()。
                - 文件：const fm = FileManager.local() 或 FileManager.iCloud()；fm.documentsDirectory()、fm.joinPath(a, b)、fm.readString/writeString/readImage/writeImage/fileExists/createDirectory/remove；读 iCloud 文件前先 await fm.downloadFileFromiCloud(路径)。
                - 其他：Location.current()、Device.model()/systemVersion()/batteryLevel()、Keychain.get/set、DateFormatter、importModule("模块名")、console.log。
-               - 文档里没有的 API 不要编造，改用标准 JavaScript 实现。
+               - 联网拿到的数据结构要先判断再用（字段可能不存在、数组可能为空），不要假设一定有。
+               - 文档里没有的 API 不要编造，改用标准 JavaScript 实现。脚本会先在按官方 API 声明做的沙盒里模拟运行，用了不存在的类、方法、属性会被退回重写。
                """),
         Target(id: "userscript", label: "油猴脚本", ext: "user.js", fence: "javascript",
                keys: ["油猴", "篡改猴", "tampermonkey", "greasemonkey", "violentmonkey", "userscript", "用户脚本"], js: true,
@@ -142,11 +143,29 @@ enum ScriptStudio {
         guard text.count <= 600, !low.contains("```"), let t = target(in: text) else { return nil }
         let nouns = ["脚本", "script", "代码", "程序", "小工具"]
         guard nouns.contains(where: { low.contains($0) }) else { return nil }
-        let ask = ["解释", "什么意思", "为什么", "报错", "怎么回事", "区别", "哪个好", "what is", "explain", "difference", "debug"]
+        let ask = ["解释", "什么意思", "为什么", "报错", "怎么回事", "区别", "哪个好", "怎么", "如何", "能不能", "可以吗", "哪里", "看看", "写错", "什么问题", "有什么", "what is", "explain", "difference", "debug", "how to", "how do", "how can"]
         if ask.contains(where: { low.contains($0) }) { return nil }
-        let make = ["做一个", "做个", "写一个", "写个", "写段", "写一段", "写一份", "写一套", "生成一个", "生成个", "生成一段", "帮我做", "帮我写", "帮我生成", "创建一个", "创建个", "编一个", "弄一个", "搞一个", "整一个", "来一个", "来个", "开发一个", "实现一个", "我要一个", "我想要一个", "新建一个", "给我写", "给我做", "给我生成",
+        let make = ["做一个", "做个", "写一个", "写个", "写段", "写一段", "写一份", "写一套", "生成一个", "生成个", "生成一段", "帮我做", "帮我写", "帮我生成", "创建一个", "创建个", "编一个", "弄一个", "弄个", "搞一个", "搞个", "整一个", "整个", "来一个", "来个", "开发一个", "实现一个", "我要一个", "我想要一个", "想要一个", "新建一个", "给我写", "给我做", "给我生成", "给我一个", "给我个", "生成", "写出", "做出",
                     "write a", "write me", "make a", "make me", "create a", "generate a", "build a", "i need a"]
         return make.contains { low.contains($0) } ? t : nil
+    }
+
+    // 刚生成完脚本，接着说「加上失败重试」「把输出改成英文」「这个脚本报错了」：要同时有指代、修改动作，且不是新的生成请求
+    nonisolated static func isFollowUp(_ text: String) -> Bool {
+        let low = text.lowercased()
+        guard text.count <= 200, wantsTarget(text) == nil else { return false }
+        let ref = ["脚本", "代码", "script", "code", "刚才", "上面", "上一个", "它", "这个", "那个", "输出", "默认"]
+        let act = ["改成", "改为", "改一下", "改下", "加上", "加个", "加一个", "增加", "去掉", "去除", "删掉", "删除", "换成", "优化", "修一下", "修复", "不对", "不行", "报错", "出错", "有问题", "不能用", "跑不了", "支持", "再加", "还要", "另外", "add ", "change ", "remove ", "fix ", "make it", "also "]
+        let q = ["为什么", "怎么运行", "怎么用", "怎么导入", "how do i", "how to run"]
+        return ref.contains { low.contains($0) } && act.contains { low.contains($0) } && !q.contains { low.contains($0) }
+    }
+
+    nonisolated static func isUndo(_ text: String) -> Bool {
+        let low = text.lowercased()
+        guard text.count <= 60 else { return false }
+        let other = ["提醒", "闹钟", "日程", "日历", "事件", "待办", "任务", "邮件", "定时", "记忆"]
+        if other.contains(where: { low.contains($0) }) { return false }
+        return ["撤销", "还原", "改回去", "恢复上一版", "undo", "revert"].contains { low.contains($0) }
     }
 
     // 明显恶意或作弊的需求不写
@@ -196,6 +215,16 @@ enum ScriptStudio {
         "schedule": "schedule", "pytz": "pytz", "dateutil": "python-dateutil", "rich": "rich", "click": "click", "psutil": "psutil",
     ]
 
+    private static let gmKnown: Set<String> = [
+        "GM_addStyle", "GM_addElement", "GM_setValue", "GM_getValue", "GM_deleteValue", "GM_listValues", "GM_setValues", "GM_getValues", "GM_deleteValues",
+        "GM_addValueChangeListener", "GM_removeValueChangeListener", "GM_getResourceText", "GM_getResourceURL", "GM_registerMenuCommand",
+        "GM_unregisterMenuCommand", "GM_openInTab", "GM_xmlhttpRequest", "GM_download", "GM_notification", "GM_setClipboard", "GM_info", "GM_log",
+        "GM_getTab", "GM_saveTab", "GM_getTabs", "GM_cookie", "GM_webRequest",
+        "GM.addStyle", "GM.addElement", "GM.setValue", "GM.getValue", "GM.deleteValue", "GM.listValues", "GM.setValues", "GM.getValues", "GM.deleteValues",
+        "GM.getResourceUrl", "GM.registerMenuCommand", "GM.openInTab", "GM.xmlHttpRequest", "GM.download", "GM.notification", "GM.setClipboard", "GM.info", "GM.log",
+        "GM.getTab", "GM.saveTab", "GM.getTabs", "GM.cookie",
+    ]
+
     private static let nodeBuiltin: Set<String> = [
         "fs", "path", "os", "http", "https", "crypto", "child_process", "url", "util", "readline", "events", "stream", "zlib", "buffer",
         "assert", "net", "dns", "timers", "process", "querystring", "string_decoder", "tty", "worker_threads", "perf_hooks", "module",
@@ -232,9 +261,17 @@ enum ScriptStudio {
                 let rest = String(code[he.upperBound...])
                 if !head.contains("@name") { issues.append("元数据块缺少 @name") }
                 if !head.contains("@match") && !head.contains("@include") { issues.append("元数据块缺少 @match（写明在哪些网址生效）") }
-                let usesGM = has(rest, "GM_[A-Za-z]+|GM\\.[A-Za-z]+")
-                let grantNone = head.contains("@grant none")
-                if usesGM && (!head.contains("@grant") || grantNone) { issues.append("用到了 GM_ 接口，元数据块里要写对应的 // @grant GM_xxx，不能写 @grant none") }
+                let used = Set(matches(rest, "\\b(GM_[A-Za-z]+|GM\\.[A-Za-z]+)\\b")).sorted()
+                let grants = Set(matches(head, "@grant\\s+(\\S+)"))
+                let grantNone = grants.contains("none")
+                let unknownGM = used.filter { !gmKnown.contains($0) }
+                if !unknownGM.isEmpty { issues.append("油猴里没有这些接口：" + unknownGM.joined(separator: "、") + "。常用的有 GM_getValue、GM_setValue、GM_xmlhttpRequest、GM_addStyle、GM_registerMenuCommand、GM_notification、GM_setClipboard、GM_openInTab") }
+                if !used.isEmpty && (grants.isEmpty || grantNone) {
+                    issues.append("用到了 GM_ 接口，元数据块里要写对应的 // @grant GM_xxx，不能写 @grant none")
+                } else {
+                    let missing = used.filter { gmKnown.contains($0) && !grants.contains($0) }
+                    if !missing.isEmpty { issues.append("用到了 " + missing.joined(separator: "、") + "，元数据块里没有对应的 // @grant 行") }
+                }
                 if has(rest, "GM_xmlhttpRequest|GM\\.xmlHttpRequest") && !head.contains("@connect") { issues.append("GM_xmlhttpRequest 跨域请求要在元数据块里写 // @connect 目标域名") }
                 if head.contains("@match *://*/*") || head.contains("@match https://*/*") || head.contains("@match *") { notes.append("匹配范围是所有网站，建议改成具体站点，避免在不相关的页面运行。") }
             } else {
@@ -428,6 +465,7 @@ enum ScriptStudio {
         var notes: [String] = []
         var silent = 0
         var reviewed = false
+        var simulated = 0   // 0 没跑 1 跑了没发现问题但没跑完 2 从头跑到尾没问题
         var attempt = 0
         while attempt < tries {
             attempt += 1
@@ -450,6 +488,13 @@ enum ScriptStudio {
             issues = r.issues
             notes = r.notes
             reviewed = false
+            simulated = 0
+            if issues.isEmpty, t.id == "scriptable" {
+                progress("正在模拟运行…")
+                let sim = await ScriptableSim.simulate(d.code)
+                issues = sim.issues.map { "模拟运行：" + $0 }
+                simulated = issues.isEmpty ? (sim.completed ? 2 : 1) : 0
+            }
             if issues.isEmpty, cloud, attempt < tries {
                 progress("正在复查…")
                 if let rv = await review(t, spec, d.code) {
@@ -473,6 +518,8 @@ enum ScriptStudio {
         it.prev = base?.code
         if issues.isEmpty {
             it.checks.append(t.js ? "语法检查通过（已用 JavaScriptCore 编译，没有实际运行）" : "写法检查通过（没有在手机上运行，手机上没有这个运行环境）")
+            if simulated == 2 { it.checks.append("模拟运行通过：按官方 API 声明在沙盒里从头跑到尾，API 名字和调用方式没有问题（没有联网、没有真实数据，不保证结果正是你要的）") }
+            if simulated == 1 { it.checks.append("模拟运行没发现 API 用法问题（脚本有些步骤要真实数据，没能在沙盒里跑完）") }
             if reviewed { it.checks.append("模型复查：没发现会导致运行失败的问题") }
         }
         if !cloud { it.notes.append("这份脚本由本机模型写成，复杂需求更容易出错；在 设置 → 云端大脑 填入密钥后会多一轮复查，质量更稳。") }
@@ -522,6 +569,7 @@ enum ScriptStudio {
         for w in it.warn { s += "⚠︎ " + w + "\n" }
         if !it.warn.isEmpty { s += L10n.tr("上面这些问题我没能自动解决，可以在 脚本技能 → 我的脚本文件 里让 AI 继续改。") + "\n" }
         s += "\n" + L10n.tr("文件已附在下面，可以分享或存到「文件」；也保存在 脚本技能 → 我的脚本文件，可以继续让 AI 修改。")
+        s += "\n" + L10n.tr("想改的话直接接着说，比如「加上失败重试」「输出改成英文」；改坏了说「撤销」。")
         return s
     }
 }

@@ -1,0 +1,220 @@
+import Foundation
+import JavaScriptCore
+
+// Scriptable 模拟运行：生成的 Scriptable 脚本在交付前，先在本机沙盒里按官方 API 声明真跑一遍（跑两次，布尔值取真和假各一次）。
+// 沙盒里每个类、全局对象都按官方声明（@types/scriptable-ios 1.7.9，从 docs.scriptable.app 整理）造出来：
+// 不存在的成员读出来是 undefined（和真机一样），调用就抛 TypeError；不存在的全局变量抛 ReferenceError；给对象设置官方没有的属性会被记下来。
+// 联网、文件、界面都是空实现，返回值按声明的类型给占位值。所以它能抓出「模型编造的 API、拼错的方法名、new 了不能 new 的类」，
+// 抓不到的是依赖真实数据的逻辑错误。
+enum ScriptableSim {
+    struct Report {
+        var issues: [String] = []
+        var completed = false   // 脚本从头跑到了尾（没有被异步等待或自己抛的错打断）
+    }
+
+    private final class SimOnce: @unchecked Sendable {
+        private let lock = NSLock()
+        private var done = false
+        func claim() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if done { return false }
+            done = true
+            return true
+        }
+    }
+
+    // 后台线程跑，12 秒还没回来就放弃（循环另有保护，通常几毫秒就结束）
+    static func simulate(_ code: String) async -> Report {
+        await withCheckedContinuation { (c: CheckedContinuation<Report, Never>) in
+            let once = SimOnce()
+            DispatchQueue.global(qos: .userInitiated).async {
+                let r = dryRun(code)
+                if once.claim() { c.resume(returning: r) }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 12) {
+                if once.claim() { c.resume(returning: Report()) }
+            }
+        }
+    }
+
+    nonisolated static func dryRun(_ code: String) -> Report {
+        var all = Report(issues: [], completed: true)
+        for flag in [true, false] {
+            let r = runOnce(code, flag: flag)
+            for m in r.issues where !all.issues.contains(m) { all.issues.append(m) }
+            if !r.completed { all.completed = false }
+            if !all.issues.isEmpty { break }
+        }
+        all.issues = Array(all.issues.prefix(4))
+        return all
+    }
+
+    nonisolated private static func runOnce(_ code: String, flag: Bool) -> Report {
+        guard let ctx = JSContext() else { return Report() }
+        let t0 = Date()
+        ctx.exceptionHandler = { _, _ in }
+        let chk: @convention(block) (Int) -> Void = { n in
+            guard n > 400_000 || Date().timeIntervalSince(t0) > 4, let c = JSContext.current() else { return }
+            c.exception = JSValue(newErrorFromMessage: "模拟运行时间过长", in: c)
+        }
+        ctx.setObject(chk, forKeyedSubscript: "__chk" as NSString)
+        ctx.setObject(flag, forKeyedSubscript: "__flag" as NSString)
+        ctx.setObject(api, forKeyedSubscript: "__apiJSON" as NSString)
+        ctx.evaluateScript(harness)
+        guard let up = ctx.objectForKeyedSubscript("__unk"), up.isObject else { return Report() }
+        let src = LoopGuard.instrument(code)
+        let wrapped = "var __pd=false,__res=null;(async function(){\n" + src + "\n})().then(function(){__pd=true},function(e){__pd=true;__res={name:String(e&&e.name),message:String(e&&e.message),line:(e&&e.line)||0,src:String(e&&e.sourceURL||'')}});"
+        _ = ctx.evaluateScript(wrapped, withSourceURL: URL(string: "scriptable-user.js"))
+        guard let js = ctx.evaluateScript("JSON.stringify({done:__pd,err:__res,unk:__unk})")?.toString(),
+              let data = js.data(using: .utf8),
+              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Report() }
+        var rep = Report()
+        let done = (obj["done"] as? Bool) ?? false
+        let err = obj["err"] as? [String: Any]
+        rep.completed = done && err == nil
+        if let err {
+            let name = (err["name"] as? String) ?? ""
+            let msg = (err["message"] as? String) ?? ""
+            let line = (err["line"] as? NSNumber)?.intValue ?? 0
+            let from = (err["src"] as? String) ?? ""
+            let at = (line > 1 && from.hasSuffix("scriptable-user.js")) ? "第 \(line - 1) 行：" : ""
+            if name == "ReferenceError" {
+                rep.issues.append(at + "用了 Scriptable 里不存在的变量或函数（" + String(msg.prefix(160)) + "）")
+            } else if name == "TypeError", msg.contains("is not a function") || msg.contains("is not a constructor") {
+                rep.issues.append(at + "调用了官方文档里没有的方法，或这个类不能这样创建（" + String(msg.prefix(200)) + "）")
+            }
+        }
+        if let unk = obj["unk"] as? [String] {
+            for u in Set(unk).sorted().prefix(3) {
+                rep.issues.append("给 " + u + " 赋值，但官方文档里没有这个属性：赋值会被忽略，多半是拼错了名字")
+            }
+        }
+        return rep
+    }
+
+    // 官方 API 声明（紧凑 JSON）：c 类（n 能否 new，i 实例成员，s 静态成员），o 全局对象，f 全局函数。
+    // 成员值：() 开头是方法，后面是返回类型；s 字符串 n 数字 b 布尔 v 无 D 日期 a 任意，[x] 数组，其余是类名
+    private static let api = #"""
+{"c":{"Alert":{"i":{"addAction":"()v","addCancelAction":"()v","addDestructiveAction":"()v","addSecureTextField":"()TextField","addTextField":"()TextField","message":"s","present":"()n","presentAlert":"()n","presentSheet":"()n","textFieldValue":"()s","title":"s"},"n":1,"s":{}},"Calendar":{"i":{"allowsContentModifications":"b","color":"Color","identifier":"s","isSubscribed":"b","remove":"()v","save":"()v","supportsAvailability":"()b","title":"s"},"n":0,"s":{"createForReminders":"()Calendar","defaultForEvents":"()Calendar","defaultForReminders":"()Calendar","findOrCreateForReminders":"()Calendar","forEvents":"()[Calendar]","forEventsByTitle":"()Calendar","forReminders":"()[Calendar]","forRemindersByTitle":"()Calendar","presentPicker":"()[Calendar]"}},"CalendarEvent":{"i":{"addRecurrenceRule":"()v","attendees":"[]","availability":"a","calendar":"Calendar","endDate":"D","identifier":"s","isAllDay":"b","location":"s","notes":"s","presentEdit":"()CalendarEvent","remove":"()v","removeAllRecurrenceRules":"()v","save":"()v","startDate":"D","timeZone":"s","title":"s"},"n":1,"s":{"between":"()[CalendarEvent]","lastWeek":"()[CalendarEvent]","nextWeek":"()[CalendarEvent]","presentCreate":"()CalendarEvent","thisWeek":"()[CalendarEvent]","today":"()[CalendarEvent]","tomorrow":"()[CalendarEvent]","yesterday":"()[CalendarEvent]"}},"CallbackURL":{"i":{"addParameter":"()v","getURL":"()s","open":"()a"},"n":1,"s":{}},"Color":{"i":{"alpha":"n","blue":"n","green":"n","hex":"s","red":"n"},"n":1,"s":{"black":"()Color","blue":"()Color","brown":"()Color","clear":"()Color","cyan":"()Color","darkGray":"()Color","dynamic":"()Color","gray":"()Color","green":"()Color","lightGray":"()Color","magenta":"()Color","orange":"()Color","purple":"()Color","red":"()Color","white":"()Color","yellow":"()Color"}},"Contact":{"i":{"birthday":"D","dates":"a","departmentName":"s","emailAddresses":"[]","familyName":"s","givenName":"s","identifier":"s","image":"Image","isBirthdayAvailable":"b","isDatesAvailable":"b","isDepartmentNameAvailable":"b","isEmailAddressesAvailable":"b","isFamilyNameAvailable":"b","isGiveNameAvailable":"b","isImageAvailable":"b","isJobTitleAvailable":"b","isMiddleNameAvailable":"b","isNamePrefixAvailable":"b","isNicknameAvailable":"b","isNoteAvailable":"b","isOrganizationNameAvailable":"b","isPhoneNumbersAvailable":"b","isPostalAddressesAvailable":"b","isSocialProfilesAvailable":"b","isURLAddressesAvailable":"b","jobTitle":"s","middleName":"s","namePrefix":"s","nickname":"s","note":"s","organizationName":"s","phoneNumbers":"[]","postalAddresses":"[]","socialProfiles":"[]","urlAddresses":"a"},"n":1,"s":{"add":"()v","all":"()[Contact]","delete":"()v","inGroups":"()[Contact]","persistChanges":"()v","update":"()v"}},"ContactsContainer":{"i":{"identifier":"s","name":"s"},"n":0,"s":{"all":"()[ContactsContainer]","default":"()ContactsContainer","withIdentifier":"()ContactsContainer"}},"ContactsGroup":{"i":{"addMember":"()v","identifier":"s","name":"s","removeMember":"()v"},"n":1,"s":{"add":"()v","all":"()[ContactsGroup]","delete":"()v","update":"()v"}},"Data":{"i":{"getBytes":"()[n]","toBase64String":"()s","toRawString":"()s"},"n":0,"s":{"fromBase64String":"()Data","fromBytes":"()Data","fromFile":"()Data","fromJPEG":"()Data","fromPNG":"()Data","fromString":"()Data"}},"DateFormatter":{"i":{"date":"()D","dateFormat":"s","locale":"s","string":"()s","useFullDateStyle":"()v","useFullTimeStyle":"()v","useLongDateStyle":"()v","useLongTimeStyle":"()v","useMediumDateStyle":"()v","useMediumTimeStyle":"()v","useNoDateStyle":"()v","useNoTimeStyle":"()v","useShortDateStyle":"()v","useShortTimeStyle":"()v"},"n":1,"s":{}},"DatePicker":{"i":{"countdownDuration":"n","initialDate":"D","maximumDate":"D","minimumDate":"D","minuteInterval":"n","pickCountdownDuration":"()n","pickDate":"()D","pickDateAndTime":"()D","pickTime":"()D"},"n":1,"s":{}},"DrawContext":{"i":{"addPath":"()v","drawImageAtPoint":"()v","drawImageInRect":"()v","drawText":"()v","drawTextInRect":"()v","fill":"()v","fillEllipse":"()v","fillPath":"()v","fillRect":"()v","getImage":"()Image","opaque":"b","respectScreenScale":"b","setFillColor":"()v","setFont":"()v","setLineWidth":"()v","setStrokeColor":"()v","setTextAlignedCenter":"()v","setTextAlignedLeft":"()v","setTextAlignedRight":"()v","setTextColor":"()v","size":"Size","stroke":"()v","strokeEllipse":"()v","strokePath":"()v","strokeRect":"()v"},"n":1,"s":{}},"FileManager":{"i":{"addTag":"()v","allExtendedAttributes":"()[s]","allFileBookmarks":"()[]","allTags":"()[s]","bookmarkExists":"()b","bookmarkedPath":"()s","cacheDirectory":"()s","copy":"()v","createDirectory":"()v","creationDate":"()D","documentsDirectory":"()s","downloadFileFromiCloud":"()v","fileExists":"()b","fileExtension":"()s","fileName":"()s","fileSize":"()n","getUTI":"()s","isDirectory":"()b","isFileDownloaded":"()b","isFileStoredIniCloud":"()b","joinPath":"()s","libraryDirectory":"()s","listContents":"()[s]","modificationDate":"()D","move":"()v","read":"()Data","readExtendedAttribute":"()s","readImage":"()Image","readString":"()s","remove":"()v","removeExtendedAttribute":"()v","removeTag":"()v","temporaryDirectory":"()s","write":"()v","writeExtendedAttribute":"()v","writeImage":"()v","writeString":"()v"},"n":0,"s":{"iCloud":"()FileManager","local":"()FileManager"}},"Font":{"i":{},"n":1,"s":{"blackMonospacedSystemFont":"()Font","blackRoundedSystemFont":"()Font","blackSystemFont":"()Font","body":"()Font","boldMonospacedSystemFont":"()Font","boldRoundedSystemFont":"()Font","boldSystemFont":"()Font","callout":"()Font","caption1":"()Font","caption2":"()Font","footnote":"()Font","headline":"()Font","heavyMonospacedSystemFont":"()Font","heavyRoundedSystemFont":"()Font","heavySystemFont":"()Font","italicSystemFont":"()Font","largeTitle":"()Font","lightMonospacedSystemFont":"()Font","lightRoundedSystemFont":"()Font","lightSystemFont":"()Font","mediumMonospacedSystemFont":"()Font","mediumRoundedSystemFont":"()Font","mediumSystemFont":"()Font","regularMonospacedSystemFont":"()Font","regularRoundedSystemFont":"()Font","regularSystemFont":"()Font","semiboldMonospacedSystemFont":"()Font","semiboldRoundedSystemFont":"()Font","semiboldSystemFont":"()Font","subheadline":"()Font","systemFont":"()Font","thinMonospacedSystemFont":"()Font","thinRoundedSystemFont":"()Font","thinSystemFont":"()Font","title1":"()Font","title2":"()Font","title3":"()Font","ultraLightMonospacedSystemFont":"()Font","ultraLightRoundedSystemFont":"()Font","ultraLightSystemFont":"()Font"}},"Image":{"i":{"size":"Size"},"n":0,"s":{"fromData":"()Image","fromFile":"()Image"}},"LinearGradient":{"i":{"colors":"[Color]","endPoint":"Point","locations":"[n]","startPoint":"Point"},"n":1,"s":{}},"ListWidget":{"i":{"addAccessoryWidgetBackground":"b","addDate":"()WidgetDate","addImage":"()WidgetImage","addSpacer":"()WidgetSpacer","addStack":"()WidgetStack","addText":"()WidgetText","backgroundColor":"Color","backgroundGradient":"LinearGradient","backgroundImage":"Image","presentAccessoryCircular":"()v","presentAccessoryInline":"()v","presentAccessoryRectangular":"()v","presentExtraLarge":"()v","presentLarge":"()v","presentMedium":"()v","presentSmall":"()v","refreshAfterDate":"D","setPadding":"()v","spacing":"n","url":"s","useDefaultPadding":"()v"},"n":1,"s":{}},"Mail":{"i":{"addDataAttachment":"()v","addFileAttachment":"()v","addImageAttachment":"()v","bccRecipients":"[s]","body":"s","ccRecipients":"[s]","isBodyHTML":"b","preferredSendingEmailAddress":"s","send":"()v","subject":"s","toRecipients":"[s]"},"n":1,"s":{}},"Message":{"i":{"addDataAttachment":"()v","addFileAttachment":"()v","addImageAttachment":"()v","body":"s","recipients":"[s]","send":"()v"},"n":1,"s":{}},"Notification":{"i":{"actions":"[]","addAction":"()v","badge":"n","body":"s","deliveryDate":"D","identifier":"s","nextTriggerDate":"D","openURL":"s","preferredContentHeight":"n","remove":"()v","schedule":"()v","scriptName":"s","setDailyTrigger":"()v","setTriggerDate":"()v","setWeeklyTrigger":"()v","sound":"a","subtitle":"s","threadIdentifier":"s","title":"s","userInfo":"a"},"n":1,"s":{"allDelivered":"()[Notification]","allPending":"()[Notification]","removeAllDelivered":"()v","removeAllPending":"()v","removeDelivered":"()v","removePending":"()v","resetCurrent":"()v"}},"Path":{"i":{"addCurve":"()v","addEllipse":"()v","addLine":"()v","addLines":"()v","addQuadCurve":"()v","addRect":"()v","addRects":"()v","addRoundedRect":"()v","closeSubpath":"()v","move":"()v"},"n":1,"s":{}},"Point":{"i":{"x":"n","y":"n"},"n":1,"s":{}},"Rect":{"i":{"height":"n","maxX":"n","maxY":"n","minX":"n","minY":"n","origin":"Point","size":"Size","width":"n","x":"n","y":"n"},"n":1,"s":{}},"RecurrenceRule":{"i":{},"n":0,"s":{"complexMonthly":"()RecurrenceRule","complexMonthlyEndDate":"()RecurrenceRule","complexMonthlyOccurrenceCount":"()RecurrenceRule","complexWeekly":"()RecurrenceRule","complexWeeklyEndDate":"()RecurrenceRule","complexWeeklyOccurrenceCount":"()RecurrenceRule","complexYearly":"()RecurrenceRule","complexYearlyEndDate":"()RecurrenceRule","complexYearlyOccurrenceCount":"()RecurrenceRule","daily":"()RecurrenceRule","dailyEndDate":"()RecurrenceRule","dailyOccurrenceCount":"()RecurrenceRule","monthly":"()RecurrenceRule","monthlyEndDate":"()RecurrenceRule","monthlyOccurrenceCount":"()RecurrenceRule","weekly":"()RecurrenceRule","weeklyEndDate":"()RecurrenceRule","weeklyOccurrenceCount":"()RecurrenceRule","yearly":"()RecurrenceRule","yearlyEndDate":"()RecurrenceRule","yearlyOccurrenceCount":"()RecurrenceRule"}},"RelativeDateTimeFormatter":{"i":{"locale":"s","string":"()s","useNamedDateTimeStyle":"()v","useNumericDateTimeStyle":"()v"},"n":1,"s":{}},"Reminder":{"i":{"addRecurrenceRule":"()v","calendar":"Calendar","completionDate":"D","creationDate":"D","dueDate":"D","dueDateIncludesTime":"b","identifier":"s","isCompleted":"b","isOverdue":"b","notes":"s","priority":"n","remove":"()v","removeAllRecurrenceRules":"()v","save":"()v","title":"s"},"n":1,"s":{"all":"()[Reminder]","allCompleted":"()[Reminder]","allDueBetween":"()[Reminder]","allDueLastWeek":"()[Reminder]","allDueNextWeek":"()[Reminder]","allDueThisWeek":"()[Reminder]","allDueToday":"()[Reminder]","allDueTomorrow":"()[Reminder]","allDueYesterday":"()[Reminder]","allIncomplete":"()[Reminder]","completedBetween":"()[Reminder]","completedDueBetween":"()[Reminder]","completedDueLastWeek":"()[Reminder]","completedDueNextWeek":"()[Reminder]","completedDueThisWeek":"()[Reminder]","completedDueToday":"()[Reminder]","completedDueTomorrow":"()[Reminder]","completedDueYesterday":"()[Reminder]","completedLastWeek":"()[Reminder]","completedThisWeek":"()[Reminder]","completedToday":"()[Reminder]","incompleteDueBetween":"()[Reminder]","incompleteDueLastWeek":"()[Reminder]","incompleteDueNextWeek":"()[Reminder]","incompleteDueThisWeek":"()[Reminder]","incompleteDueToday":"()[Reminder]","incompleteDueTomorrow":"()[Reminder]","incompleteDueYesterday":"()[Reminder]","scheduled":"()[Reminder]"}},"Request":{"i":{"addFileDataToMultipart":"()v","addFileToMultipart":"()v","addImageToMultipart":"()v","addParameterToMultipart":"()v","allowInsecureRequest":"b","body":"a","headers":"a","load":"()Data","loadImage":"()Image","loadJSON":"()a","loadString":"()s","method":"s","onRedirect":"a","response":"a","timeoutInterval":"n","url":"s"},"n":1,"s":{}},"SFSymbol":{"i":{"applyBlackWeight":"()v","applyBoldWeight":"()v","applyFont":"()v","applyHeavyWeight":"()v","applyLightWeight":"()v","applyMediumWeight":"()v","applyRegularWeight":"()v","applySemiboldWeight":"()v","applyThinWeight":"()v","applyUltraLightWeight":"()v","image":"Image"},"n":0,"s":{"named":"()SFSymbol"}},"Size":{"i":{"height":"n","width":"n"},"n":1,"s":{}},"TextField":{"i":{"centerAlignText":"()v","font":"Font","isSecure":"b","leftAlignText":"()v","placeholder":"s","rightAlignText":"()v","setDecimalPadKeyboard":"()v","setDefaultKeyboard":"()v","setEmailAddressKeyboard":"()v","setNumberPadKeyboard":"()v","setNumbersAndPunctuationKeyboard":"()v","setPhonePadKeyboard":"()v","setTwitterKeyboard":"()v","setURLKeyboard":"()v","setWebSearchKeyboard":"()v","text":"s","textColor":"Color"},"n":0,"s":{}},"Timer":{"i":{"repeats":"b","timeInterval":"n"},"n":1,"s":{"schedule":"()a"}},"UITable":{"i":{"addRow":"()v","present":"()v","reload":"()v","removeAllRows":"()v","removeRow":"()v","showSeparators":"b"},"n":1,"s":{}},"UITableCell":{"i":{"centerAligned":"()v","dismissOnTap":"b","leftAligned":"()v","onTap":"a","rightAligned":"()v","subtitleColor":"Color","subtitleFont":"Font","titleColor":"Color","titleFont":"Font","widthWeight":"n"},"n":0,"s":{"button":"()UITableCell","image":"()UITableCell","imageAtURL":"()UITableCell","text":"()UITableCell"}},"UITableRow":{"i":{"addButton":"()UITableCell","addCell":"()v","addImage":"()UITableCell","addImageAtURL":"()UITableCell","addText":"()UITableCell","backgroundColor":"Color","cellSpacing":"n","dismissOnSelect":"b","height":"n","isHeader":"b","onSelect":"a"},"n":1,"s":{}},"WebView":{"i":{"evaluateJavaScript":"()a","getHTML":"()a","loadFile":"()v","loadHTML":"()v","loadRequest":"()v","loadURL":"()v","present":"()v","shouldAllowRequest":"a","waitForLoad":"()a"},"n":1,"s":{"loadFile":"()v","loadHTML":"()v","loadURL":"()v"}},"WidgetDate":{"i":{"applyDateStyle":"()v","applyOffsetStyle":"()v","applyRelativeStyle":"()v","applyTimeStyle":"()v","applyTimerStyle":"()v","centerAlignText":"()v","date":"D","font":"Font","leftAlignText":"()v","lineLimit":"n","minimumScaleFactor":"n","rightAlignText":"()v","shadowColor":"Color","shadowOffset":"Point","shadowRadius":"n","textColor":"Color","textOpacity":"n","url":"s"},"n":0,"s":{}},"WidgetImage":{"i":{"applyFillingContentMode":"()v","applyFittingContentMode":"()v","borderColor":"Color","borderWidth":"n","centerAlignImage":"()v","containerRelativeShape":"b","cornerRadius":"n","image":"Image","imageOpacity":"n","imageSize":"Size","leftAlignImage":"()v","resizable":"b","rightAlignImage":"()v","tintColor":"Color","url":"s"},"n":0,"s":{}},"WidgetSpacer":{"i":{"length":"n"},"n":0,"s":{}},"WidgetStack":{"i":{"addDate":"()WidgetDate","addImage":"()WidgetImage","addSpacer":"()WidgetSpacer","addStack":"()WidgetStack","addText":"()WidgetText","backgroundColor":"Color","backgroundGradient":"LinearGradient","backgroundImage":"Image","borderColor":"Color","borderWidth":"n","bottomAlignContent":"()v","centerAlignContent":"()v","cornerRadius":"n","layoutHorizontally":"()v","layoutVertically":"()v","setPadding":"()v","size":"Size","spacing":"n","topAlignContent":"()v","url":"s","useDefaultPadding":"()v"},"n":0,"s":{}},"WidgetText":{"i":{"centerAlignText":"()v","font":"Font","leftAlignText":"()v","lineLimit":"n","minimumScaleFactor":"n","rightAlignText":"()v","shadowColor":"Color","shadowOffset":"Point","shadowRadius":"n","text":"s","textColor":"Color","textOpacity":"n","url":"s"},"n":0,"s":{}},"XMLParser":{"i":{"didStartDocument":"a","parse":"()b","string":"s"},"n":1,"s":{}}},"f":{"atob":"s","btoa":"s","importModule":"a","log":"v","logError":"v","logWarning":"v"},"o":{"Device":{"batteryLevel":"()n","isCharging":"()b","isDischarging":"()b","isFaceDown":"()b","isFaceUp":"()b","isFullyCharged":"()b","isInLandscapeLeft":"()b","isInLandscapeRight":"()b","isInPortrait":"()b","isInPortraitUpsideDown":"()b","isPad":"()b","isPhone":"()b","isUsingDarkAppearance":"()b","language":"()s","locale":"()s","model":"()s","name":"()s","preferredLanguages":"()[s]","screenBrightness":"()n","screenResolution":"()Size","screenScale":"()n","screenSize":"()Size","setScreenBrightness":"()v","systemName":"()s","systemVersion":"()s","volume":"()n"},"Dictation":{"start":"()s"},"DocumentPicker":{"export":"()[s]","exportData":"()[s]","exportImage":"()[s]","exportString":"()[s]","open":"()[s]","openFile":"()s","openFolder":"()s"},"Keychain":{"contains":"()b","get":"()s","remove":"()v","set":"()v"},"Location":{"current":"()a","reverseGeocode":"()[]","setAccuracyToBest":"()v","setAccuracyToHundredMeters":"()v","setAccuracyToKilometer":"()v","setAccuracyToTenMeters":"()v","setAccuracyToThreeKilometers":"()v"},"Pasteboard":{"copy":"()v","copyImage":"()v","copyString":"()v","paste":"()s","pasteImage":"()Image","pasteString":"()s"},"Photos":{"fromCamera":"()Image","fromLibrary":"()Image","latestPhoto":"()Image","latestPhotos":"()[Image]","latestScreenshot":"()Image","latestScreenshots":"()[Image]","removeLatestPhoto":"()v","removeLatestPhotos":"()v","removeLatestScreenshot":"()v","removeLatestScreenshots":"()v","save":"()v"},"QuickLook":{"present":"()v"},"Safari":{"open":"()v","openInApp":"()v"},"Script":{"complete":"()v","name":"()s","setShortcutOutput":"()v","setWidget":"()v"},"ShareSheet":{"present":"()a"},"Speech":{"speak":"()v"},"URLScheme":{"forOpeningScript":"()s","forOpeningScriptSettings":"()s","forRunningScript":"()s"},"UUID":{"string":"()s"},"args":{"fileURLs":"[s]","images":"[Image]","notification":"Notification","plainTexts":"[s]","queryParameters":"a","shortcutParameter":"a","urls":"[s]","widgetParameter":"a"},"config":{"runsFromHomeScreen":"b","runsInAccessoryWidget":"b","runsInActionExtension":"b","runsInApp":"b","runsInNotification":"b","runsInWidget":"b","runsWithSiri":"b","widgetFamily":"a"},"console":{"error":"()v","log":"()v","warn":"()v"},"module":{"exports":"a","filename":"s"}}}
+"""#
+
+    private static let harness = #"""
+// Scriptable 模拟环境：按官方 API 声明（@types/scriptable-ios 1.7.9）造出每个类和全局对象，
+// 不存在的成员读出来是 undefined（和真机一样），调用就会抛 TypeError；联网、文件、界面都是空实现。
+(function () {
+  var G = (function () { return this; })();
+  var API = JSON.parse(__apiJSON);
+  var FLAG = __flag;
+  var unknownSets = [];
+  G.__unk = unknownSets;
+  var PASS = { then: 1, toString: 1, valueOf: 1, toJSON: 1, constructor: 1, inspect: 1, hasOwnProperty: 1, isPrototypeOf: 1, propertyIsEnumerable: 1, toLocaleString: 1 };
+  var ctors = {};
+
+  // 宽松占位：什么都能读、能调、能迭代，用于类型是 any 的结果（比如 loadJSON 的返回值）
+  function lenient() {
+    var f = function () {};
+    var p = new Proxy(f, {
+      get: function (t, k) {
+        if (k === "then") return undefined;
+        if (k === Symbol.toPrimitive) return function (h) { return h === "number" ? 1 : "stub"; };
+        if (k === Symbol.iterator) return function () { var d = false; return { next: function () { if (d) return { done: true }; d = true; return { value: p, done: false }; } }; };
+        if (k === "length") return 1;
+        if (k === "toString") return function () { return "stub"; };
+        if (k === "valueOf") return function () { return 1; };
+        if (k === "toJSON") return function () { return "stub"; };
+        if (typeof k === "symbol") return undefined;
+        return p;
+      },
+      apply: function () { return p; },
+      construct: function () { return p; },
+      has: function () { return true; },
+      set: function () { return true; }
+    });
+    return p;
+  }
+
+  function mk(t) {
+    if (!t || t === "a") return lenient();
+    if (t === "s") return "stub";
+    if (t === "n") return 1;
+    if (t === "b") return FLAG;
+    if (t === "v") return undefined;
+    if (t === "D") return new Date();
+    if (t.charAt(0) === "[") { var e = t.slice(1, -1); return [e ? mk(e) : lenient()]; }
+    if (API.c[t]) return inst(t);
+    return lenient();
+  }
+
+  function handler(name, members, store, base) {
+    return {
+      get: function (o, k) {
+        if (typeof k === "symbol") return Reflect.get(o, k);
+        if (Object.prototype.hasOwnProperty.call(store, k)) return store[k];
+        var m = members[k];
+        if (m === undefined || !Object.prototype.hasOwnProperty.call(members, k)) {
+          return (k in PASS) ? Reflect.get(o, k) : undefined;
+        }
+        if (m.slice(0, 2) === "()") {
+          var rt = m.slice(2);
+          var f = function () { return mk(rt); };
+          store[k] = f;
+          return f;
+        }
+        var v = mk(m);
+        store[k] = v;
+        return v;
+      },
+      set: function (o, k, v) {
+        if (typeof k !== "symbol" && !Object.prototype.hasOwnProperty.call(members, k) && !Object.prototype.hasOwnProperty.call(store, k)) unknownSets.push(name + "." + String(k));
+        store[k] = v;
+        return true;
+      },
+      has: function (o, k) { return Object.prototype.hasOwnProperty.call(store, k) || Object.prototype.hasOwnProperty.call(members, k) || (k in o); }
+    };
+  }
+
+  function inst(t) {
+    var target = Object.create(ctors[t].prototype);
+    return new Proxy(target, handler(t, API.c[t].i, {}));
+  }
+
+  Object.keys(API.c).forEach(function (name) {
+    var C = API.c[name];
+    var F;
+    if (C.n) {
+      F = function () { return inst(name); };
+    } else {
+      F = function () { throw new TypeError(name + " is not a constructor"); };
+    }
+    Object.keys(C.s).forEach(function (k) {
+      var m = C.s[k];
+      if (m.slice(0, 2) === "()") {
+        var rt = m.slice(2);
+        F[k] = function () { return mk(rt); };
+      } else {
+        Object.defineProperty(F, k, { get: function () { return mk(m); }, configurable: true });
+      }
+    });
+    ctors[name] = F;
+    G[name] = F;
+  });
+  Object.keys(API.o).forEach(function (name) {
+    G[name] = new Proxy({}, handler(name, API.o[name], {}));
+  });
+  Object.keys(API.f).forEach(function (n) {
+    var rt = API.f[n];
+    G[n] = function () { return mk(rt); };
+  });
+  // 这些网页环境里常见的全局：不确定 Scriptable 有没有，就放行，不当成错误
+  ["URL", "URLSearchParams", "TextEncoder", "TextDecoder", "structuredClone", "performance", "exports"].forEach(function (n) { if (!(n in G)) G[n] = lenient(); });
+  G.setTimeout = function (f) { Promise.resolve().then(f); return 1; };
+  G.setInterval = function () { return 1; };
+  G.clearTimeout = G.clearInterval = function () {};
+  G.queueMicrotask = function (f) { Promise.resolve().then(f); };
+  var __n = 0;
+  G.__tick = function () { if ((++__n & 1023) === 0) __chk(__n); };
+})();
+
+"""#
+}
