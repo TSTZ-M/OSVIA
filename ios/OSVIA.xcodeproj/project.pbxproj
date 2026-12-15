@@ -65,6 +65,7 @@
 		6040526B87D1F426A2BE4D03 /* BrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED1AA84663C25D2EB051C07 /* BrandMark.swift */; };
 		60BEE1A076291808FA7621D6 /* BackupUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8C34A88022A2BDD1F8EB86 /* BackupUI.swift */; };
 		615A6213C07851D298EDD19B /* ScriptStudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4A539147A975AADA362978 /* ScriptStudio.swift */; };
+		61F76535D5FE1136F61CE8FB /* ScriptableSim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A8A637D3F2A3093525A85FA /* ScriptableSim.swift */; };
 		62E48EF525361BC98D8282F6 /* AppUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379683F2B9FDA9B6C6E2D93E /* AppUpdate.swift */; };
 		6396737F36C839430D459DDA /* LocalBrain.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6607C2F5CB82A13BB190D0 /* LocalBrain.swift */; };
 		68330B29B62091CF65F0A841 /* MailAutoconfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55818AB25CD659A5F3F4AF0A /* MailAutoconfig.swift */; };
@@ -186,6 +187,7 @@
 		277AFEE6089C0DFD95B53114 /* MediaTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaTools.swift; sourceTree = "<group>"; };
 		28F4ADCE07EFD5D0F8A45F41 /* MailMIME.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailMIME.swift; sourceTree = "<group>"; };
 		2938617CCBEE62C33163F03E /* ConvertUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertUI.swift; sourceTree = "<group>"; };
+		2A8A637D3F2A3093525A85FA /* ScriptableSim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptableSim.swift; sourceTree = "<group>"; };
 		2D923D86D883079AAD47B56D /* AccountUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountUI.swift; sourceTree = "<group>"; };
 		2E2101D21764981A72D73E0C /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
 		2EAF61C0F09874AFDF1809D2 /* Commands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Commands.swift; sourceTree = "<group>"; };
@@ -446,6 +448,7 @@
 				D57D493017C796809318E47A /* Report.swift */,
 				9CADEF0B566902D8C001BBA5 /* Safety.swift */,
 				552390B6E479B9DFBD2AD4AE /* ScreenTranslate.swift */,
+				2A8A637D3F2A3093525A85FA /* ScriptableSim.swift */,
 				5FD8B0A149E53EFBCB810961 /* ScriptEngine.swift */,
 				EA4A539147A975AADA362978 /* ScriptStudio.swift */,
 				95E6E61F619D536E4004F0E9 /* SenderAvatar.swift */,
@@ -725,6 +728,7 @@
 				3730FFCC337F983D9EC0FDED /* ScreenTranslate.swift in Sources */,
 				598E6377851B17A330307EE6 /* ScriptEngine.swift in Sources */,
 				615A6213C07851D298EDD19B /* ScriptStudio.swift in Sources */,
+				61F76535D5FE1136F61CE8FB /* ScriptableSim.swift in Sources */,
 				808B688F9980F615ABF8F139 /* SenderAvatar.swift in Sources */,
 				45AAB589869518F1A56FBB8E /* SettingsPage.swift in Sources */,
 				38A80F4DA0AB39E19C99C69A /* ShareService.swift in Sources */,

@@ -346,6 +346,60 @@ enum ShotHooks {
                 check("脚本工坊-保存导出与回复", wsSaveA && wsSaveB && wsSaveC, "\(wsFileName) undo=\(wsUndo) after=\(wsAfterCode) gone=\(wsGone)")
             }
         }
+        // 脚本工坊·模拟运行：官方 API 声明沙盒抓编造的 API；油猴接口校验；对话里的跟进修改识别
+        if Flavor.scripting {
+            do {
+                let wsGoodCode = """
+                const w = new ListWidget(); w.backgroundColor = new Color("#1c1c1e")
+                const t = w.addText("hi"); t.textColor = Color.white(); t.font = Font.boldSystemFont(14)
+                const r = new Request("https://a.b/x.json"); const j = await r.loadJSON(); const items = j.items || []
+                for (const it of items) { const s = w.addStack(); s.addText(String(it.name)) }
+                if (config.runsInWidget) { Script.setWidget(w) } else { await w.presentSmall() }
+                const a = new Alert(); a.title = "x"; a.addAction("ok"); a.addTextField("p"); const i = await a.presentAlert(); const v = a.textFieldValue(0)
+                const fm = FileManager.local(); const p = fm.joinPath(fm.documentsDirectory(), "a.txt"); if (fm.fileExists(p)) { fm.readString(p) } else { fm.writeString(p, "x") }
+                Pasteboard.copyString("x"); const q = Pasteboard.paste(); const img = await new Request("https://x").loadImage(); QuickLook.present(img)
+                Script.setShortcutOutput(args.shortcutParameter ?? args.plainTexts[0]); Script.complete()
+                console.log("done"); const d = new DateFormatter(); d.dateFormat = "yyyy"; d.string(new Date()); Keychain.set("a", "b")
+                const n = new Notification(); n.title = "t"; n.body = "b"; await n.schedule()
+                module.exports = { a: 1 }
+                """
+                let wsSimGood = ScriptableSim.dryRun(wsGoodCode)
+                let wsSimPaste = ScriptableSim.dryRun("Pasteboard.copyText(\"x\")").issues.joined(separator: "|")
+                let wsSimTF = ScriptableSim.dryRun("const a = new Alert(); a.addTextField(\"x\"); await a.presentAlert(); const v = a.getTextFieldValue(0)").issues.joined(separator: "|")
+                let wsSimFM = ScriptableSim.dryRun("const fm = new FileManager(); fm.readString(\"x\")").issues.joined(separator: "|")
+                let wsSimRef = ScriptableSim.dryRun("Clipboard.copy(\"x\")").issues.joined(separator: "|")
+                let wsSimSet = ScriptableSim.dryRun("const w = new ListWidget(); w.backgroundColour = new Color(\"#000\"); Script.setWidget(w)").issues.joined(separator: "|")
+                let wsSimErr = ScriptableSim.dryRun("throw new Error(\"需要先填密钥\")")
+                let wsSimPend = ScriptableSim.dryRun("await new Promise(function (r) {})")
+                let wsSimBranch = ScriptableSim.dryRun("const w = new ListWidget(); if (config.runsInWidget) { Script.setWidget(w) } else { w.presentMedium() }")
+                let wsLoopT0 = Date()
+                let wsSimLoop = await ScriptableSim.simulate("let n = 0; while (true) { n += 1 }")
+                let wsLoopSec = Date().timeIntervalSince(wsLoopT0)
+                let wsSimA: Bool = wsSimGood.issues.isEmpty && wsSimGood.completed && wsSimBranch.issues.isEmpty && wsSimBranch.completed
+                let wsSimB: Bool = wsSimPaste.contains("copyText") && wsSimTF.contains("getTextFieldValue") && wsSimFM.contains("FileManager")
+                let wsSimC: Bool = wsSimRef.contains("Clipboard") && wsSimSet.contains("ListWidget.backgroundColour")
+                let wsSimD: Bool = wsSimErr.issues.isEmpty && !wsSimErr.completed && wsSimPend.issues.isEmpty && !wsSimPend.completed
+                let wsSimE: Bool = wsSimLoop.issues.isEmpty && !wsSimLoop.completed && wsLoopSec < 11
+                check("脚本工坊-模拟运行", wsSimA && wsSimB && wsSimC && wsSimD && wsSimE,
+                      "good=\(wsSimGood.issues) \(wsSimGood.completed) paste=\(wsSimPaste) tf=\(wsSimTF) fm=\(wsSimFM) ref=\(wsSimRef) set=\(wsSimSet) err=\(wsSimErr.completed) pend=\(wsSimPend.completed) branch=\(wsSimBranch.issues) loop=\(wsSimLoop.completed) \(wsLoopSec)s")
+
+                let wsUsT2 = ScriptStudio.target(id: "userscript")!
+                let wsHead = "// ==UserScript==\n// @name T\n// @match https://example.com/*\n// @grant GM_setValue\n// ==/UserScript==\n"
+                let wsGMUnknown = ScriptStudio.check(wsUsT2, wsHead + "(function(){ GM_fooBar('a') })()").issues.joined(separator: "|")
+                let wsGMMissing = ScriptStudio.check(wsUsT2, wsHead + "(function(){ GM_setValue('a', 1); GM_getValue('a') })()").issues.joined(separator: "|")
+                let wsGMDot = ScriptStudio.check(wsUsT2, "// ==UserScript==\n// @name T\n// @match https://example.com/*\n// @grant GM.xmlHttpRequest\n// @connect a.b\n// ==/UserScript==\nGM.xmlHttpRequest({ url: 'https://a.b' })").issues
+                check("脚本工坊-油猴接口校验", wsGMUnknown.contains("GM_fooBar") && wsGMMissing.contains("GM_getValue") && !wsGMMissing.contains("GM_setValue") && wsGMDot.isEmpty, "unknown=\(wsGMUnknown) missing=\(wsGMMissing) dot=\(wsGMDot)")
+
+                let wsYes2 = ["给我一个 Python 脚本，统计目录大小", "生成 Scriptable 脚本显示电量", "想要一个油猴脚本隐藏广告"].map { ScriptStudio.wantsTarget($0) != nil }
+                let wsNo2 = ["帮我看看这个 python 脚本哪里写错了", "怎么写一个 python 脚本", "python 脚本生成的日志怎么看"].map { ScriptStudio.wantsTarget($0) != nil }
+                let wsFollowYes = ["给它加上失败重试", "把输出改成英文", "这个脚本报错了", "去掉脚本里的最后一行"].map { ScriptStudio.isFollowUp($0) }
+                let wsFollowNo = ["为什么这个脚本报错", "今天天气怎么样", "帮我写个 Python 脚本加上日志", "把明天的会议改成下午三点"].map { ScriptStudio.isFollowUp($0) }
+                let wsUndoYes = ScriptStudio.isUndo("撤销") && ScriptStudio.isUndo("撤销修改") && ScriptStudio.isUndo("改回去")
+                let wsUndoNo = !ScriptStudio.isUndo("撤销提醒") && !ScriptStudio.isUndo(String(repeating: "很长", count: 40) + "撤销")
+                check("脚本工坊-跟进修改识别", !wsYes2.contains(false) && !wsNo2.contains(true) && !wsFollowYes.contains(false) && !wsFollowNo.contains(true) && wsUndoYes && wsUndoNo,
+                      "yes2=\(wsYes2) no2=\(wsNo2) fy=\(wsFollowYes) fn=\(wsFollowNo) undo=\(wsUndoYes) \(wsUndoNo)")
+            }
+        }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok
