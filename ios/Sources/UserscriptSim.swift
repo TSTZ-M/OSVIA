@@ -14,6 +14,7 @@ enum UserscriptSim {
         var ran = false             // 脚本真的跑完了
         var real = false            // 是在真实页面（≥60 个元素）上跑的
         var els = 0
+        var raw = ""               // 页面回传的原始结果（只给自测排错用）
 
         var summary: String {
             if real { return "网页试运行通过：在真实页面上把脚本跑了一遍，没有报错，用到的选择器都找到了元素（没有点击、没有联网请求，不保证每个功能都符合预期）" }
@@ -30,11 +31,22 @@ enum UserscriptSim {
 
     nonisolated static func globRegex(_ p: String) -> NSRegularExpression? {
         if p.count > 2, p.hasPrefix("/"), p.hasSuffix("/") { return try? NSRegularExpression(pattern: String(p.dropFirst().dropLast())) }
-        var e = NSRegularExpression.escapedPattern(for: p)
-        if e.hasPrefix("\\*://") { e = "https?://" + String(e.dropFirst(5)) }
-        e = e.replacingOccurrences(of: "://\\*\\.", with: "://(?:[^/]*\\.)?")
-        e = e.replacingOccurrences(of: "\\*", with: ".*")
-        return try? NSRegularExpression(pattern: "^" + e + "$", options: [.caseInsensitive])
+        func esc(_ t: String) -> String {
+            var o = ""
+            for ch in t {
+                if "\\.^$|?+()[]{}".contains(ch) { o.append("\\") }
+                o.append(ch)
+            }
+            return o
+        }
+        var rest = p
+        var head = ""
+        if rest.hasPrefix("*://") { head = "https?://"; rest = String(rest.dropFirst(4)) }
+        else if let r = rest.range(of: "://") { head = esc(String(rest[..<r.upperBound])); rest = String(rest[r.upperBound...]) }
+        if rest.hasPrefix("*.") { head += "(?:[^/]*\\.)?"; rest = String(rest.dropFirst(2)) }
+        var body = ""
+        for ch in rest { body += ch == "*" ? ".*" : esc(String(ch)) }
+        return try? NSRegularExpression(pattern: "^" + head + body + "$", options: [.caseInsensitive])
     }
 
     nonisolated static func covers(_ pats: [String], _ url: URL) -> Bool {
@@ -189,6 +201,7 @@ enum UserscriptSim {
         switch out {
         case .json(let j, let blocked):
             var r = interpret(j, code: code, blocked: blocked, blank: blank)
+            r.raw = j
             r.soft = rep.soft + r.soft
             if let note { r.notes.insert(note, at: 0) }
             return r

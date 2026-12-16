@@ -456,8 +456,10 @@ enum ShotHooks {
                 let wsWC: Bool = wsWAsync.issues.joined().contains("laterUndefinedFn")
                 let wsWD: Bool = wsWMiss.issues.isEmpty && wsWMiss.soft.joined().contains(".item-title")
                 let wsWE: Bool = wsWLoop.issues.joined().contains("死循环")
-                check("脚本工坊-油猴网页试运行", wsWA && wsWB && wsWC && wsWD && wsWE,
-                      "good=\(wsWGood.issues)/\(wsWGood.soft) ran=\(wsWGood.ran) real=\(wsWGood.real) els=\(wsWGood.els) ref=\(wsWRef.issues) null=\(wsWNull.issues) async=\(wsWAsync.issues) miss=\(wsWMiss.issues)/\(wsWMiss.soft) loop=\(wsWLoop.issues)")
+                check("脚本工坊-油猴网页-正常与报错", wsWA && wsWB, "good=\(wsWGood.issues)/\(wsWGood.soft) ran=\(wsWGood.ran) real=\(wsWGood.real) ref=\(wsWRef.issues.count) null=\(wsWNull.issues.count)")
+                check("脚本工坊-油猴网页-异步报错", wsWC, "issues=\(wsWAsync.issues) raw=\(wsWAsync.raw.prefix(150))")
+                check("脚本工坊-油猴网页-选择器提示", wsWD, "issues=\(wsWMiss.issues) soft=\(wsWMiss.soft) raw=\(wsWMiss.raw.prefix(120))")
+                check("脚本工坊-油猴网页-死循环", wsWE, "issues=\(wsWLoop.issues) raw=\(wsWLoop.raw.prefix(150))")
                 let wsWDlg = await wsSimU("alert('x'); confirm('y'); prompt('z'); GM_setValue('a', 1); setTimeout(function(){ location.href = 'https://example.org/'; }, 30);")
                 check("脚本工坊-油猴弹窗与跳转", wsWDlg.issues.isEmpty && wsWDlg.ran && wsWDlg.notes.joined().contains("跳转"), "issues=\(wsWDlg.issues) ran=\(wsWDlg.ran) notes=\(wsWDlg.notes)")
             }
