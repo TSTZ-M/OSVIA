@@ -61,8 +61,11 @@ enum ShotHooks {
     @MainActor private static func selfTest(_ conv: Int) async {
         var lines: [String] = []
         let tr = Tracer(UUID())
+        let outURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest.txt")
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {
             lines.append((ok ? "PASS " : "FAIL ") + name + (ok ? "" : " → " + detail.prefix(200)))
+            // 每项做完先写一份「没跑完」的进度：万一中途卡住，CI 能看到最后做完的是哪一项（全部做完才会写成带 DONE 的正式结果）
+            try? (lines.joined(separator: "\n") + "\nFAIL 自检没有跑完，最后完成的一项：" + name + "\n").write(to: outURL, atomically: true, encoding: .utf8)
         }
         func run(_ name: String, _ args: [String: Any], expect: String, ok: Bool = true) async {
             let r = await AgentTools.run(ToolCall(name: name, args: args), trace: tr, cloud: true)
@@ -445,12 +448,21 @@ enum ShotHooks {
                 func wsSimU(_ body: String) async -> UserscriptSim.Report {
                     await UserscriptSim.simulate(wsHeadU + "(function(){'use strict';" + body + "})();", spec: "", html: wsPage, base: wsURL("https://example.com/list"), settle: 0.8)
                 }
-                let wsWGood = await wsSimU("GM_addStyle('.item-title{color:red}'); document.querySelectorAll('.item-title').forEach(function(e){ e.textContent += '!'; }); GM_setValue('a', 1); GM_getValue('a');")
-                let wsWRef = await wsSimU("undefinedFn();")
-                let wsWNull = await wsSimU("document.querySelector('.nope').textContent = 'x';")
-                let wsWAsync = await wsSimU("setTimeout(function(){ laterUndefinedFn(); }, 50);")
-                let wsWMiss = await wsSimU("document.querySelectorAll('.item-name').forEach(function(e){});")
-                let wsWLoop = await wsSimU("while (true) { var z = 1; }")
+                // 六份脚本同时跑（各自一个网页引擎），整体耗时只算最慢的一份
+                async let wsGoodT = wsSimU("GM_addStyle('.item-title{color:red}'); document.querySelectorAll('.item-title').forEach(function(e){ e.textContent += '!'; }); GM_setValue('a', 1); GM_getValue('a');")
+                async let wsRefT = wsSimU("undefinedFn();")
+                async let wsNullT = wsSimU("document.querySelector('.nope').textContent = 'x';")
+                async let wsAsyncT = wsSimU("setTimeout(function(){ laterUndefinedFn(); }, 50);")
+                async let wsMissT = wsSimU("document.querySelectorAll('.item-name').forEach(function(e){});")
+                async let wsLoopT = wsSimU("while (true) { var z = 1; }")
+                async let wsDlgT = wsSimU("alert('x'); confirm('y'); prompt('z'); GM_setValue('a', 1); setTimeout(function(){ location.href = 'https://example.org/'; }, 30);")
+                let wsWGood = await wsGoodT
+                let wsWRef = await wsRefT
+                let wsWNull = await wsNullT
+                let wsWAsync = await wsAsyncT
+                let wsWMiss = await wsMissT
+                let wsWLoop = await wsLoopT
+                let wsWDlg = await wsDlgT
                 let wsWA: Bool = wsWGood.issues.isEmpty && wsWGood.soft.isEmpty && wsWGood.ran && wsWGood.real
                 let wsWB: Bool = wsWRef.issues.joined().contains("undefinedFn") && wsWNull.issues.joined().contains("TypeError")
                 let wsWC: Bool = wsWAsync.issues.joined().contains("laterUndefinedFn")
@@ -460,7 +472,6 @@ enum ShotHooks {
                 check("脚本工坊-油猴网页-异步报错", wsWC, "issues=\(wsWAsync.issues) raw=\(wsWAsync.raw.prefix(150))")
                 check("脚本工坊-油猴网页-选择器提示", wsWD, "issues=\(wsWMiss.issues) soft=\(wsWMiss.soft) raw=\(wsWMiss.raw.prefix(120))")
                 check("脚本工坊-油猴网页-死循环", wsWE, "issues=\(wsWLoop.issues) raw=\(wsWLoop.raw.prefix(150))")
-                let wsWDlg = await wsSimU("alert('x'); confirm('y'); prompt('z'); GM_setValue('a', 1); setTimeout(function(){ location.href = 'https://example.org/'; }, 30);")
                 check("脚本工坊-油猴弹窗与跳转", wsWDlg.issues.isEmpty && wsWDlg.ran && wsWDlg.notes.joined().contains("跳转"), "issues=\(wsWDlg.issues) ran=\(wsWDlg.ran) notes=\(wsWDlg.notes)")
 
                 // 接口地址可达性：取网址（跳过注释、占位、命名空间、用户自己给的网址）+ 判定（用桩，不依赖网络）
@@ -585,8 +596,7 @@ enum ShotHooks {
               && CloudLLM.visionModel(presetID: "deepseek", model: "deepseek-flash") == nil)
         check("云端-拒图判断", CloudLLM.rejectsImages(400, "image input is not supported") && CloudLLM.rejectsImages(422, "Invalid content type") && CloudLLM.rejectsImages(400, "该模型不支持图片")
               && !CloudLLM.rejectsImages(400, "messages invalid") && !CloudLLM.rejectsImages(401, "image") && !CloudLLM.rejectsImages(429, "image"))
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
+        try? lines.joined(separator: "\n").appending("\nDONE\n").write(to: outURL, atomically: true, encoding: .utf8)
     }
 
     private static func conv(_ title: String, _ ago: Double, pin: Int, _ msgs: [(String, String)], now: Date = Date()) -> Int {
