@@ -30,6 +30,12 @@ enum ScriptLinks {
         "xmlns.com", "ns.adobe.com", "creativecommons.org", "www.gnu.org", "opensource.org", "tampermonkey.net", "www.tampermonkey.net",
     ]
 
+    // 示例域名、占位域名、文档里的命名空间地址：不是真实服务，不检查也不请求
+    nonisolated static func fakeHost(_ host: String) -> Bool {
+        if skipHosts.contains(host) || host.hasSuffix(".example.com") || host.hasSuffix(".example.org") || host.hasSuffix(".test") || host.hasSuffix(".invalid") { return true }
+        return ["your", "xxx", "yyy", "foo.", "bar.", "mydomain", "my-domain", "my-app", "myapp", "placeholder"].contains(where: { host.contains($0) })
+    }
+
     nonisolated static func extract(_ code: String, spec: String = "") -> [Cand] {
         guard let re = try? NSRegularExpression(pattern: "https?://[^\\s\"'`<>)\\]},;\\\\]+") else { return [] }
         let lowSpec = spec.lowercased()
@@ -51,8 +57,7 @@ enum ScriptLinks {
                 }
                 if s.count < 9 { continue }
                 guard let u = URL(string: s), let host = u.host?.lowercased(), UserscriptSim.safeHost(host) else { continue }
-                if skipHosts.contains(host) || host.hasSuffix(".example.com") || host.hasSuffix(".example.org") || host.hasSuffix(".test") || host.hasSuffix(".invalid") { continue }
-                if ["your", "xxx", "yyy", "foo.", "bar.", "mydomain", "my-domain", "my-app", "myapp", "placeholder"].contains(where: { host.contains($0) }) { continue }
+                if fakeHost(host) { continue }
                 if s.hasSuffix(".dtd") || s.hasSuffix(".xsd") { continue }
                 if !lowSpec.isEmpty, lowSpec.contains(s.lowercased()) { continue }   // 用户自己给的网址不在检查范围内
                 let key = full ? s : (u.scheme ?? "https") + "://" + host

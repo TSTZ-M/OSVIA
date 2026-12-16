@@ -504,6 +504,37 @@ enum ShotHooks {
                 let wsLWrite: Bool = ScriptLinks.writesData("curl -X POST https://a.b/c -d x") && !ScriptLinks.writesData("curl -s https://a.b/c | jq .")
                 check("脚本工坊-接口地址检查", wsLExtract && wsLJudge && wsLPost && wsLNet && wsLWrite,
                       "hosts=\(wsLHosts) full=\(wsLFull) issues=\(wsLR.issues.count) soft=\(wsLR.soft.count) post=\(wsLRPost.issues.count)/\(wsLRPost.soft.count) off=\(wsLOffline.conclusive) all=\(wsLAll.allOK) w=\(wsLWrite)")
+
+                // 真实数据试跑：Request 接到真实接口（这里用桩，不联网）。字段路径写错会被抓出来；404、POST、带凭据、没有 Request 都退回占位，不误报
+                let wsRStub: ScriptableSim.Fetcher = { u in
+                    if u.hasPrefix("https://api.stub.dev/ok") { return ScriptableSim.Resp(status: 200, text: "{\"items\":[{\"title\":\"a\",\"id\":1}],\"total\":1}") }
+                    if u.hasPrefix("https://api.stub.dev/gone") { return ScriptableSim.Resp(status: 404, text: "{}") }
+                    return nil
+                }
+                let wsRHead: String = "const r = new Request(\"https://api.stub.dev/ok\"); "
+                let wsRGood = ScriptableSim.dryRun(wsRHead + "const d = await r.loadJSON(); if (r.response.statusCode !== 200) { const z = d.none.x }; const t = d.items.map(function (i) { return i.title }); const w = new ListWidget(); w.addText(String(d.total)); Script.setWidget(w)", fetch: wsRStub)
+                let wsRBadCode: String = wsRHead + "const d = await r.loadJSON(); const t = d.data.items.map(function (i) { return i.title })"
+                let wsRBad = ScriptableSim.dryRun(wsRBadCode, fetch: wsRStub)
+                let wsRStr = ScriptableSim.dryRun(wsRHead + "const s = await r.loadString(); const d = JSON.parse(s); const t = d.list[0].title", fetch: wsRStub)
+                let wsR404 = ScriptableSim.dryRun("const r = new Request(\"https://api.stub.dev/gone\"); const d = await r.loadJSON(); const t = d.data.items.length", fetch: wsRStub)
+                let wsRPost = ScriptableSim.dryRun(wsRHead + "r.method = \"POST\"; const d = await r.loadJSON(); const t = d.data.items.length", fetch: wsRStub)
+                let wsRAuth = ScriptableSim.dryRun(wsRHead + "r.headers = { Authorization: \"Bearer x\" }; const d = await r.loadJSON(); const t = d.data.items.length", fetch: wsRStub)
+                let wsRNone = ScriptableSim.dryRun("const d = { a: 1 }; const t = d.b.c", fetch: wsRStub)
+                let wsROff = ScriptableSim.dryRun(wsRBadCode)
+                let wsRA: Bool = wsRGood.issues.isEmpty && wsRGood.soft.isEmpty && wsRGood.verified && wsRGood.real == ["https://api.stub.dev/ok"]
+                let wsRBSoft: String = wsRBad.soft.joined()
+                let wsRB: Bool = wsRBad.issues.isEmpty && wsRBad.soft.count == 1 && wsRBSoft.contains("真实接口") && wsRBSoft.contains("items") && !wsRBad.verified
+                let wsRC: Bool = wsRStr.soft.count == 1 && wsRStr.real.count == 1 && !wsRStr.verified
+                let wsRD1: Bool = wsR404.soft.isEmpty && wsR404.real.isEmpty && !wsR404.verified
+                let wsRD2: Bool = wsRPost.soft.isEmpty && wsRPost.real.isEmpty && wsRAuth.soft.isEmpty && wsRAuth.real.isEmpty
+                let wsRD3: Bool = wsRNone.soft.isEmpty && wsRNone.real.isEmpty && wsROff.soft.isEmpty && wsROff.real.isEmpty
+                check("脚本工坊-真实数据试跑", wsRA && wsRB && wsRC && wsRD1 && wsRD2 && wsRD3,
+                      "good=\(wsRGood.soft)/\(wsRGood.verified)/\(wsRGood.real) bad=\(wsRBad.soft.count)/\(wsRBSoft.prefix(120)) str=\(wsRStr.soft.count)/\(wsRStr.real.count) 404=\(wsR404.soft.count)/\(wsR404.real.count) post=\(wsRPost.real.count) auth=\(wsRAuth.real.count) none=\(wsRNone.real.count) off=\(wsROff.real.count)")
+                let wsRK1: Bool = ScriptableSim.hasSecretParam(URL(string: "https://a.b/x?apikey=1")!) && ScriptableSim.hasSecretParam(URL(string: "https://a.b/x?access_token=z")!)
+                let wsRK2: Bool = !ScriptableSim.hasSecretParam(URL(string: "https://a.b/x?q=1&keyword=x&lat=2")!)
+                let wsRL1: Bool = ScriptableSim.liveFetch("http://api.real-thing.dev/x") == nil && ScriptableSim.liveFetch("https://localhost/x") == nil
+                let wsRL2: Bool = ScriptableSim.liveFetch("https://your-api.com/x") == nil && ScriptableSim.liveFetch("https://api.real-thing.dev/x?key=1") == nil
+                check("脚本工坊-真实取数规则", wsRK1 && wsRK2 && wsRL1 && wsRL2, "k=\(wsRK1)/\(wsRK2) l=\(wsRL1)/\(wsRL2)")
             }
         }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in

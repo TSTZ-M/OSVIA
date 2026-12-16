@@ -471,6 +471,7 @@ enum ScriptStudio {
         var simCheck = ""   // 油猴网页试运行的结论
         var simNotes: [String] = []
         var linkCheck = ""  // 接口地址检查的结论
+        var realCheck = false   // 用真实接口数据试跑通过
         var attempt = 0
         while attempt < tries {
             attempt += 1
@@ -497,6 +498,7 @@ enum ScriptStudio {
             simCheck = ""
             simNotes = []
             linkCheck = ""
+            realCheck = false
             if issues.isEmpty, t.id == "userscript" {
                 progress("正在网页里试运行…")
                 let rep = await UserscriptSim.simulate(d.code, spec: (base?.spec ?? "") + "\n" + spec)
@@ -510,8 +512,12 @@ enum ScriptStudio {
             if issues.isEmpty, t.id == "scriptable" {
                 progress("正在模拟运行…")
                 let sim = await ScriptableSim.simulate(d.code)
-                issues = sim.issues.map { "模拟运行：" + $0 }
+                var found = sim.issues.map { "模拟运行：" + $0 }
+                if found.isEmpty, attempt < tries { found = sim.soft.map { "真实数据试跑：" + $0 } }
+                if found.isEmpty, attempt >= tries { simNotes += sim.soft }
+                issues = found
                 simulated = issues.isEmpty ? (sim.completed ? 2 : 1) : 0
+                if issues.isEmpty, sim.verified { realCheck = true }
             }
             if issues.isEmpty {
                 progress("正在检查接口地址…")
@@ -547,6 +553,7 @@ enum ScriptStudio {
             it.checks.append(t.js ? "语法检查通过（已用 JavaScriptCore 编译，没有实际运行）" : "写法检查通过（没有在手机上运行，手机上没有这个运行环境）")
             if simulated == 2 { it.checks.append("模拟运行通过：按官方 API 声明在沙盒里从头跑到尾，API 名字和调用方式没有问题（没有联网、没有真实数据，不保证结果正是你要的）") }
             if simulated == 1 { it.checks.append("模拟运行没发现 API 用法问题（脚本有些步骤要真实数据，没能在沙盒里跑完）") }
+            if realCheck { it.checks.append("真实数据试跑通过：脚本请求的公开接口已按真实返回的内容跑完，字段路径没有出错（接口内容随时间变化，不保证显示的结果正是你要的）") }
             if !simCheck.isEmpty { it.checks.append(simCheck) }
             if !linkCheck.isEmpty { it.checks.append(linkCheck) }
             if reviewed { it.checks.append("模型复查：没发现会导致运行失败的问题") }
