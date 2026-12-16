@@ -192,11 +192,12 @@ enum UserscriptSim {
         let src = shim.replacingOccurrences(of: "/*__USER__*/", with: LoopGuard.instrument(code))
         var blank = (page == nil && html == nil)
         var note: String?
-        var out = await SimRunner().run(source: src, url: page ?? blankURL, html: html ?? (page == nil ? blankHTML : nil), settle: settle)
+        let limit = (html != nil) ? 10.0 : 24.0   // 本地给的页面不用等网络，卡住就早点放弃
+        var out = await SimRunner().run(source: src, url: page ?? blankURL, html: html ?? (page == nil ? blankHTML : nil), settle: settle, limit: limit)
         if case .failed = out, html == nil, page != nil {
             blank = true
             note = "网页没能打开（可能没有网络或被网站拦截），只在空白页上试运行了一遍。"
-            out = await SimRunner().run(source: src, url: blankURL, html: blankHTML, settle: settle)
+            out = await SimRunner().run(source: src, url: blankURL, html: blankHTML, settle: settle, limit: 10)
         }
         switch out {
         case .json(let j, let blocked):
@@ -384,7 +385,7 @@ R.ran = 1;
         private var blockedNav = 0
         private var settle = 2.5
 
-        func run(source: String, url: URL, html: String?, settle: Double) async -> Outcome {
+        func run(source: String, url: URL, html: String?, settle: Double, limit: Double) async -> Outcome {
             self.settle = settle
             return await withCheckedContinuation { (c: CheckedContinuation<Outcome, Never>) in
                 cont = c
@@ -400,7 +401,7 @@ R.ran = 1;
                 web = w
                 if let html { w.loadHTMLString(html, baseURL: url) } else { w.load(URLRequest(url: url, timeoutInterval: 12)) }
                 Task { @MainActor [weak self] in
-                    try? await Task.sleep(nanoseconds: 24_000_000_000)
+                    try? await Task.sleep(nanoseconds: UInt64(limit * 1_000_000_000))
                     guard let self else { return }
                     self.end(self.loaded ? .hung : .failed)
                 }

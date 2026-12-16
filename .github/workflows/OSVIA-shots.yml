@@ -99,7 +99,7 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           SIMCTL_CHILD_OSVIA_SHOT=selftest xcrun simctl launch "$UDID" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN
           DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
-          for i in $(seq 1 30); do grep -q DONE "$DATA/Documents/selftest.txt" 2>/dev/null && break; sleep 2; done
+          for i in $(seq 1 90); do grep -q DONE "$DATA/Documents/selftest.txt" 2>/dev/null && break; sleep 2; done
           cp "$DATA/Documents/selftest.txt" shots/ 2>/dev/null || echo "FAIL 自检没有跑完" > shots/selftest.txt
           cat shots/selftest.txt
           if grep -q "^FAIL" shots/selftest.txt; then FAIL=1; fi
@@ -144,7 +144,7 @@ jobs:
           xcrun simctl ui "$UDID" content_size large
           SIMCTL_CHILD_OSVIA_SHOT=selftest xcrun simctl launch "$UDID" $BID -AppleLanguages "(zh-Hans-CN)" -AppleLocale zh_CN
           DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
-          for i in $(seq 1 30); do grep -q DONE "$DATA/Documents/selftest.txt" 2>/dev/null && break; sleep 2; done
+          for i in $(seq 1 90); do grep -q DONE "$DATA/Documents/selftest.txt" 2>/dev/null && break; sleep 2; done
           cp "$DATA/Documents/selftest.txt" shots/selftest-store.txt 2>/dev/null || echo "FAIL 自检没有跑完" > shots/selftest-store.txt
           cat shots/selftest-store.txt
           if grep -q "^FAIL" shots/selftest-store.txt || ! grep -q "^FLAVOR appstore" shots/selftest-store.txt; then echo "STOREFAIL=1" >> "$GITHUB_ENV"; fi

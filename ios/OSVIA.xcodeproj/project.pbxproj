@@ -131,6 +131,7 @@
 		E54D393E7236F8636C2E3769 /* VisionTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5955009FBE64C9BC18F6A1BA /* VisionTools.swift */; };
 		E5A954C0FCC248867743619A /* UserscriptSim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 922C1A3E63ED76977408806B /* UserscriptSim.swift */; };
 		E6FD7FA6781E3D17BDC532F2 /* WebSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6ECB48DAE81978A2DF10345 /* WebSearch.swift */; };
+		E77E0A141504610F1F92D797 /* ScriptLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF35B8EBAEFEDB7073064549 /* ScriptLinks.swift */; };
 		E7C55FD80BE8922132F38257 /* MoreTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF2CCBA2BAD472E680AACB9E /* MoreTools.swift */; };
 		E87D661954C92F7D2CC16FA0 /* Diag.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6137101BE75E7208EF94B0 /* Diag.swift */; };
 		E909DA22E22CAC784D7DCCAF /* MailTranslate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8F7F71C837C683E8DC3B23 /* MailTranslate.swift */; };
@@ -272,6 +273,7 @@
 		BA42E76FEA5F2985F91435EA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		BC8AFB834A4A6D1C92CB04D9 /* Features.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features.swift; sourceTree = "<group>"; };
 		BED1AA84663C25D2EB051C07 /* BrandMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandMark.swift; sourceTree = "<group>"; };
+		BF35B8EBAEFEDB7073064549 /* ScriptLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLinks.swift; sourceTree = "<group>"; };
 		C4F2FA46DD1AAF3B622AFC65 /* Memory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memory.swift; sourceTree = "<group>"; };
 		C8870B0071451BDC0F9723BE /* Photo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Photo.swift; sourceTree = "<group>"; };
 		C92F04528B17D59DE642C505 /* Intents2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents2.swift; sourceTree = "<group>"; };
@@ -452,6 +454,7 @@
 				552390B6E479B9DFBD2AD4AE /* ScreenTranslate.swift */,
 				2A8A637D3F2A3093525A85FA /* ScriptableSim.swift */,
 				5FD8B0A149E53EFBCB810961 /* ScriptEngine.swift */,
+				BF35B8EBAEFEDB7073064549 /* ScriptLinks.swift */,
 				EA4A539147A975AADA362978 /* ScriptStudio.swift */,
 				95E6E61F619D536E4004F0E9 /* SenderAvatar.swift */,
 				2E2101D21764981A72D73E0C /* SettingsPage.swift */,
@@ -730,6 +733,7 @@
 				197DF0534F642A5E5D0CAD2C /* Safety.swift in Sources */,
 				3730FFCC337F983D9EC0FDED /* ScreenTranslate.swift in Sources */,
 				598E6377851B17A330307EE6 /* ScriptEngine.swift in Sources */,
+				E77E0A141504610F1F92D797 /* ScriptLinks.swift in Sources */,
 				615A6213C07851D298EDD19B /* ScriptStudio.swift in Sources */,
 				61F76535D5FE1136F61CE8FB /* ScriptableSim.swift in Sources */,
 				808B688F9980F615ABF8F139 /* SenderAvatar.swift in Sources */,

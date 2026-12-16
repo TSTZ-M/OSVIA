@@ -118,6 +118,7 @@ enum ScriptStudio {
     4. 少用第三方依赖；确实要用就在 USAGE 里写清楚安装方法。
     5. 注释用需求的语言，简短，只写必要的。
     6. 不写恶意软件、盗号、勒索、键盘记录、刷量作弊这类脚本。
+    7. 用到网络接口时，只用你确定真实存在的公开服务（域名和路径都要对）；不确定的不要猜，放进开头的常量让用户自己填。交付前会探测代码里写死的网址，域名不存在的会被退回重写。
     """
 
     private static let format = """
@@ -469,6 +470,7 @@ enum ScriptStudio {
         var simulated = 0   // 0 没跑 1 跑了没发现问题但没跑完 2 从头跑到尾没问题
         var simCheck = ""   // 油猴网页试运行的结论
         var simNotes: [String] = []
+        var linkCheck = ""  // 接口地址检查的结论
         var attempt = 0
         while attempt < tries {
             attempt += 1
@@ -494,6 +496,7 @@ enum ScriptStudio {
             simulated = 0
             simCheck = ""
             simNotes = []
+            linkCheck = ""
             if issues.isEmpty, t.id == "userscript" {
                 progress("正在网页里试运行…")
                 let rep = await UserscriptSim.simulate(d.code, spec: (base?.spec ?? "") + "\n" + spec)
@@ -509,6 +512,15 @@ enum ScriptStudio {
                 let sim = await ScriptableSim.simulate(d.code)
                 issues = sim.issues.map { "模拟运行：" + $0 }
                 simulated = issues.isEmpty ? (sim.completed ? 2 : 1) : 0
+            }
+            if issues.isEmpty {
+                progress("正在检查接口地址…")
+                let lr = await ScriptLinks.check(d.code, spec: (base?.spec ?? "") + "\n" + spec)
+                var found = lr.issues.map { "接口地址：" + $0 }
+                if found.isEmpty, attempt < tries { found = lr.soft.map { "接口地址：" + $0 } }
+                if found.isEmpty, attempt >= tries { simNotes += lr.soft }
+                issues = found
+                if issues.isEmpty, lr.allOK { linkCheck = "接口地址检查通过：脚本里写死的网址都能访问到（只确认地址存在，不保证参数和返回内容正确）" }
             }
             if issues.isEmpty, cloud, attempt < tries {
                 progress("正在复查…")
@@ -536,6 +548,7 @@ enum ScriptStudio {
             if simulated == 2 { it.checks.append("模拟运行通过：按官方 API 声明在沙盒里从头跑到尾，API 名字和调用方式没有问题（没有联网、没有真实数据，不保证结果正是你要的）") }
             if simulated == 1 { it.checks.append("模拟运行没发现 API 用法问题（脚本有些步骤要真实数据，没能在沙盒里跑完）") }
             if !simCheck.isEmpty { it.checks.append(simCheck) }
+            if !linkCheck.isEmpty { it.checks.append(linkCheck) }
             if reviewed { it.checks.append("模型复查：没发现会导致运行失败的问题") }
         }
         if !cloud { it.notes.append("这份脚本由本机模型写成，复杂需求更容易出错；在 设置 → 云端大脑 填入密钥后会多一轮复查，质量更稳。") }
