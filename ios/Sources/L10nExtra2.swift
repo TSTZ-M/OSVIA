@@ -805,5 +805,7 @@ OSVIA 技能（在本 App 内运行） ⇒ OSVIA skill (runs inside this app)
 网页没能打开（可能没有网络或被网站拦截），只在空白页上试运行了一遍。 ⇒ The page couldn't be opened (no network, or the site blocked it), so the script was only test-run on a blank page.
 脚本试图跳转到别的网址，试运行里已拦下。 ⇒ The script tried to navigate to another address; the test run blocked it.
 脚本跑完后页面没有任何变化（如果它要等点击、滚动或定时才动手，这是正常的）。 ⇒ The page didn't change at all after the script ran (normal if it waits for a click, scroll or timer).
+正在检查接口地址… ⇒ Checking the URLs in the script…
+接口地址检查通过：脚本里写死的网址都能访问到（只确认地址存在，不保证参数和返回内容正确） ⇒ URL check passed: every hard-coded address in the script is reachable (only confirms the address exists, not that parameters or responses are right)
 """#
 }

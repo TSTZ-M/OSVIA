@@ -462,6 +462,37 @@ enum ShotHooks {
                 check("脚本工坊-油猴网页-死循环", wsWE, "issues=\(wsWLoop.issues) raw=\(wsWLoop.raw.prefix(150))")
                 let wsWDlg = await wsSimU("alert('x'); confirm('y'); prompt('z'); GM_setValue('a', 1); setTimeout(function(){ location.href = 'https://example.org/'; }, 30);")
                 check("脚本工坊-油猴弹窗与跳转", wsWDlg.issues.isEmpty && wsWDlg.ran && wsWDlg.notes.joined().contains("跳转"), "issues=\(wsWDlg.issues) ran=\(wsWDlg.ran) notes=\(wsWDlg.notes)")
+
+                // 接口地址可达性：取网址（跳过注释、占位、命名空间、用户自己给的网址）+ 判定（用桩，不依赖网络）
+                let wsLCode = """
+                // 文档见 https://docs.real-api.dev/guide
+                const A = "https://api.open-meteo.com/v1/forecast?latitude=1"
+                const B = `https://nohost-xyz-123.dev/v1/items/${id}`
+                url = "https://api.fake-thing.io/v2/list"
+                ns = "http://www.w3.org/2000/svg"
+                const E = "https://example.com/x"
+                const F = "https://your-api.com/x"
+                const G = "https://user-supplied.org/page"
+                """
+                let wsLC = ScriptLinks.extract(wsLCode, spec: "看看 https://user-supplied.org/page")
+                let wsLHosts = wsLC.map { $0.url.host ?? "" }
+                let wsLFull = wsLC.map { $0.full }
+                let wsLExtract: Bool = wsLHosts == ["api.open-meteo.com", "nohost-xyz-123.dev", "api.fake-thing.io"] && wsLFull == [true, false, true]
+                let wsLStub: @Sendable (URL) async -> ScriptLinks.Probe = { u in
+                    if u.host == "nohost-xyz-123.dev" { return .noHost }
+                    if u.host == "api.fake-thing.io" { return .status(404) }
+                    return .status(200)
+                }
+                let wsLR = await ScriptLinks.check(wsLCode, spec: "看看 https://user-supplied.org/page", probe: wsLStub)
+                let wsLRPost = await ScriptLinks.check(wsLCode + "\nfetch(u, {method: 'POST'})", spec: "看看 https://user-supplied.org/page", probe: wsLStub)
+                let wsLOffline = await ScriptLinks.check(wsLCode, spec: "", probe: { _ in .unknown })
+                let wsLAll = await ScriptLinks.check("const A = \"https://api.open-meteo.com/v1/forecast\"", spec: "", probe: { _ in .status(200) })
+                let wsLJudge: Bool = wsLR.issues.count == 1 && wsLR.issues.joined().contains("nohost-xyz-123.dev") && wsLR.soft.count == 1 && wsLR.soft.joined().contains("404") && !wsLR.allOK
+                let wsLPost: Bool = wsLRPost.issues.count == 1 && wsLRPost.soft.isEmpty
+                let wsLNet: Bool = wsLOffline.issues.isEmpty && wsLOffline.soft.isEmpty && wsLOffline.conclusive == 0 && wsLAll.allOK
+                let wsLWrite: Bool = ScriptLinks.writesData("curl -X POST https://a.b/c -d x") && !ScriptLinks.writesData("curl -s https://a.b/c | jq .")
+                check("脚本工坊-接口地址检查", wsLExtract && wsLJudge && wsLPost && wsLNet && wsLWrite,
+                      "hosts=\(wsLHosts) full=\(wsLFull) issues=\(wsLR.issues.count) soft=\(wsLR.soft.count) post=\(wsLRPost.issues.count)/\(wsLRPost.soft.count) off=\(wsLOffline.conclusive) all=\(wsLAll.allOK) w=\(wsLWrite)")
             }
         }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
