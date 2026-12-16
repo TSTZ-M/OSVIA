@@ -807,5 +807,6 @@ OSVIA 技能（在本 App 内运行） ⇒ OSVIA skill (runs inside this app)
 脚本跑完后页面没有任何变化（如果它要等点击、滚动或定时才动手，这是正常的）。 ⇒ The page didn't change at all after the script ran (normal if it waits for a click, scroll or timer).
 正在检查接口地址… ⇒ Checking the URLs in the script…
 接口地址检查通过：脚本里写死的网址都能访问到（只确认地址存在，不保证参数和返回内容正确） ⇒ URL check passed: every hard-coded address in the script is reachable (only confirms the address exists, not that parameters or responses are right)
+真实数据试跑通过：脚本请求的公开接口已按真实返回的内容跑完，字段路径没有出错（接口内容随时间变化，不保证显示的结果正是你要的） ⇒ Real-data test run passed: the script ran to the end on what the public API actually returned, with no field-path errors (API content changes over time, so the displayed result may still differ from what you want)
 """#
 }

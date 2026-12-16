@@ -4,12 +4,39 @@ import JavaScriptCore
 // Scriptable 模拟运行：生成的 Scriptable 脚本在交付前，先在本机沙盒里按官方 API 声明真跑一遍（跑两次，布尔值取真和假各一次）。
 // 沙盒里每个类、全局对象都按官方声明（@types/scriptable-ios 1.7.9，从 docs.scriptable.app 整理）造出来：
 // 不存在的成员读出来是 undefined（和真机一样），调用就抛 TypeError；不存在的全局变量抛 ReferenceError；给对象设置官方没有的属性会被记下来。
-// 联网、文件、界面都是空实现，返回值按声明的类型给占位值。所以它能抓出「模型编造的 API、拼错的方法名、new 了不能 new 的类」，
-// 抓不到的是依赖真实数据的逻辑错误。
+// 联网、文件、界面都是空实现，返回值按声明的类型给占位值。所以它能抓出「模型编造的 API、拼错的方法名、new 了不能 new 的类」。
+// 第二轮「真实数据试跑」：上面没问题后，把 Request 的 loadJSON / loadString 接到真实的公开接口（只 GET、https、不带任何凭据、最多 4 个地址），
+// 脚本按真实返回的结构再跑一遍，字段路径写错（读到 undefined 再取属性）就会报出来，并带上真实返回的结构让模型照着改。
 enum ScriptableSim {
     struct Report {
         var issues: [String] = []
         var completed = false   // 脚本从头跑到了尾（没有被异步等待或自己抛的错打断）
+        var soft: [String] = []   // 真实数据试跑时出的错：可能是接口今天返回的内容和脚本假设的不一样，只在还有修复机会时反馈
+        var real: [String] = []   // 用到了真实返回数据的接口地址（不含参数）
+        var verified = false      // 真实数据试跑从头跑到尾，没有出错
+    }
+
+    struct Resp: Sendable {
+        var status: Int
+        var text: String
+    }
+    typealias Fetcher = @Sendable (String) -> Resp?
+
+    // 真实数据试跑的取数缓存：同一个地址只请求一次，地址种类有上限，取数花的时间不计入「模拟运行时间过长」
+    private final class FetchBox: @unchecked Sendable {
+        let fetch: Fetcher
+        var cache: [String: Resp?] = [:]
+        var spent: TimeInterval = 0
+        init(_ f: @escaping Fetcher) { fetch = f }
+        func get(_ url: String) -> Resp? {
+            if let hit = cache[url] { return hit }
+            if cache.count >= 4 { return nil }
+            let t = Date()
+            let r = fetch(url)
+            spent += Date().timeIntervalSince(t)
+            cache.updateValue(r, forKey: url)
+            return r
+        }
     }
 
     private final class SimOnce: @unchecked Sendable {
@@ -24,49 +51,74 @@ enum ScriptableSim {
         }
     }
 
-    // 后台线程跑，12 秒还没回来就放弃（循环另有保护，通常几毫秒就结束）
-    static func simulate(_ code: String) async -> Report {
+    // 后台线程跑，放弃时限：只有本机沙盒 12 秒（循环另有保护，通常几毫秒就结束），要取真实数据时 30 秒
+    static func simulate(_ code: String, fetch: Fetcher? = ScriptableSim.liveFetch) async -> Report {
         await withCheckedContinuation { (c: CheckedContinuation<Report, Never>) in
             let once = SimOnce()
             DispatchQueue.global(qos: .userInitiated).async {
-                let r = dryRun(code)
+                let r = dryRun(code, fetch: fetch)
                 if once.claim() { c.resume(returning: r) }
             }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 12) {
+            DispatchQueue.global().asyncAfter(deadline: .now() + (fetch == nil ? 12 : 30)) {
                 if once.claim() { c.resume(returning: Report()) }
             }
         }
     }
 
-    nonisolated static func dryRun(_ code: String) -> Report {
+    nonisolated static func dryRun(_ code: String, fetch: Fetcher? = nil) -> Report {
         var all = Report(issues: [], completed: true)
         for flag in [true, false] {
-            let r = runOnce(code, flag: flag)
+            let r = runOnce(code, flag: flag, box: nil)
             for m in r.issues where !all.issues.contains(m) { all.issues.append(m) }
             if !r.completed { all.completed = false }
             if !all.issues.isEmpty { break }
         }
         all.issues = Array(all.issues.prefix(4))
+        // 第二轮：本机沙盒没有发现 API 用法问题，再用真实接口返回的数据跑（代码里没有 Request 就不用跑）
+        if all.issues.isEmpty, let fetch, code.contains("Request") {
+            let box = FetchBox(fetch)
+            var ok = true
+            for flag in [true, false] {
+                let r = runOnce(code, flag: flag, box: box)
+                if r.real.isEmpty { ok = false; break }
+                for u in r.real where !all.real.contains(u) { all.real.append(u) }
+                for m in r.soft where !all.soft.contains(m) { all.soft.append(m) }
+                if !r.completed { ok = false }
+                if !all.soft.isEmpty { break }
+            }
+            all.verified = ok && all.soft.isEmpty && !all.real.isEmpty
+            all.soft = Array(all.soft.prefix(2))
+        }
         return all
     }
 
-    nonisolated private static func runOnce(_ code: String, flag: Bool) -> Report {
+    nonisolated private static func runOnce(_ code: String, flag: Bool, box: FetchBox?) -> Report {
         guard let ctx = JSContext() else { return Report() }
         let t0 = Date()
+        let spent0 = box?.spent ?? 0
         ctx.exceptionHandler = { _, _ in }
         let chk: @convention(block) (Int) -> Void = { n in
-            guard n > 400_000 || Date().timeIntervalSince(t0) > 4, let c = JSContext.current() else { return }
+            guard n > 400_000 || Date().timeIntervalSince(t0) - ((box?.spent ?? 0) - spent0) > 4, let c = JSContext.current() else { return }
             c.exception = JSValue(newErrorFromMessage: "模拟运行时间过长", in: c)
         }
         ctx.setObject(chk, forKeyedSubscript: "__chk" as NSString)
         ctx.setObject(flag, forKeyedSubscript: "__flag" as NSString)
         ctx.setObject(api, forKeyedSubscript: "__apiJSON" as NSString)
+        if let box {
+            let bridge: @convention(block) (String) -> String = { url in
+                guard let r = box.get(url),
+                      let d = try? JSONSerialization.data(withJSONObject: ["s": r.status, "t": r.text]),
+                      let j = String(data: d, encoding: .utf8) else { return "" }
+                return j
+            }
+            ctx.setObject(bridge, forKeyedSubscript: "__fetch" as NSString)
+        }
         ctx.evaluateScript(harness)
         guard let up = ctx.objectForKeyedSubscript("__unk"), up.isObject else { return Report() }
         let src = LoopGuard.instrument(code)
         let wrapped = "var __pd=false,__res=null;(async function(){\n" + src + "\n})().then(function(){__pd=true},function(e){__pd=true;__res={name:String(e&&e.name),message:String(e&&e.message),line:(e&&e.line)||0,src:String(e&&e.sourceURL||'')}});"
         _ = ctx.evaluateScript(wrapped, withSourceURL: URL(string: "scriptable-user.js"))
-        guard let js = ctx.evaluateScript("JSON.stringify({done:__pd,err:__res,unk:__unk})")?.toString(),
+        guard let js = ctx.evaluateScript("JSON.stringify({done:__pd,err:__res,unk:__unk,real:__real})")?.toString(),
               let data = js.data(using: .utf8),
               let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Report() }
         var rep = Report()
@@ -79,18 +131,108 @@ enum ScriptableSim {
             let line = (err["line"] as? NSNumber)?.intValue ?? 0
             let from = (err["src"] as? String) ?? ""
             let at = (line > 1 && from.hasSuffix("scriptable-user.js")) ? "第 \(line - 1) 行：" : ""
-            if name == "ReferenceError" {
+            if box != nil {
+                // 真实数据试跑：本机沙盒那一轮已经过了，这里的 TypeError / ReferenceError 基本是字段路径和真实返回的结构对不上
+                if name == "TypeError" || name == "ReferenceError", let real = obj["real"] as? [[String: Any]], !real.isEmpty {
+                    var hint = ""
+                    for r in real.prefix(2) {
+                        hint += "\n  " + ((r["u"] as? String) ?? "") + " → " + String((r["sh"] as? String ?? "").prefix(360))
+                    }
+                    rep.soft.append(at + "报错（" + String(msg.prefix(200)) + "）：字段路径和真实接口返回的结构对不上，或没处理空值。真实接口返回的结构：" + hint)
+                }
+            } else if name == "ReferenceError" {
                 rep.issues.append(at + "用了 Scriptable 里不存在的变量或函数（" + String(msg.prefix(160)) + "）")
             } else if name == "TypeError", msg.contains("is not a function") || msg.contains("is not a constructor") {
                 rep.issues.append(at + "调用了官方文档里没有的方法，或这个类不能这样创建（" + String(msg.prefix(200)) + "）")
             }
         }
+        if let real = obj["real"] as? [[String: Any]] {
+            for r in real { if let u = r["u"] as? String, !rep.real.contains(u) { rep.real.append(u) } }
+        }
+        if box != nil { return rep }
         if let unk = obj["unk"] as? [String] {
             for u in Set(unk).sorted().prefix(3) {
                 rep.issues.append("给 " + u + " 赋值，但官方文档里没有这个属性：赋值会被忽略，多半是拼错了名字")
             }
         }
         return rep
+    }
+
+    // MARK: 真实取数（只在 App 里用；自检用替身，不联网）
+    // 只 GET、只 https、不带 Cookie 和任何头里的凭据；地址里带密钥参数的不请求；重定向只允许去公网 https；响应超过 300 KB 或 5 秒没回来都当没取到
+    nonisolated static func liveFetch(_ s: String) -> Resp? {
+        guard let u = URL(string: s), u.scheme == "https", let host = u.host?.lowercased(),
+              UserscriptSim.safeHost(host), !ScriptLinks.fakeHost(host), !hasSecretParam(u) else { return nil }
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 5
+        cfg.timeoutIntervalForResource = 6
+        cfg.httpShouldSetCookies = false
+        cfg.httpCookieStorage = nil
+        cfg.urlCache = nil
+        let d = FetchDelegate()
+        let session = URLSession(configuration: cfg, delegate: d, delegateQueue: nil)
+        var req = URLRequest(url: u)
+        req.setValue("application/json, text/plain, */*", forHTTPHeaderField: "Accept")
+        session.dataTask(with: req).resume()
+        let finished = d.sem.wait(timeout: .now() + 7) == .success
+        session.invalidateAndCancel()
+        guard finished, let r = d.result() else { return nil }
+        return r
+    }
+
+    nonisolated static func hasSecretParam(_ u: URL) -> Bool {
+        guard let items = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems else { return false }
+        let names: Set<String> = ["key", "apikey", "api_key", "api-key", "token", "secret", "auth", "password", "pwd", "sig", "signature", "appid", "app_id", "authorization", "cookie", "session", "sid"]
+        for i in items {
+            let n = i.name.lowercased()
+            if names.contains(n) || n.hasSuffix("key") || n.hasSuffix("token") || n.hasSuffix("secret") { return true }
+        }
+        return false
+    }
+
+    private final class FetchDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        let sem = DispatchSemaphore(value: 0)
+        private let lock = NSLock()
+        private var data = Data()
+        private var status = 0
+        private var failed = false
+        private var tooBig = false
+        static let cap = 300_000
+
+        func result() -> Resp? {
+            lock.lock()
+            defer { lock.unlock() }
+            if failed || tooBig || status == 0 { return nil }
+            return Resp(status: status, text: String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self))
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+            lock.lock()
+            status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let len = response.expectedContentLength
+            if len > Int64(Self.cap) { tooBig = true }
+            let stop = tooBig
+            lock.unlock()
+            if stop { completionHandler(.cancel); sem.signal() } else { completionHandler(.allow) }
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive d: Data) {
+            lock.lock()
+            data.append(d)
+            if data.count > Self.cap { tooBig = true }
+            let stop = tooBig
+            lock.unlock()
+            if stop { dataTask.cancel(); sem.signal() }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            if error != nil { lock.lock(); failed = true; lock.unlock() }
+            sem.signal()
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            if let u = request.url, u.scheme == "https", let h = u.host?.lowercased(), UserscriptSim.safeHost(h) { completionHandler(request) } else { completionHandler(nil) }
+        }
     }
 
     // 官方 API 声明（紧凑 JSON）：c 类（n 能否 new，i 实例成员，s 静态成员），o 全局对象，f 全局函数。
@@ -208,6 +350,59 @@ enum ScriptableSim {
   });
   // 这些网页环境里常见的全局：不确定 Scriptable 有没有，就放行，不当成错误
   ["URL", "URLSearchParams", "TextEncoder", "TextDecoder", "structuredClone", "performance", "exports"].forEach(function (n) { if (!(n in G)) G[n] = lenient(); });
+  // ---- 真实数据试跑：只有 App 提供了 __fetch 才启用 ----
+  var REAL = [];
+  G.__real = REAL;
+  function shape(v, d) {
+    if (v === null) return "null";
+    if (Array.isArray(v)) return v.length === 0 ? "[]" : "[" + shape(v[0], d + 1) + " x" + v.length + "]";
+    var t = typeof v;
+    if (t !== "object") return t;
+    if (d >= 3) return "{...}";
+    var ks = Object.keys(v);
+    var out = ks.slice(0, 14).map(function (k) { return k + ":" + shape(v[k], d + 1); });
+    return "{" + out.join(", ") + (ks.length > 14 ? ", ...(" + ks.length + " keys)" : "") + "}";
+  }
+  function noteReal(url, sh) {
+    var u = String(url).split("?")[0];
+    for (var i = 0; i < REAL.length; i++) if (REAL[i].u === u) return;
+    REAL.push({ u: u, sh: sh });
+  }
+  function realLoad(store, kind) {
+    var fb = function () { return kind === "json" ? lenient() : "stub"; };
+    var url = store.url;
+    if (typeof url !== "string" || !/^https:\/\//i.test(url)) return fb();
+    if (String(store.method).toUpperCase() !== "GET" || store.body !== undefined) return fb();
+    if (store.headers !== undefined) {
+      var hs = "";
+      try { hs = JSON.stringify(store.headers) || ""; } catch (e) { hs = "x"; }
+      if (/authorization|api[-_]?key|token|cookie|secret|bearer/i.test(hs)) return fb();
+    }
+    var raw = __fetch(url);
+    if (!raw) return fb();
+    var o;
+    try { o = JSON.parse(raw); } catch (e) { return fb(); }
+    if (o.s !== 200 || typeof o.t !== "string") return fb();
+    var parsed, isJSON = true;
+    try { parsed = JSON.parse(o.t); } catch (e) { isJSON = false; }
+    if (kind === "json" && !isJSON) return fb();
+    store.response = { url: url, statusCode: 200, mimeType: isJSON ? "application/json" : "text/plain", textEncodingName: "utf-8", headers: {} };
+    noteReal(url, isJSON ? shape(parsed, 0) : "text, " + o.t.length + " chars");
+    return kind === "json" ? parsed : o.t;
+  }
+  if (typeof __fetch === "function" && ctors.Request) {
+    var RF = function (url) {
+      var store = {};
+      var o = new Proxy(Object.create(ctors.Request.prototype), handler("Request", API.c.Request.i, store));
+      store.url = typeof url === "string" ? url : "https://stub.invalid/";
+      store.method = "GET";
+      store.loadJSON = function () { return realLoad(store, "json"); };
+      store.loadString = function () { return realLoad(store, "string"); };
+      return o;
+    };
+    RF.prototype = ctors.Request.prototype;
+    ctors.Request = G.Request = RF;
+  }
   G.setTimeout = function (f) { Promise.resolve().then(f); return 1; };
   G.setInterval = function () { return 1; };
   G.clearTimeout = G.clearInterval = function () {};
