@@ -267,6 +267,25 @@ window.addEventListener('error', function(ev){
 window.addEventListener('unhandledrejection', function(ev){
   try { var r = ev.reason; R.errs.push({k:'reject', n:String(r && r.name || ''), m:msgOf(r), f:''}); } catch(_) {}
 });
+// 网页引擎会把注入脚本里的异步报错抹成「Script error.」，所以把定时器回调包一层，自己记下完整的报错再原样抛出
+function wrapFn(f){
+  if (typeof f !== 'function' || f.__osv) return f;
+  var w = function(){
+    try { return f.apply(this, arguments); }
+    catch (e) { try { R.errs.push({k: 'cb', n: String(e && e.name || ''), m: msgOf(e), f: ''}); } catch(_) {} throw e; }
+  };
+  w.__osv = 1;
+  return w;
+}
+['setTimeout', 'setInterval', 'requestAnimationFrame'].forEach(function(n){
+  var o = window[n];
+  if (typeof o !== 'function') return;
+  window[n] = function(f){
+    var a = Array.prototype.slice.call(arguments);
+    a[0] = wrapFn(f);
+    return o.apply(window, a);
+  };
+});
 try {
   new MutationObserver(function(l){ R.muts += l.length; }).observe(document.documentElement, {childList:true, subtree:true, attributes:true, characterData:true});
 } catch(_) {}
