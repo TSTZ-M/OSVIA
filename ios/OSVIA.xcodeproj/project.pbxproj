@@ -129,6 +129,7 @@
 		E04DDD39256DAD38346738CA /* BotActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F1FE275EA3CB62B3390FAE0 /* BotActivity.swift */; };
 		E4B3848D4025F3A6C18EE46D /* Sys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6FEA2C297024FA08F11B9E /* Sys.swift */; };
 		E54D393E7236F8636C2E3769 /* VisionTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5955009FBE64C9BC18F6A1BA /* VisionTools.swift */; };
+		E5A954C0FCC248867743619A /* UserscriptSim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 922C1A3E63ED76977408806B /* UserscriptSim.swift */; };
 		E6FD7FA6781E3D17BDC532F2 /* WebSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6ECB48DAE81978A2DF10345 /* WebSearch.swift */; };
 		E7C55FD80BE8922132F38257 /* MoreTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF2CCBA2BAD472E680AACB9E /* MoreTools.swift */; };
 		E87D661954C92F7D2CC16FA0 /* Diag.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6137101BE75E7208EF94B0 /* Diag.swift */; };
@@ -245,6 +246,7 @@
 		8E6FEA2C297024FA08F11B9E /* Sys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sys.swift; sourceTree = "<group>"; };
 		914164BE70B66F943CCEA2C9 /* L10nExtra.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10nExtra.swift; sourceTree = "<group>"; };
 		915B9CA7898F497A5FBBD88B /* ShotHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotHooks.swift; sourceTree = "<group>"; };
+		922C1A3E63ED76977408806B /* UserscriptSim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserscriptSim.swift; sourceTree = "<group>"; };
 		9470283AE163DE614D32912B /* ConnectorUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectorUI.swift; sourceTree = "<group>"; };
 		94C08053FF95F408B5FEF4F3 /* Tasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tasks.swift; sourceTree = "<group>"; };
 		95588E9E7B11E31178C22045 /* Watermark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Watermark.swift; sourceTree = "<group>"; };
@@ -471,6 +473,7 @@
 				CF9A20155121B2A649DE7A86 /* Toolkit2.swift */,
 				385F35EAC7A6F013CFD73513 /* Tools.swift */,
 				CD3FC005E5A89A7904D892AB /* ToolUI.swift */,
+				922C1A3E63ED76977408806B /* UserscriptSim.swift */,
 				D6C69F34E48B2281E6BBB493 /* Views.swift */,
 				5955009FBE64C9BC18F6A1BA /* VisionTools.swift */,
 				95588E9E7B11E31178C22045 /* Watermark.swift */,
@@ -749,6 +752,7 @@
 				4109DD4B6F708203259E2DA3 /* Toolkit.swift in Sources */,
 				1E2716C45B28B481CB28CAD9 /* Toolkit2.swift in Sources */,
 				BEBEBE892FC2E38841786CB9 /* Tools.swift in Sources */,
+				E5A954C0FCC248867743619A /* UserscriptSim.swift in Sources */,
 				31DFF57FB0982AA9DC5B6D08 /* Views.swift in Sources */,
 				E54D393E7236F8636C2E3769 /* VisionTools.swift in Sources */,
 				506AAED1C6066823E1230B46 /* Watermark.swift in Sources */,
