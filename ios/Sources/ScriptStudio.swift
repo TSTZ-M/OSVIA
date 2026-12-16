@@ -44,6 +44,7 @@ enum ScriptStudio {
                - 用到 GM_* 或 GM.* 接口才写对应的 @grant（GM_setValue、GM_getValue、GM_xmlhttpRequest、GM_addStyle、GM_registerMenuCommand）；一个都不用就写 // @grant none。跨域请求用 GM_xmlhttpRequest，并为目标域名写 @connect。
                - 用 IIFE 包住：(function () { 'use strict'; ... })();
                - 页面是动态加载的，用 MutationObserver 或轮询等元素出现，不要写固定延时；选择器用稳定的 class 或属性，并要有找不到元素时的兜底。
+               - 脚本写好后会在手机上的网页引擎里加载真实页面试运行一遍：选择器的 class、id 必须照着给你的页面内容原样抄，不要凭印象猜；拿到的元素先判断存不存在再用。
                - 只做阅读体验、整理、导出、屏蔽广告这类事；不做自动刷量、绕过付费或验证、窃取数据。
                """),
         Target(id: "node", label: "Node.js", ext: "js", fence: "javascript",
@@ -466,6 +467,8 @@ enum ScriptStudio {
         var silent = 0
         var reviewed = false
         var simulated = 0   // 0 没跑 1 跑了没发现问题但没跑完 2 从头跑到尾没问题
+        var simCheck = ""   // 油猴网页试运行的结论
+        var simNotes: [String] = []
         var attempt = 0
         while attempt < tries {
             attempt += 1
@@ -489,6 +492,18 @@ enum ScriptStudio {
             notes = r.notes
             reviewed = false
             simulated = 0
+            simCheck = ""
+            simNotes = []
+            if issues.isEmpty, t.id == "userscript" {
+                progress("正在网页里试运行…")
+                let rep = await UserscriptSim.simulate(d.code, spec: (base?.spec ?? "") + "\n" + spec)
+                var found = rep.issues.map { "网页试运行：" + $0 }
+                if found.isEmpty, attempt < tries { found = rep.soft.map { "网页试运行：" + $0 } }
+                if found.isEmpty, attempt >= tries { simNotes += rep.soft }
+                simNotes += rep.notes
+                issues = found
+                if issues.isEmpty, rep.ran, rep.soft.isEmpty { simCheck = rep.summary }
+            }
             if issues.isEmpty, t.id == "scriptable" {
                 progress("正在模拟运行…")
                 let sim = await ScriptableSim.simulate(d.code)
@@ -513,13 +528,14 @@ enum ScriptStudio {
         it.target = t.id
         it.code = d.code
         it.spec = base?.spec ?? spec
-        it.notes = notes
+        it.notes = notes + simNotes
         it.warn = issues
         it.prev = base?.code
         if issues.isEmpty {
             it.checks.append(t.js ? "语法检查通过（已用 JavaScriptCore 编译，没有实际运行）" : "写法检查通过（没有在手机上运行，手机上没有这个运行环境）")
             if simulated == 2 { it.checks.append("模拟运行通过：按官方 API 声明在沙盒里从头跑到尾，API 名字和调用方式没有问题（没有联网、没有真实数据，不保证结果正是你要的）") }
             if simulated == 1 { it.checks.append("模拟运行没发现 API 用法问题（脚本有些步骤要真实数据，没能在沙盒里跑完）") }
+            if !simCheck.isEmpty { it.checks.append(simCheck) }
             if reviewed { it.checks.append("模型复查：没发现会导致运行失败的问题") }
         }
         if !cloud { it.notes.append("这份脚本由本机模型写成，复杂需求更容易出错；在 设置 → 云端大脑 填入密钥后会多一轮复查，质量更稳。") }

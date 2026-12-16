@@ -398,6 +398,68 @@ enum ShotHooks {
                 let wsUndoNo = !ScriptStudio.isUndo("撤销提醒") && !ScriptStudio.isUndo(String(repeating: "很长", count: 40) + "撤销")
                 check("脚本工坊-跟进修改识别", !wsYes2.contains(false) && !wsNo2.contains(true) && !wsFollowYes.contains(false) && !wsFollowNo.contains(true) && wsUndoYes && wsUndoNo,
                       "yes2=\(wsYes2) no2=\(wsNo2) fy=\(wsFollowYes) fn=\(wsFollowNo) undo=\(wsUndoYes) \(wsUndoNo)")
+
+                // 油猴网页试运行：网址匹配、结果解释（纯逻辑），再在真正的网页引擎里跑几份脚本
+                func wsURL(_ s: String) -> URL { URL(string: s)! }
+                let wsCov1: Bool = UserscriptSim.covers(["https://example.com/*"], wsURL("https://example.com/a?b=1#c"))
+                let wsCov2: Bool = UserscriptSim.covers(["*://*.example.com/*"], wsURL("http://news.example.com/x")) && UserscriptSim.covers(["*://*.example.com/*"], wsURL("https://example.com/"))
+                let wsCov3: Bool = !UserscriptSim.covers(["*://*.example.com/*"], wsURL("https://evilexample.com/")) && !UserscriptSim.covers(["https://example.com/path/*"], wsURL("https://example.com/other"))
+                let wsCov4: Bool = UserscriptSim.covers(["https://example.com/"], wsURL("https://example.com")) && UserscriptSim.covers(["<all_urls>"], wsURL("https://a.b/c"))
+                let wsPU1 = UserscriptSim.pageURL(spec: "给 https://example.com/list 加个按钮", code: "")?.absoluteString ?? "nil"
+                let wsPU2 = UserscriptSim.pageURL(spec: "加按钮", code: "// ==UserScript==\n// @match https://*.zhihu.com/question/*\n// ==/UserScript==")?.absoluteString ?? "nil"
+                let wsPU3 = UserscriptSim.pageURL(spec: "", code: "// @match *://news.ycombinator.com/*")?.absoluteString ?? "nil"
+                let wsPU4 = UserscriptSim.pageURL(spec: "看 http://10.0.0.1/ 和 https://192.168.1.1/x", code: "// @match http://localhost:8080/*\n// @match https://localhost/*")
+                let wsPUOK: Bool = wsPU1 == "https://example.com/list" && wsPU2 == "https://zhihu.com/question/" && wsPU3 == "https://news.ycombinator.com/" && wsPU4 == nil
+                check("脚本工坊-油猴网址匹配", wsCov1 && wsCov2 && wsCov3 && wsCov4 && wsPUOK, "cov=\(wsCov1) \(wsCov2) \(wsCov3) \(wsCov4) pu=\(wsPU1) \(wsPU2) \(wsPU3) \(String(describing: wsPU4))")
+
+                let wsJ1 = "{\"errs\":[{\"k\":\"sync\",\"n\":\"ReferenceError\",\"m\":\"Can't find variable: foo\",\"f\":\"\"}],\"els\":100,\"ran\":1}"
+                let wsJ2 = "{\"errs\":[{\"k\":\"async\",\"n\":\"ReferenceError\",\"m\":\"Can't find variable: pageBug\",\"f\":\"https://example.com/p.js\"}],\"els\":100,\"ran\":1}"
+                let wsJ3 = "{\"errs\":[],\"sel\":{\".a-b\":[0,2]},\"hint\":{\".a-b\":[\".a-title\"]},\"els\":100,\"ran\":1,\"muts\":3}"
+                let wsJ4 = "{\"errs\":[{\"k\":\"sync\",\"n\":\"TypeError\",\"m\":\"null is not an object (evaluating 'x.y')\",\"f\":\"\"}],\"els\":100,\"ran\":1}"
+                let wsJ5 = "{\"errs\":[{\"k\":\"sync\",\"n\":\"ReferenceError\",\"m\":\"Can't find variable: $\",\"f\":\"\"}],\"els\":100,\"ran\":1}"
+                let wsJ6 = "{\"errs\":[{\"k\":\"sync\",\"n\":\"Error\",\"m\":\"脚本循环太久，已中止（可能有死循环）\",\"f\":\"\"}],\"els\":100,\"ran\":1}"
+                let wsI1 = UserscriptSim.interpret(wsJ1, code: "foo()", blank: false)
+                let wsI2 = UserscriptSim.interpret(wsJ2, code: "doIt()", blank: false)
+                let wsI3 = UserscriptSim.interpret(wsJ3, code: "q('.a-b')", blank: false)
+                let wsI3b = UserscriptSim.interpret(wsJ3, code: "q('.a-b')", blank: true)
+                let wsI4 = UserscriptSim.interpret(wsJ4, code: "x.y", blank: false)
+                let wsI4b = UserscriptSim.interpret(wsJ4, code: "x.y", blank: true)
+                let wsI5 = UserscriptSim.interpret(wsJ5, code: "$('a')", blank: false)
+                let wsI5b = UserscriptSim.interpret(wsJ5, code: "// @require https://x/jquery.js\n$('a')", blank: false)
+                let wsI5c = UserscriptSim.interpret(wsJ5, code: "$('a')", blank: true)
+                let wsI6 = UserscriptSim.interpret(wsJ6, code: "while(1){}", blank: false)
+                let wsI7 = UserscriptSim.interpret("null", code: "x", blank: false)
+                let wsI8 = UserscriptSim.interpret("{\"errs\":[],\"els\":100,\"ran\":1,\"muts\":0,\"net\":[\"https://api.a.b/x\"]}", code: "x", blocked: 1, blank: false)
+                let wsIA: Bool = wsI1.issues.joined().contains("foo") && wsI2.issues.isEmpty && wsI2.soft.isEmpty
+                let wsIB: Bool = wsI3.issues.isEmpty && wsI3.soft.joined().contains(".a-title") && wsI3b.soft.isEmpty
+                let wsIC: Bool = wsI4.issues.joined().contains("TypeError") && wsI4b.issues.isEmpty
+                let wsID: Bool = wsI5.issues.joined().contains("@require") && wsI5b.issues.isEmpty && wsI5c.issues.isEmpty && !wsI5c.soft.isEmpty
+                let wsIE: Bool = wsI6.issues.joined().contains("死循环") && !wsI7.issues.isEmpty
+                let wsIF: Bool = wsI8.notes.joined().contains("api.a.b") && wsI8.notes.joined().contains("跳转")
+                check("脚本工坊-油猴试运行解析", wsIA && wsIB && wsIC && wsID && wsIE && wsIF,
+                      "i1=\(wsI1.issues) i2=\(wsI2.issues) i3=\(wsI3.issues)/\(wsI3.soft)/\(wsI3b.soft) i4=\(wsI4.issues)/\(wsI4b.issues) i5=\(wsI5.issues)/\(wsI5b.issues)/\(wsI5c.soft) i6=\(wsI6.issues) i7=\(wsI7.issues) i8=\(wsI8.notes)")
+
+                let wsRows = (1...80).map { "<li class=\"item-title\">T\($0)</li>" }.joined()
+                let wsPage = "<!doctype html><html><head><title>t</title></head><body><ul id=\"list\">\(wsRows)</ul><script>setTimeout(function(){ pageBugFn() }, 250)</script></body></html>"
+                let wsHeadU = "// ==UserScript==\n// @name T\n// @match https://example.com/*\n// @grant GM_addStyle\n// @grant GM_setValue\n// @grant GM_getValue\n// ==/UserScript==\n"
+                func wsSimU(_ body: String) async -> UserscriptSim.Report {
+                    await UserscriptSim.simulate(wsHeadU + "(function(){'use strict';" + body + "})();", spec: "", html: wsPage, base: wsURL("https://example.com/list"), settle: 0.8)
+                }
+                let wsWGood = await wsSimU("GM_addStyle('.item-title{color:red}'); document.querySelectorAll('.item-title').forEach(function(e){ e.textContent += '!'; }); GM_setValue('a', 1); GM_getValue('a');")
+                let wsWRef = await wsSimU("undefinedFn();")
+                let wsWNull = await wsSimU("document.querySelector('.nope').textContent = 'x';")
+                let wsWAsync = await wsSimU("setTimeout(function(){ laterUndefinedFn(); }, 50);")
+                let wsWMiss = await wsSimU("document.querySelectorAll('.item-name').forEach(function(e){});")
+                let wsWLoop = await wsSimU("while (true) { var z = 1; }")
+                let wsWA: Bool = wsWGood.issues.isEmpty && wsWGood.soft.isEmpty && wsWGood.ran && wsWGood.real
+                let wsWB: Bool = wsWRef.issues.joined().contains("undefinedFn") && wsWNull.issues.joined().contains("TypeError")
+                let wsWC: Bool = wsWAsync.issues.joined().contains("laterUndefinedFn")
+                let wsWD: Bool = wsWMiss.issues.isEmpty && wsWMiss.soft.joined().contains(".item-title")
+                let wsWE: Bool = wsWLoop.issues.joined().contains("死循环")
+                check("脚本工坊-油猴网页试运行", wsWA && wsWB && wsWC && wsWD && wsWE,
+                      "good=\(wsWGood.issues)/\(wsWGood.soft) ran=\(wsWGood.ran) real=\(wsWGood.real) els=\(wsWGood.els) ref=\(wsWRef.issues) null=\(wsWNull.issues) async=\(wsWAsync.issues) miss=\(wsWMiss.issues)/\(wsWMiss.soft) loop=\(wsWLoop.issues)")
+                let wsWDlg = await wsSimU("alert('x'); confirm('y'); prompt('z'); GM_setValue('a', 1); setTimeout(function(){ location.href = 'https://example.org/'; }, 30);")
+                check("脚本工坊-油猴弹窗与跳转", wsWDlg.issues.isEmpty && wsWDlg.ran && wsWDlg.notes.joined().contains("跳转"), "issues=\(wsWDlg.issues) ran=\(wsWDlg.ran) notes=\(wsWDlg.notes)")
             }
         }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
