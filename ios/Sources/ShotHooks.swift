@@ -474,6 +474,33 @@ enum ShotHooks {
                 check("脚本工坊-油猴网页-死循环", wsWE, "issues=\(wsWLoop.issues) raw=\(wsWLoop.raw.prefix(150))")
                 check("脚本工坊-油猴弹窗与跳转", wsWDlg.issues.isEmpty && wsWDlg.ran && wsWDlg.notes.joined().contains("跳转"), "issues=\(wsWDlg.issues) ran=\(wsWDlg.ran) notes=\(wsWDlg.notes)")
 
+                // 油猴接口数据试跑：GM_xmlhttpRequest / GM.xmlHttpRequest 的 GET 请求取回真实数据（这里用桩）再触发回调；回调里字段路径写错会被抓出来
+                let wsNStub: ScriptableSim.Fetcher = { u in
+                    if u.hasPrefix("https://api.stub.dev/ok") { return ScriptableSim.Resp(status: 200, text: "{\"items\":[{\"title\":\"a\"}],\"total\":1}") }
+                    if u.hasPrefix("https://api.stub.dev/gone") { return ScriptableSim.Resp(status: 404, text: "{}") }
+                    return nil
+                }
+                let wsNHead = "// ==UserScript==\n// @name N\n// @match https://example.com/*\n// @grant GM_xmlhttpRequest\n// @grant GM.xmlHttpRequest\n// @connect api.stub.dev\n// ==/UserScript==\n"
+                func wsSimN(_ body: String) async -> UserscriptSim.Report {
+                    await UserscriptSim.simulate(wsNHead + "(function(){'use strict';" + body + "})();", spec: "", html: wsPage, base: wsURL("https://example.com/list"), settle: 0.8, fetch: wsNStub)
+                }
+                async let wsNGoodT = wsSimN("GM_xmlhttpRequest({method: 'GET', url: 'https://api.stub.dev/ok?q=1', onload: function (r) { var d = JSON.parse(r.responseText); document.body.setAttribute('data-n', String(d.items.length)); }});")
+                async let wsNPromT = wsSimN("GM.xmlHttpRequest({url: 'https://api.stub.dev/ok', responseType: 'json'}).then(function (r) { document.body.setAttribute('data-t', r.response.items[0].title); });")
+                async let wsNBadT = wsSimN("GM_xmlhttpRequest({url: 'https://api.stub.dev/ok', onload: function (r) { var d = JSON.parse(r.responseText); document.body.setAttribute('data-n', String(d.data.items.length)); }});")
+                async let wsNNoneT = wsSimN("var cb = function (r) { JSON.parse(r.responseText).zz.yy; }; GM_xmlhttpRequest({method: 'POST', url: 'https://api.stub.dev/ok', data: 'x', onload: cb}); GM_xmlhttpRequest({url: 'https://api.stub.dev/gone', onload: cb}); GM_xmlhttpRequest({url: 'https://api.stub.dev/ok', headers: {Authorization: 'Bearer x'}, onload: cb});")
+                let wsNGood = await wsNGoodT
+                let wsNProm = await wsNPromT
+                let wsNBad = await wsNBadT
+                let wsNNone = await wsNNoneT
+                let wsNA: Bool = wsNGood.issues.isEmpty && wsNGood.soft.isEmpty && wsNGood.netOK && wsNGood.fetched == ["https://api.stub.dev/ok"]
+                let wsNB: Bool = wsNProm.issues.isEmpty && wsNProm.soft.isEmpty && wsNProm.netOK
+                let wsNBSoft: String = wsNBad.soft.joined()
+                let wsNC1: Bool = wsNBad.issues.isEmpty && !wsNBad.netOK
+                let wsNC2: Bool = wsNBSoft.contains("接口回调里报错") && wsNBSoft.contains("items")
+                let wsND: Bool = wsNNone.issues.isEmpty && wsNNone.soft.isEmpty && wsNNone.fetched.isEmpty && !wsNNone.netOK
+                check("脚本工坊-油猴接口数据试跑", wsNA && wsNB && wsNC1 && wsNC2 && wsND,
+                      "good=\(wsNGood.issues)/\(wsNGood.soft)/\(wsNGood.netOK)/\(wsNGood.fetched) prom=\(wsNProm.issues)/\(wsNProm.soft)/\(wsNProm.netOK) bad=\(wsNBad.issues)/\(wsNBSoft.prefix(100))/\(wsNBad.netOK) none=\(wsNNone.issues)/\(wsNNone.soft)/\(wsNNone.fetched) raw=\(wsNGood.raw.prefix(120))")
+
                 // 接口地址可达性：取网址（跳过注释、占位、命名空间、用户自己给的网址）+ 判定（用桩，不依赖网络）
                 let wsLCode = """
                 // 文档见 https://docs.real-api.dev/guide
@@ -536,6 +563,78 @@ enum ShotHooks {
                 let wsRL2: Bool = ScriptableSim.liveFetch("https://your-api.com/x") == nil && ScriptableSim.liveFetch("https://api.real-thing.dev/x?key=1") == nil
                 check("脚本工坊-真实取数规则", wsRK1 && wsRK2 && wsRL1 && wsRL2, "k=\(wsRK1)/\(wsRK2) l=\(wsRL1)/\(wsRL2)")
             }
+        }
+        // 邮箱整理：主题收纳 + 整理建议（纯本机规则，星标/重要联系人/待处理的永远不进建议）
+        do {
+            let now = Date(timeIntervalSince1970: 1_800_000_000)
+            func mrow(_ id: Int, _ addr: String, _ subject: String, cat: String = "info", unread: Int = 0, flagged: Int = 0, days: Double = 0, snippet: String = "") -> Row {
+                var r: Row = [:]
+                r["id"] = Int64(id)
+                r["from_addr"] = addr
+                r["from_name"] = ""
+                r["subject"] = subject
+                r["snippet"] = snippet
+                r["cat"] = cat
+                r["unread"] = Int64(unread)
+                r["flagged"] = Int64(flagged)
+                r["ts"] = now.timeIntervalSince1970 - days * 86_400
+                return r
+            }
+            var mrows: [Row] = []
+            for i in 1...3 { mrows.append(mrow(i, "news@a.com", "本周特惠 \(i)", cat: "promo", unread: 1, days: 2)) }
+            mrows.append(mrow(4, "sms@bank.com", "登录提醒", cat: "notice", days: 3, snippet: "您的验证码：482913，5分钟内有效"))
+            mrows.append(mrow(5, "sms@bank.com", "Your verification code is 111222", cat: "notice", days: 0))
+            mrows.append(mrow(6, "sys@b.com", "系统通知 A", cat: "notice", days: 10))
+            mrows.append(mrow(7, "sys@b.com", "系统通知 B", cat: "notice", days: 12))
+            for i in 8...10 { mrows.append(mrow(i, "old\(i)@x.com", "往年的信 \(i)", days: 40)) }
+            for i in 11...14 { mrows.append(mrow(i, "digest@c.com", "每日摘要 \(i)", unread: 1, days: 1)) }
+            mrows.append(mrow(15, "news@a.com", "星标的优惠", cat: "promo", flagged: 1, days: 2))
+            mrows.append(mrow(16, "vip@d.com", "重要联系人的广告", cat: "promo", days: 2))
+            mrows.append(mrow(17, "boss@e.com", "马上回复", cat: "urgent", unread: 1, days: 50))
+            mrows.append(mrow(18, "boss@e.com", "上次的事", cat: "reply", days: 60))
+            let tdSg = MailTidy.suggestions(mrows, vips: ["vip@d.com"], now: now)
+            func tdIDs(_ k: MailTidy.Suggestion.Kind) -> [Int]? { tdSg.first(where: { $0.kind == k })?.ids.sorted() }
+            let tdA: Bool = tdSg.map { $0.kind.rawValue } == ["promo", "code", "notice", "old", "sender"]
+            let tdB1: Bool = tdIDs(.promo) == [1, 2, 3]
+            let tdB2: Bool = tdIDs(.code) == [4]
+            let tdB3: Bool = tdIDs(.notice) == [6, 7]
+            let tdC1: Bool = tdIDs(.old) == [8, 9, 10]
+            let tdC2: Bool = tdIDs(.sender) == [11, 12, 13, 14]
+            let tdD1: Bool = tdSg.first(where: { $0.kind == .sender })?.sender == "digest@c.com"
+            let tdD2: Bool = MailTidy.total(tdSg) == 13
+            let tdE1: Bool = MailTidy.bulkIDs(tdSg).sorted() == [1, 2, 3, 6, 7, 8, 9, 10]
+            let tdE2: Bool = tdSg.first(where: { $0.kind == .code })?.action == "trash"
+            let tdAll = Set(tdSg.flatMap { $0.ids })
+            let tdF: Bool = tdAll.isDisjoint(with: [5, 15, 16, 17, 18])
+            let tdB: Bool = tdB1 && tdB2 && tdB3
+            let tdC: Bool = tdC1 && tdC2
+            let tdD: Bool = tdD1 && tdD2
+            let tdE: Bool = tdE1 && tdE2
+            check("邮箱整理-建议", tdA && tdB && tdC && tdD && tdE && tdF, "kinds=\(tdSg.map { $0.kind.rawValue }) total=\(MailTidy.total(tdSg)) bulk=\(MailTidy.bulkIDs(tdSg).sorted()) safe=\(tdF)")
+
+            func tpc(_ subject: String, _ snippet: String = "") -> MailTidy.Topic? { MailTidy.topic(subject: subject, snippet: snippet) }
+            let tp1a: Bool = tpc("您的快递已签收") == .parcel
+            let tp1b: Bool = tpc("您的订单已发货") == .parcel
+            let tp1: Bool = tp1a && tp1b
+            let tp2a: Bool = tpc("Invoice #123 for December") == .bill
+            let tp2b: Bool = tpc("酒店订单确认") == .trip
+            let tp2: Bool = tp2a && tp2b
+            let tp3a: Bool = tpc("Your flight itinerary to Tokyo") == .trip
+            let tp3b: Bool = tpc("Invitation: Weekly sync @ Mon") == .meeting
+            let tp3: Bool = tp3a && tp3b
+            let tp4a: Bool = tpc("Your verification code is 482913") == .code
+            let tp4b: Bool = tpc("登录提醒", "您的验证码：123456") == .code
+            let tp4: Bool = tp4a && tp4b
+            let tp5a: Bool = tpc("Weekly update", "just some news") == nil
+            let tp5b: Bool = MailTidy.topic(mrow(99, "a@b.com", "酒店特惠", cat: "promo")) == nil
+            let tp5: Bool = tp5a && tp5b
+            check("邮箱整理-主题收纳", tp1 && tp2 && tp3 && tp4 && tp5, "p=\(tp1)/\(tp2)/\(tp3)/\(tp4)/\(tp5)")
+
+            Mail.setAutoArchive("Auto@Test.com", true)
+            let auOn: Bool = Mail.isAutoArchive("auto@test.com") && Mail.autoArchive.contains("auto@test.com")
+            Mail.setAutoArchive("auto@test.com", false)
+            let auOff: Bool = !Mail.isAutoArchive("AUTO@test.com")
+            check("邮箱整理-自动归档名单", auOn && auOff, "on=\(auOn) off=\(auOff)")
         }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
