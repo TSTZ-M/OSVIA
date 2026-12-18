@@ -38,6 +38,10 @@ struct MailView: View {
     @State private var batchTrash = false
     @State private var showCompose = false
     @State private var showSenders = false
+    @State private var showTidy = false
+    @State private var topicOf: [Int: MailTidy.Topic] = [:]   // 主题收纳：邮件 id → 主题
+    @State private var tidy: [MailTidy.Suggestion] = []        // 整理建议
+    @State private var bulk: MailBulkAsk?                      // 等用户确认的批量归档
     @State private var snoozeRow: Row?
     @State private var trSubs: [Int: String] = [:]          // 已翻译的主题（邮件 id → 译文）
     @State private var trSums: [Int: String] = [:]          // 已翻译的摘要
@@ -77,7 +81,9 @@ struct MailView: View {
             case 2: return todo(r)
             case 3: return r.i("flagged") == 1
             case 4: return vips.contains(r.s("from_addr").lowercased())
-            default: return true
+            default:
+                guard let tp = MailTidy.Topic(rawValue: filter) else { return true }
+                return topicOf[r.rid] == tp
             }
         }
         .filter { r in
@@ -124,6 +130,7 @@ struct MailView: View {
                         Menu {
                             Button { showCompose = true } label: { Label("写邮件", systemImage: "square.and.pencil") }
                             Button { selecting = true; sel = [] } label: { Label("选择邮件", systemImage: "checkmark.circle") }
+                            Button { showTidy = true } label: { Label("整理邮箱", systemImage: "sparkles") }
                             Button { markAllRead() } label: { Label("全部标为已读", systemImage: "envelope.open") }
                                 .disabled(!shown.contains { $0.i("unread") == 1 })
                             Button { showSenders = true } label: { Label("重要联系人与屏蔽", systemImage: "person.crop.circle.badge.checkmark") }
@@ -156,7 +163,19 @@ struct MailView: View {
         .sheet(isPresented: $showCompose) {
             MailComposeView(row: Row(), original: "", mode: .new) { reload() }
         }
+        .sheet(isPresented: $showTidy) {
+            MailTidyView(acct: acct) { reload() }
+        }
         .navigationDestination(isPresented: $showSenders) { MailSendersView() }
+        .confirmationDialog(bulk?.title ?? "", isPresented: Binding(get: { bulk != nil }, set: { if !$0 { bulk = nil } }), titleVisibility: .visible) {
+            Button("归档") {
+                if let b = bulk { runBatch(b.ids, b.action) }
+                bulk = nil
+            }
+            Button("取消", role: .cancel) { bulk = nil }
+        } message: {
+            Text("会移到邮箱的归档文件夹，不会被删除。")
+        }
         .confirmationDialog("什么时候提醒你？", isPresented: Binding(get: { snoozeRow != nil }, set: { if !$0 { snoozeRow = nil } }), titleVisibility: .visible) {
             ForEach(Array(Mail.snoozeOptions().enumerated()), id: \.offset) { _, o in
                 Button(o.title) {
@@ -176,6 +195,7 @@ struct MailView: View {
             Button("取消", role: .cancel) {}
         }
         .onAppear(perform: reload)
+        .onChange(of: acct) { _, _ in refreshTidy() }
         .task {
             reload()
             if !accounts.isEmpty { await sync(maxAge: 120) }
@@ -269,6 +289,11 @@ struct MailView: View {
                 }
                 chips
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                if !tidy.isEmpty && filter == 0 && query.trimmingCharacters(in: .whitespaces).isEmpty && !selecting {
+                    tidyCard
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+                        .listRowBackground(Color.clear)
+                }
             }
             .listRowSeparator(.hidden)
 
@@ -298,6 +323,11 @@ struct MailView: View {
                         } else {
                             Section {
                                 DisclosureGroup(isExpanded: Binding(get: { open.contains(g.key) }, set: { if $0 { open.insert(g.key) } else { open.remove(g.key) } })) {
+                                    Button { askArchive(g) } label: {
+                                        Label { Text(verbatim: L10n.f("全部归档（{} 封）", "\(archivable(g).count)")) } icon: { Image(systemName: "archivebox") }
+                                            .font(.footnote)
+                                    }
+                                    .disabled(archivable(g).isEmpty || selecting)
                                     ForEach(g.rows.prefix(40), id: \.rid) { r in link(r) }
                                 } label: {
                                     Label { Text(verbatim: L10n.tr(g.title) + " · \(g.rows.count)") } icon: { Image(systemName: g.icon).foregroundStyle(Brand.sub) }
@@ -336,6 +366,10 @@ struct MailView: View {
                 chip(2, "需处理", todoCount)
                 chip(3, "星标", starCount)
                 if !vips.isEmpty { chip(4, "重要", vipCount) }
+                ForEach(MailTidy.Topic.allCases, id: \.rawValue) { tp in
+                    let n = topicCount(tp)
+                    if n > 0 || filter == tp.rawValue { chip(tp.rawValue, L10n.tr(tp.short), n) }
+                }
             }
         }
     }
@@ -414,7 +448,7 @@ struct MailView: View {
                     Image(systemName: sel.contains(id) ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(sel.contains(id) ? Brand.mint : Brand.sub)
-                    MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id], trSummary: trSums[id])
+                    MailRow(r: r, tag: tag(r), vip: vip, topic: topicOf[id], trSubject: trSubs[id], trSummary: trSums[id])
                 }
                 .contentShape(Rectangle())
             }
@@ -423,7 +457,7 @@ struct MailView: View {
             NavigationLink {
                 MailDetailView(id: id, onChange: reload)
             } label: {
-                MailRow(r: r, tag: tag(r), vip: vip, trSubject: trSubs[id], trSummary: trSums[id])
+                MailRow(r: r, tag: tag(r), vip: vip, topic: topicOf[id], trSubject: trSubs[id], trSummary: trSums[id])
             }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button { quick(id, unread ? "read" : "unread") } label: {
@@ -447,8 +481,9 @@ struct MailView: View {
     }
 
     // 批量整理：每个邮箱只连一次服务器
-    private func batch(_ action: String) {
-        let ids = Array(sel)
+    private func batch(_ action: String) { runBatch(Array(sel), action) }
+
+    private func runBatch(_ ids: [Int], _ action: String) {
         guard !ids.isEmpty else { return }
         actionError = ""
         notice = ""
@@ -485,7 +520,51 @@ struct MailView: View {
         items = Mail.inbox()
         vips = Set(Mail.vips)
         if acct != 0, !accounts.contains(where: { $0.i("id") == acct }) { acct = 0 }
+        var map: [Int: MailTidy.Topic] = [:]
+        for r in items { if let tp = MailTidy.topic(r) { map[r.rid] = tp } }
+        topicOf = map
+        if filter >= MailTidy.Topic.bill.rawValue, !items.contains(where: { map[$0.rid]?.rawValue == filter }) { filter = 0 }
+        refreshTidy()
         prepareTranslations()
+    }
+
+    private func refreshTidy() {
+        tidy = MailTidy.suggestions(Mail.tidyRows(acct: acct), vips: Set(Mail.vips))
+    }
+
+    private func topicCount(_ tp: MailTidy.Topic) -> Int {
+        scoped.filter { topicOf[$0.rid] == tp }.count
+    }
+
+    // 一组邮件里可以放心归档的：星标和重要联系人的不动
+    private func archivable(_ g: MailGroup) -> [Int] {
+        g.rows.filter { r in r.i("flagged") != 1 && !vips.contains(r.s("from_addr").lowercased()) }.map { $0.rid }
+    }
+
+    private func askArchive(_ g: MailGroup) {
+        let ids = archivable(g)
+        guard !ids.isEmpty else { return }
+        bulk = MailBulkAsk(title: L10n.f("归档 {} 封「{}」？", "\(ids.count)", L10n.tr(g.title)), ids: ids, action: "archive")
+    }
+
+    private var tidyCard: some View {
+        Button { showTidy = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles").fontSz(17, weight: .semibold).foregroundStyle(Brand.mint)
+                    .frame(width: 36, height: 36)
+                    .background(Brand.mint.opacity(0.16), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: L10n.f("可以整理 {} 封邮件", "\(MailTidy.total(tidy))")).fontSz(15, weight: .semibold).foregroundStyle(Brand.ink)
+                    Text(verbatim: tidy.prefix(3).map { $0.shortLabel + " " + "\($0.ids.count)" }.joined(separator: " · "))
+                        .fontSz(12.5).foregroundStyle(Brand.sub).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right").fontSz(12, weight: .semibold).foregroundStyle(Brand.sub)
+            }
+            .padding(12)
+            .background(Brand.mint.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     // 列表里外语邮件的主题和摘要：先用本机缓存，缺的（语言包已下载的语言）后台批量翻译
@@ -540,6 +619,7 @@ struct MailRow: View {
     let r: Row
     var tag: (name: String, color: Color)?
     var vip = false
+    var topic: MailTidy.Topic?  // 主题收纳：账单 / 物流 / 行程 / 验证码 / 会议
     var trSubject: String?      // 自动翻译好的主题；有就显示译文并带一个小标记
     var trSummary: String?      // 自动翻译好的摘要
 
@@ -561,6 +641,10 @@ struct MailRow: View {
                     }
                     if r.i("flagged") == 1 {
                         Image(systemName: "star.fill").fontSz(11).foregroundStyle(.orange)
+                    }
+                    if let tp = topic {
+                        Image(systemName: tp.icon).fontSz(11).foregroundStyle(Brand.sub)
+                            .accessibilityLabel(Text(verbatim: L10n.tr(tp.title)))
                     }
                     Spacer(minLength: 6)
                     if let t = tag {
@@ -1241,6 +1325,8 @@ struct MailSendersView: View {
     @State private var blocked: [String] = []
     @State private var vipInput = ""
     @State private var blockInput = ""
+    @State private var autos: [String] = []
+    @State private var autoInput = ""
 
     var body: some View {
         List {
@@ -1272,6 +1358,20 @@ struct MailSendersView: View {
             } footer: {
                 Text("屏蔽后，对方的来信不会再出现在收件箱里（邮件仍留在邮箱服务器上）。左滑可以解除。")
             }
+            Section {
+                ForEach(autos, id: \.self) { a in
+                    Label { Text(verbatim: a) } icon: { Image(systemName: "archivebox").foregroundStyle(.indigo) }
+                }
+                .onDelete { idx in
+                    for i in idx { Mail.setAutoArchive(autos[i], false) }
+                    reload()
+                }
+                addRow("添加邮箱地址", $autoInput) { Mail.setAutoArchive($0, true) }
+            } header: {
+                Text("自动归档的发件人")
+            } footer: {
+                Text("在开了「自动处理」的邮箱里，他们的新邮件会直接标为已读并归档。星标、重要联系人、需要你处理的邮件不受影响。左滑可以取消。")
+            }
         }
         .navigationTitle("重要联系人与屏蔽")
         .navigationBarTitleDisplayMode(.inline)
@@ -1296,6 +1396,7 @@ struct MailSendersView: View {
     func reload() {
         vips = Mail.vips
         blocked = Mail.blockedList
+        autos = Mail.autoArchive
     }
 }
 

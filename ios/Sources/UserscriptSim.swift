@@ -1,7 +1,9 @@
 //
 //  UserscriptSim.swift — 油猴脚本「网页试运行」
 //  在看不见的网页引擎（WKWebView，不带 cookie）里加载真实页面，把脚本跑一遍：
-//  抓运行时报错、写错的选择器（并给出页面里相近的 class）、编造的方法；联网请求和页面跳转只记录不放行。
+//  抓运行时报错、写错的选择器（并给出页面里相近的 class）、编造的方法；页面跳转只记录不放行。
+//  GM_xmlhttpRequest / GM.xmlHttpRequest 的 GET 请求会取回真实的公开接口数据（不带凭据）再触发回调，回调里字段路径写错也能抓到；
+//  其他联网请求（POST、带凭据、非 https）只记录不放行。
 //
 import Foundation
 import WebKit
@@ -14,9 +16,13 @@ enum UserscriptSim {
         var ran = false             // 脚本真的跑完了
         var real = false            // 是在真实页面（≥60 个元素）上跑的
         var els = 0
+        var fetched: [String] = []  // 取回了真实数据并跑过回调的接口地址（不含参数）
+        var netOK = false           // 回调用真实数据跑完，没出错
         var raw = ""               // 页面回传的原始结果（只给自测排错用）
 
         var summary: String {
+            if netOK && real { return "网页试运行通过：在真实页面上把脚本跑了一遍，没有报错，用到的选择器都找到了元素；脚本请求的公开接口也用真实返回的内容跑过回调，字段路径没有出错（没有点击，不保证每个功能都符合预期）" }
+            if netOK { return "试运行没发现报错（没有拿到真实页面，选择器能不能命中没法验证）；脚本请求的公开接口已用真实返回的内容跑过回调，字段路径没有出错" }
             if real { return "网页试运行通过：在真实页面上把脚本跑了一遍，没有报错，用到的选择器都找到了元素（没有点击、没有联网请求，不保证每个功能都符合预期）" }
             return "试运行没发现报错（没有拿到真实页面，选择器能不能命中没法验证）"
         }
@@ -128,6 +134,12 @@ enum UserscriptSim {
         let real = !blank && els >= 60
         rep.real = real
         let hasRequire = code.contains("@require")
+        var nreal: [(f: String, u: String, sh: String)] = []
+        for d in (o["nreal"] as? [[String: Any]]) ?? [] {
+            nreal.append((f: (d["f"] as? String) ?? "", u: (d["u"] as? String) ?? "", sh: (d["sh"] as? String) ?? ""))
+        }
+        let netUsed = !nreal.isEmpty
+        var netFail = false
         var seen = Set<String>()
         for e in (o["errs"] as? [[String: Any]]) ?? [] {
             let k = e["k"] as? String ?? ""
@@ -135,12 +147,20 @@ enum UserscriptSim {
             let m = e["m"] as? String ?? ""
             if m.isEmpty || m == "Script error." { continue }
             // 同步报错一定是脚本自己的；异步报错可能来自页面本身，只认消息里提到了脚本里写过的名字的
-            if k != "sync", !mentions(m, code) { continue }
+            if k != "sync", k != "net", !mentions(m, code) { continue }
             let line = (n.isEmpty ? "" : n + "：") + m
             if !seen.insert(line).inserted { continue }
             if m.contains("脚本循环太久") { rep.issues.append("脚本里有死循环，或者循环的次数太多（要先判断条件，别无限循环；等页面变化用 MutationObserver）"); continue }
             let isFn = m.contains("is not a function") || m.contains("is not a constructor")
             let isRef = n == "ReferenceError" || m.contains("Can't find variable")
+            // 接口回调里（或 await 取回数据之后）的报错：多半是字段路径和真实返回的结构对不上，只作软问题
+            if netUsed, !isRef, n != "SyntaxError", k == "net" || (k == "reject" && n == "TypeError") {
+                var hint = ""
+                for r in nreal.prefix(2) { hint += "\n  " + r.u + " → " + String(r.sh.prefix(360)) }
+                rep.soft.append("接口回调里报错（" + String(m.prefix(200)) + "）：字段路径和真实接口返回的结构对不上，或没处理空值。真实接口返回的结构：" + hint)
+                netFail = true
+                continue
+            }
             if isRef, let v = varName(m), libGlobals.contains(v) {
                 if hasRequire { continue }
                 let msg = "用到了 \(v)，页面里没有这个库，元数据块要写 // @require 引入它，或者改用原生 DOM 写法"
@@ -167,8 +187,11 @@ enum UserscriptSim {
         }
         if rep.issues.count > 4 { rep.issues = Array(rep.issues.prefix(4)) }
         let net = (o["net"] as? [String]) ?? []
-        let hosts = Set(net.compactMap { URL(string: $0)?.host }).sorted()
+        let got = Set(nreal.map { $0.f })
+        let hosts = Set(net.filter { !got.contains($0) }.compactMap { URL(string: $0)?.host }).sorted()
         if !hosts.isEmpty { rep.notes.append("脚本会向 " + hosts.joined(separator: "、") + " 发请求（试运行里没有真发，请求结果没法验证）") }
+        rep.fetched = Array(Set(nreal.map { $0.u })).sorted()
+        rep.netOK = netUsed && !netFail && rep.issues.isEmpty
         if blocked > 0 { rep.notes.append("脚本试图跳转到别的网址，试运行里已拦下。") }
         let gm = o["gm"] as? [String: Int] ?? [:]
         let muts = o["muts"] as? Int ?? 0
@@ -181,7 +204,7 @@ enum UserscriptSim {
 
     // MARK: 在网页引擎里跑
     @MainActor
-    static func simulate(_ code: String, spec: String, html: String? = nil, base: URL? = nil, settle: Double = 2.5) async -> Report {
+    static func simulate(_ code: String, spec: String, html: String? = nil, base: URL? = nil, settle: Double = 2.5, fetch: ScriptableSim.Fetcher? = nil) async -> Report {
         var rep = Report()
         let pats = patterns(code)
         var page = base ?? pageURL(spec: spec, code: code)
@@ -193,11 +216,11 @@ enum UserscriptSim {
         var blank = (page == nil && html == nil)
         var note: String?
         let limit = (html != nil) ? 10.0 : 24.0   // 本地给的页面不用等网络，卡住就早点放弃
-        var out = await SimRunner().run(source: src, url: page ?? blankURL, html: html ?? (page == nil ? blankHTML : nil), settle: settle, limit: limit)
+        var out = await SimRunner().run(source: src, url: page ?? blankURL, html: html ?? (page == nil ? blankHTML : nil), settle: settle, limit: limit + (fetch == nil ? 0 : 8), fetch: fetch)
         if case .failed = out, html == nil, page != nil {
             blank = true
             note = "网页没能打开（可能没有网络或被网站拦截），只在空白页上试运行了一遍。"
-            out = await SimRunner().run(source: src, url: blankURL, html: blankHTML, settle: settle, limit: 10)
+            out = await SimRunner().run(source: src, url: blankURL, html: blankHTML, settle: settle, limit: 10 + (fetch == nil ? 0 : 8), fetch: fetch)
         }
         switch out {
         case .json(let j, let blocked):
@@ -260,7 +283,7 @@ return JSON.stringify(R);
     // 垫片 + 用户脚本：GM_* 接口在内存里实现，联网请求只记录，选择器查询计数
     nonisolated fileprivate static let shim = #"""
 (function(){
-var R = window.__osvia_r = {errs:[], sel:{}, bad:{}, muts:0, net:[], gm:{}, menu:0, ran:0, hint:{}};
+var R = window.__osvia_r = {errs:[], sel:{}, bad:{}, muts:0, net:[], gm:{}, menu:0, ran:0, hint:{}, nreal:[], pend:0};
 function msgOf(e){ try { return String(e && e.message !== undefined ? e.message : e).slice(0, 300); } catch(_) { return ''; } }
 window.addEventListener('error', function(ev){
   try { var e = ev.error; R.errs.push({k:'async', n:String(e && e.name || ''), m:msgOf(e || ev.message), f:String(ev.filename || '')}); } catch(_) {}
@@ -331,7 +354,50 @@ var GM_addValueChangeListener = function(){ cnt('GM_addValueChangeListener'); re
 var GM_removeValueChangeListener = function(){ cnt('GM_removeValueChangeListener'); };
 var GM_getResourceText = function(){ cnt('GM_getResourceText'); return ''; };
 var GM_getResourceURL = function(){ cnt('GM_getResourceURL'); return ''; };
-var GM_xmlhttpRequest = function(o){ cnt('GM_xmlhttpRequest'); try { R.net.push(String(o && o.url || '')); } catch(_) {} return {abort: function(){}}; };
+// 联网请求：只放行「GET、https、不带凭据」的，由 App 取回真实数据再触发回调（回调里出错会记下来）；其余只记录
+function shapeOf(v, d){
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return v.length === 0 ? '[]' : '[' + shapeOf(v[0], d + 1) + ' x' + v.length + ']';
+  var t = typeof v;
+  if (t !== 'object') return t;
+  if (d >= 3) return '{...}';
+  var ks = Object.keys(v);
+  return '{' + ks.slice(0, 14).map(function(k){ return k + ':' + shapeOf(v[k], d + 1); }).join(', ') + (ks.length > 14 ? ', ...(' + ks.length + ' keys)' : '') + '}';
+}
+function realOK(o){
+  try {
+    if (!o || typeof o.url !== 'string' || !/^https:\/\//i.test(o.url)) return false;
+    if (String(o.method || 'GET').toUpperCase() !== 'GET') return false;
+    if (o.data !== undefined && o.data !== null) return false;
+    if (o.user || o.password) return false;
+    var hs = ''; try { hs = JSON.stringify(o.headers || {}) || ''; } catch(_) { hs = 'x'; }
+    if (/authorization|api[-_]?key|token|cookie|secret|bearer/i.test(hs)) return false;
+    return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.osviaFetch);
+  } catch(_) { return false; }
+}
+function netErr(e){ try { R.errs.push({k: 'net', n: String(e && e.name || ''), m: msgOf(e), f: ''}); } catch(_) {} }
+var GM_xmlhttpRequest = function(o){
+  cnt('GM_xmlhttpRequest');
+  try { R.net.push(String(o && o.url || '')); } catch(_) {}
+  if (realOK(o)) {
+    R.pend++;
+    window.webkit.messageHandlers.osviaFetch.postMessage({url: o.url}).then(function(r){
+      R.pend--;
+      if (!r || r.s !== 200 || typeof r.t !== 'string') return;
+      var parsed, isJSON = true;
+      try { parsed = JSON.parse(r.t); } catch(_) { isJSON = false; }
+      R.nreal.push({f: o.url, u: o.url.split('?')[0], sh: isJSON ? shapeOf(parsed, 0) : 'text, ' + r.t.length + ' chars'});
+      var resp = {readyState: 4, status: 200, statusText: 'OK', responseText: r.t, response: (o.responseType === 'json') ? (isJSON ? parsed : null) : r.t,
+                  responseHeaders: 'content-type: ' + (isJSON ? 'application/json' : 'text/plain') + '\r\n', finalUrl: o.url, context: o.context};
+      ['onload', 'onloadend'].forEach(function(n){
+        var f = o[n];
+        if (typeof f !== 'function') return;
+        try { f.call(o, resp); } catch(e) { netErr(e); }
+      });
+    }, function(){ R.pend--; });
+  }
+  return {abort: function(){}};
+};
 var GM_registerMenuCommand = function(){ cnt('GM_registerMenuCommand'); R.menu++; return 1; };
 var GM_unregisterMenuCommand = function(){ cnt('GM_unregisterMenuCommand'); };
 var GM_notification = function(){ cnt('GM_notification'); };
@@ -357,7 +423,14 @@ var GM = {
   addStyle: function(c){ return Promise.resolve(GM_addStyle(c)); },
   addElement: function(a, b, c){ return Promise.resolve(GM_addElement(a, b, c)); },
   getResourceUrl: function(){ return Promise.resolve(''); },
-  xmlHttpRequest: function(o){ GM_xmlhttpRequest(o); return new Promise(function(){}); },
+  xmlHttpRequest: function(o){
+    return new Promise(function(resolve){
+      var o2 = {};
+      for (var k in (o || {})) o2[k] = o[k];
+      o2.onload = function(r){ if (o && typeof o.onload === 'function') o.onload(r); resolve(r); };
+      GM_xmlhttpRequest(o2);
+    });
+  },
   registerMenuCommand: GM_registerMenuCommand,
   openInTab: GM_openInTab,
   notification: GM_notification,
@@ -377,15 +450,39 @@ R.ran = 1;
 })();
 """#
 
+    // 页面里的 GM_xmlhttpRequest 通过它向 App 要真实数据：最多 4 个不同的地址，同一个地址只取一次
+    @MainActor
+    fileprivate final class FetchBridge: NSObject, WKScriptMessageHandlerWithReply {
+        private let fetch: ScriptableSim.Fetcher
+        private var cache: [String: ScriptableSim.Resp?] = [:]
+
+        init(_ f: @escaping ScriptableSim.Fetcher) { fetch = f }
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+            guard let url = (message.body as? [String: Any])?["url"] as? String else { return (nil, "bad request") }
+            var resp: ScriptableSim.Resp?
+            if let hit = cache[url] {
+                resp = hit
+            } else if cache.count < 4 {
+                let f = fetch
+                resp = await Task.detached { f(url) }.value
+                cache.updateValue(resp, forKey: url)
+            }
+            guard let r = resp else { return (nil, "no data") }
+            return (["s": r.status, "t": r.text], nil)
+        }
+    }
+
     @MainActor
     fileprivate final class SimRunner: NSObject, WKNavigationDelegate, WKUIDelegate {
         private var web: WKWebView?
+        private var ucc: WKUserContentController?
         private var cont: CheckedContinuation<Outcome, Never>?
         private var loaded = false
         private var blockedNav = 0
         private var settle = 2.5
 
-        func run(source: String, url: URL, html: String?, settle: Double, limit: Double) async -> Outcome {
+        func run(source: String, url: URL, html: String?, settle: Double, limit: Double, fetch: ScriptableSim.Fetcher?) async -> Outcome {
             self.settle = settle
             return await withCheckedContinuation { (c: CheckedContinuation<Outcome, Never>) in
                 cont = c
@@ -393,6 +490,8 @@ R.ran = 1;
                 cfg.websiteDataStore = .nonPersistent()
                 let uc = WKUserContentController()
                 uc.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+                if let fetch { uc.addScriptMessageHandler(FetchBridge(fetch), contentWorld: .page, name: "osviaFetch") }
+                ucc = uc
                 cfg.userContentController = uc
                 let w = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: cfg)
                 w.customUserAgent = Web.ua
@@ -411,6 +510,8 @@ R.ran = 1;
         private func end(_ o: Outcome) {
             guard let c = cont else { return }
             cont = nil
+            ucc?.removeAllScriptMessageHandlers()
+            ucc = nil
             web?.stopLoading()
             web?.navigationDelegate = nil
             web?.uiDelegate = nil
@@ -424,6 +525,14 @@ R.ran = 1;
             let wait = settle
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                // 还有接口请求没回来就多等一会儿（最多 8 秒）
+                var extra = 0
+                while extra < 32, let w = self?.web {
+                    let pend = (try? await w.evaluateJavaScript("window.__osvia_r ? window.__osvia_r.pend : 0")) as? Int ?? 0
+                    if pend <= 0 { break }
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    extra += 1
+                }
                 guard let self, let w = self.web else { return }
                 Task { @MainActor [weak self] in
                     let r = (try? await w.evaluateJavaScript(UserscriptSim.finalJS)) as? String

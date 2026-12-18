@@ -501,7 +501,7 @@ enum ScriptStudio {
             realCheck = false
             if issues.isEmpty, t.id == "userscript" {
                 progress("正在网页里试运行…")
-                let rep = await UserscriptSim.simulate(d.code, spec: (base?.spec ?? "") + "\n" + spec)
+                let rep = await UserscriptSim.simulate(d.code, spec: (base?.spec ?? "") + "\n" + spec, fetch: ScriptableSim.liveFetch)
                 var found = rep.issues.map { "网页试运行：" + $0 }
                 if found.isEmpty, attempt < tries { found = rep.soft.map { "网页试运行：" + $0 } }
                 if found.isEmpty, attempt >= tries { simNotes += rep.soft }

@@ -11,7 +11,7 @@ SKIP_FILES = {'AICatalog.swift', 'AIIcon.swift', 'Nlp.swift', 'L10nCatalog.swift
 # 语言本名、品牌名之类不翻译
 KEEP = {'简体中文', '繁體中文', '日本語', '한국어'}
 # 这些行里的字符串是用来「匹配」的关键词，或是发给大模型的内容，不会显示给用户
-SKIP_LINE = re.compile(r'has\(\[|hasAny\(|ToolResult\(|\bs \+= "- |NSRegularExpression|\.range\(of:|\.contains\("|\.contains\(\[|hasPrefix\(|hasSuffix\(|== "|!= "|components\(separatedBy: "|replacingOccurrences\(of: "|^\s*case "|regex|Regex|pattern')
+SKIP_LINE = re.compile(r'has\(\[|hasAny\(|ToolResult\(|\bs \+= "- |NSRegularExpression|\.range\(of:|\.contains\("|\.contains\(\[|hasPrefix\(|hasSuffix\(|== "|!= "|components\(separatedBy: "|replacingOccurrences\(of: "|^\s*case "|regex|Regex|pattern|\w+Words = \[')
 
 def table_keys():
     keys = set()

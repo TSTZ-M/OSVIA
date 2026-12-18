@@ -92,6 +92,7 @@
 		9316E20216B95CF693177ADA /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60CBB12F23D0DB99B04B80E /* Weather.swift */; };
 		93555225A6E921191838A6EB /* Intents2.swift in Sources */ = {isa = PBXBuildFile; fileRef = C92F04528B17D59DE642C505 /* Intents2.swift */; };
 		93CC8518736E8F8616DB41BA /* Bark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1949C58FF7A3769B8DD7CB28 /* Bark.swift */; };
+		978D3B2C218E37B47D9868D3 /* MailTidy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55148286442D4DD344353F1C /* MailTidy.swift */; };
 		9CCBFC2DAD4E79B6912A5F12 /* Office.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1361B412C402CAFCB60F110F /* Office.swift */; };
 		9D1F8C6D41736F2C90EB6BFF /* MCPCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED57CDF721B82C7404E0EB8D /* MCPCatalog.swift */; };
 		9D5A95A28A2E6F08C0DBC344 /* ToolUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3FC005E5A89A7904D892AB /* ToolUI.swift */; };
@@ -124,6 +125,7 @@
 		D873E6F699F7F763D67B945B /* LoopGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62AC4656B5EE0943BC133236 /* LoopGuard.swift */; };
 		D8C3E5DC40C41BF218689C3A /* Drops.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13667CB462F30AE9D0206C8B /* Drops.swift */; };
 		DA6918DD96BD2CA269B90C1E /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B4ED48F9A6156C397F91725 /* Files.swift */; };
+		DC8A65629E0E10D5CEAFADB3 /* MailTidyUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DA88D2EF5A83C42AF1F6E3 /* MailTidyUI.swift */; };
 		DD72531847E48BE819C813BE /* LocalModelPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD18C62F08E3E1C15D055C0 /* LocalModelPage.swift */; };
 		DDE6257AB418C23473F93E73 /* Shell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A6AC39B41A60DA4EF6B9A1 /* Shell.swift */; };
 		E04DDD39256DAD38346738CA /* BotActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F1FE275EA3CB62B3390FAE0 /* BotActivity.swift */; };
@@ -216,6 +218,7 @@
 		4E9FA8FE73C76A90F5F4E858 /* MCPOAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPOAuth.swift; sourceTree = "<group>"; };
 		4F2F9FCE5D72ADF412997D85 /* Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Steps.swift; sourceTree = "<group>"; };
 		515BACBDFB953B32A7C4D09A /* TaskAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskAgent.swift; sourceTree = "<group>"; };
+		55148286442D4DD344353F1C /* MailTidy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailTidy.swift; sourceTree = "<group>"; };
 		552390B6E479B9DFBD2AD4AE /* ScreenTranslate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTranslate.swift; sourceTree = "<group>"; };
 		55818AB25CD659A5F3F4AF0A /* MailAutoconfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailAutoconfig.swift; sourceTree = "<group>"; };
 		5955009FBE64C9BC18F6A1BA /* VisionTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionTools.swift; sourceTree = "<group>"; };
@@ -300,6 +303,7 @@
 		F1EE660C9505756B897B07D8 /* Gallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gallery.swift; sourceTree = "<group>"; };
 		F5AA26DFFC633BB4831AD0C9 /* MCP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCP.swift; sourceTree = "<group>"; };
 		F5E17C30F6F56FA06C933112 /* Nlp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nlp.swift; sourceTree = "<group>"; };
+		F6DA88D2EF5A83C42AF1F6E3 /* MailTidyUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailTidyUI.swift; sourceTree = "<group>"; };
 		F6FEEC9FB7188C9EE234375A /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		F882E195ACCA0E6D9E6F4D3D /* OpenIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenIntents.swift; sourceTree = "<group>"; };
 		F8A6AC39B41A60DA4EF6B9A1 /* Shell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shell.swift; sourceTree = "<group>"; };
@@ -427,6 +431,8 @@
 				55818AB25CD659A5F3F4AF0A /* MailAutoconfig.swift */,
 				7AC56BD002D9CE316C9D8E0B /* MailIMAP.swift */,
 				28F4ADCE07EFD5D0F8A45F41 /* MailMIME.swift */,
+				55148286442D4DD344353F1C /* MailTidy.swift */,
+				F6DA88D2EF5A83C42AF1F6E3 /* MailTidyUI.swift */,
 				DC8F7F71C837C683E8DC3B23 /* MailTranslate.swift */,
 				41DAFAB6B8416BD2899F48F3 /* MailUI.swift */,
 				35B06AA3B230109AB8223DF7 /* Markdown.swift */,
@@ -710,6 +716,8 @@
 				68330B29B62091CF65F0A841 /* MailAutoconfig.swift in Sources */,
 				C11177C72C9BEC8D9137F724 /* MailIMAP.swift in Sources */,
 				B869BDAB78C2E6C4D8D1838A /* MailMIME.swift in Sources */,
+				978D3B2C218E37B47D9868D3 /* MailTidy.swift in Sources */,
+				DC8A65629E0E10D5CEAFADB3 /* MailTidyUI.swift in Sources */,
 				E909DA22E22CAC784D7DCCAF /* MailTranslate.swift in Sources */,
 				22EBE94FA761D11DFADE62EB /* MailUI.swift in Sources */,
 				EFF379EB9DAFA6825C3FBEAB /* Markdown.swift in Sources */,

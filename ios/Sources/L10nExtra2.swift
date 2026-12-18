@@ -808,5 +808,43 @@ OSVIA 技能（在本 App 内运行） ⇒ OSVIA skill (runs inside this app)
 正在检查接口地址… ⇒ Checking the URLs in the script…
 接口地址检查通过：脚本里写死的网址都能访问到（只确认地址存在，不保证参数和返回内容正确） ⇒ URL check passed: every hard-coded address in the script is reachable (only confirms the address exists, not that parameters or responses are right)
 真实数据试跑通过：脚本请求的公开接口已按真实返回的内容跑完，字段路径没有出错（接口内容随时间变化，不保证显示的结果正是你要的） ⇒ Real-data test run passed: the script ran to the end on what the public API actually returned, with no field-path errors (API content changes over time, so the displayed result may still differ from what you want)
+{} 封未读 ⇒ {} unread
+「以后自动归档」在开了「自动处理」的邮箱里生效：新邮件同步到时，直接标为已读并归档。可以在 邮箱 → 重要联系人与屏蔽 里取消。 ⇒ “Always archive” works in mailboxes with “Auto-process” turned on: new mail is marked as read and archived as it syncs. You can undo it in Mail → VIPs & Blocked.
+一键归档 {} 封（不含删除） ⇒ Archive all {} (nothing is deleted)
+会移到邮箱的「已删除」文件夹。 ⇒ They will be moved to the mailbox’s Deleted folder.
+会移到邮箱的归档文件夹，不会被删除。 ⇒ They will be moved to the mailbox’s archive folder, not deleted.
+会议与日程 ⇒ Meetings & Events
+会议 ⇒ Meetings
+全部归档（{} 封） ⇒ Archive all ({})
+共 {} 封邮件可以整理 ⇒ {} emails can be tidied
+删除这 {} 封邮件？ ⇒ Delete these {} emails?
+可以整理 {} 封邮件 ⇒ {} emails to tidy
+屏蔽这个发件人 ⇒ Block this sender
+已屏蔽 {}，他们的来信不会再出现在收件箱里。 ⇒ Blocked {}. Their mail will no longer show up in your inbox.
+已整理 {} 封邮件 ⇒ Tidied {} emails
+已读的旧通知 ⇒ Old read notifications
+归档 {} 封「{}」？ ⇒ Archive {} emails in “{}”?
+归档这些邮件 ⇒ Archive these emails
+归档，以后自动归档 ⇒ Archive and always archive from now on
+整理 ⇒ Tidy
+整理邮箱 ⇒ Tidy Mailbox
+旧通知 ⇒ Old notices
+旧邮件 ⇒ Old mail
+收件箱很干净 ⇒ Your inbox is tidy
+来自 {} 的邮件 ⇒ Mail from {}
+现在没有需要整理的邮件。 ⇒ Nothing to tidy right now.
+星标邮件、重要联系人和需要你处理的邮件不会被动。归档只是移到邮箱的归档文件夹，随时能找回。 ⇒ Starred mail, VIPs and mail that needs your action are never touched. Archiving only moves mail to the archive folder, so you can always find it again.
+自动归档的发件人 ⇒ Senders to auto-archive
+在开了「自动处理」的邮箱里，他们的新邮件会直接标为已读并归档。星标、重要联系人、需要你处理的邮件不受影响。左滑可以取消。 ⇒ In mailboxes with “Auto-process” turned on, new mail from them is marked as read and archived right away. Starred mail, VIPs and mail that needs your action are not affected. Swipe left to remove.
+订阅与营销邮件 ⇒ Newsletters & promotions
+超过 30 天的已读邮件 ⇒ Read mail older than 30 days
+过期的验证码邮件 ⇒ Expired verification codes
+账单与收据 ⇒ Bills & Receipts
+账单 ⇒ Bills
+行程与预订 ⇒ Trips & Bookings
+行程 ⇒ Trips
+验证码 ⇒ Codes
+网页试运行通过：在真实页面上把脚本跑了一遍，没有报错，用到的选择器都找到了元素；脚本请求的公开接口也用真实返回的内容跑过回调，字段路径没有出错（没有点击，不保证每个功能都符合预期） ⇒ Web test run passed: the script ran on the real page with no errors and every selector it uses found elements; the public APIs it calls also ran through their callbacks on real responses with no field-path errors (nothing was clicked, so not every feature is guaranteed to behave as intended)
+试运行没发现报错（没有拿到真实页面，选择器能不能命中没法验证）；脚本请求的公开接口已用真实返回的内容跑过回调，字段路径没有出错 ⇒ Test run found no errors (no real page was available, so whether the selectors match couldn't be verified); the public APIs the script calls ran through their callbacks on real responses with no field-path errors
 """#
 }
