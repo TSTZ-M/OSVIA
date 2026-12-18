@@ -23,7 +23,7 @@ enum Backup {
         Category(id: "skills", title: "脚本技能", icon: "curlybraces", tables: ["skill"]),
         Category(id: "tasks", title: "定时任务", icon: "clock", tables: ["task"]),
         Category(id: "connectors", title: "连接器与 MCP 服务", icon: "puzzlepiece.extension", tables: ["connector", "mcp_server"]),
-        Category(id: "mail", title: "邮箱账号", icon: "envelope", tables: ["mail_account"]),
+        Category(id: "mail", title: "邮箱账号", icon: "envelope", tables: ["mail_account", "mail_group", "mail_unsub"]),
         Category(id: "settings", title: "偏好设置", icon: "gearshape", tables: ["kv"])
     ].filter { Flavor.scripting || $0.id != "skills" }
 

@@ -50,6 +50,8 @@ final class DB {
         CREATE TABLE IF NOT EXISTS mail_log(id INTEGER PRIMARY KEY, ts REAL, acct INTEGER, text TEXT);
         CREATE TABLE IF NOT EXISTS bark_queue(id TEXT PRIMARY KEY, due REAL, title TEXT, body TEXT, ev TEXT, rep INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS mail_tr(id INTEGER, target TEXT, subject TEXT DEFAULT '', body TEXT DEFAULT '', ts REAL, PRIMARY KEY(id, target));
+        CREATE TABLE IF NOT EXISTS mail_group(id INTEGER PRIMARY KEY, name TEXT, icon TEXT DEFAULT 'folder', kws TEXT DEFAULT '', senders TEXT DEFAULT '', hint TEXT DEFAULT '', pos INTEGER DEFAULT 0, ts REAL);
+        CREATE TABLE IF NOT EXISTS mail_unsub(addr TEXT PRIMARY KEY, name TEXT DEFAULT '', ts REAL, state TEXT DEFAULT '', how TEXT DEFAULT '');
         """
         // 一条一条执行：某一条出错时不会连累后面的表没建出来
         for st in schema.components(separatedBy: ";\n") {
@@ -60,6 +62,14 @@ final class DB {
         exec("ALTER TABLE mail_triage ADD COLUMN flagged INTEGER DEFAULT 0")
         exec("ALTER TABLE mail_triage ADD COLUMN to_list TEXT DEFAULT ''")
         exec("ALTER TABLE mail_triage ADD COLUMN cc_list TEXT DEFAULT ''")
+        // 退订头（List-Unsubscribe）、一键退订标记、发件人验证失败标记、内容主题、自定义分组
+        exec("ALTER TABLE mail_triage ADD COLUMN unsub TEXT DEFAULT ''")
+        exec("ALTER TABLE mail_triage ADD COLUMN unsub_post INTEGER DEFAULT 0")
+        exec("ALTER TABLE mail_triage ADD COLUMN authbad INTEGER DEFAULT 0")
+        exec("ALTER TABLE mail_triage ADD COLUMN topic TEXT DEFAULT ''")
+        exec("ALTER TABLE mail_triage ADD COLUMN grp INTEGER DEFAULT 0")
+        exec("ALTER TABLE mail_triage ADD COLUMN grp_src TEXT DEFAULT ''")
+        exec("ALTER TABLE mail_triage ADD COLUMN body_link TEXT DEFAULT ''")
         exec("ALTER TABLE msg ADD COLUMN conv INTEGER DEFAULT 0")
         exec("ALTER TABLE msg ADD COLUMN files TEXT DEFAULT ''")
         exec("ALTER TABLE msg ADD COLUMN meta TEXT DEFAULT ''")

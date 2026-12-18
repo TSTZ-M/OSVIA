@@ -5,6 +5,7 @@ struct ParsedMail {
     var headers: [String: String] = [:]      // 键小写，值已解码
     var text = ""
     var attachments: [String] = []
+    var unsubLink = ""                       // 正文里找到的退订链接（没有 List-Unsubscribe 头时用）
     func h(_ k: String) -> String { headers[k] ?? "" }
 }
 
@@ -157,14 +158,16 @@ enum MailMIME {
         for (k, v) in h { m.headers[k] = decodeHeader(v) }
         var texts: [String] = []
         var htmls: [String] = []
-        walk(headers: h, body: body, texts: &texts, htmls: &htmls, attachments: &m.attachments, depth: 0)
+        var allHtml: [String] = []
+        walk(headers: h, body: body, texts: &texts, htmls: &htmls, allHtml: &allHtml, attachments: &m.attachments, depth: 0)
         var t = texts.joined(separator: "\n\n")
         if t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { t = htmls.map { htmlToText($0) }.joined(separator: "\n\n") }
         m.text = tidy(t)
+        m.unsubLink = unsubLink(htmls: allHtml, texts: texts)
         return m
     }
 
-    private static func walk(headers h: [String: String], body: Data, texts: inout [String], htmls: inout [String], attachments: inout [String], depth: Int) {
+    private static func walk(headers h: [String: String], body: Data, texts: inout [String], htmls: inout [String], allHtml: inout [String], attachments: inout [String], depth: Int) {
         guard depth < 6 else { return }
         let ct = params(h["content-type"] ?? "text/plain")
         let disp = params(h["content-disposition"] ?? "")
@@ -176,7 +179,7 @@ enum MailMIME {
                 let (ph, pb) = split(part)
                 var t: [String] = []
                 var hh: [String] = []
-                walk(headers: ph, body: pb, texts: &t, htmls: &hh, attachments: &attachments, depth: depth + 1)
+                walk(headers: ph, body: pb, texts: &t, htmls: &hh, allHtml: &allHtml, attachments: &attachments, depth: depth + 1)
                 if alt { altText += t; altHtml += hh } else { texts += t; htmls += hh }
             }
             if alt {
@@ -202,7 +205,7 @@ enum MailMIME {
             raw = qpDecode(String(decoding: body, as: UTF8.self))
         }
         let s = decode(raw, charset: ct.params["charset"] ?? "utf-8")
-        if ct.main == "text/html" { htmls.append(s) } else { texts.append(s) }
+        if ct.main == "text/html" { htmls.append(s); allHtml.append(s) } else { texts.append(s) }
     }
 
     private static func splitParts(_ body: Data, boundary: String) -> [Data] {
@@ -225,6 +228,43 @@ enum MailMIME {
             if from < end { parts.append(body.subdata(in: from..<end)) }
         }
         return parts
+    }
+
+    // MARK: 正文里的退订链接（没有 List-Unsubscribe 头的营销邮件）
+    private static let unsubLabelWords = ["unsubscribe", "opt-out", "opt out", "optout", "退订", "取消订阅", "取消接收", "不再接收", "不想再收到", "管理订阅", "订阅设置"]
+    private static let unsubURLWords = ["unsub", "optout", "opt-out", "optoff"]
+
+    // 先看 HTML 里文字或地址带「退订」的链接，再看纯文字里「退订」附近的网址。只认 https
+    static func unsubLink(htmls: [String], texts: [String]) -> String {
+        if let re = try? NSRegularExpression(pattern: "<a\\s[^>]*?href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>([\\s\\S]*?)</a>", options: [.caseInsensitive]) {
+            for html in htmls {
+                let ns = html as NSString
+                for m in re.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+                    let url = Web.decodeEntities(ns.substring(with: m.range(at: 1))).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let low = url.lowercased()
+                    guard low.hasPrefix("https://") else { continue }
+                    let label = htmlToText(ns.substring(with: m.range(at: 2))).lowercased()
+                    if unsubLabelWords.contains(where: { label.contains($0) }) || unsubURLWords.contains(where: { low.contains($0) }) {
+                        return String(url.prefix(800))
+                    }
+                }
+            }
+        }
+        guard let urlRe = try? NSRegularExpression(pattern: "https://[^\\s<>\"'\\)\\]]+") else { return "" }
+        for t in texts {
+            let lines = t.components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                let low = line.lowercased()
+                guard unsubLabelWords.contains(where: { low.contains($0) }) else { continue }
+                for cand in [line, i + 1 < lines.count ? lines[i + 1] : ""] {
+                    let ns = cand as NSString
+                    if let m = urlRe.firstMatch(in: cand, range: NSRange(location: 0, length: ns.length)) {
+                        return String(ns.substring(with: m.range).prefix(800))
+                    }
+                }
+            }
+        }
+        return ""
     }
 
     // MARK: HTML → 文字
