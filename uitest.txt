@@ -1,0 +1,10 @@
+** TEST SUCCEEDED **
+Test Case '-[OSVIAUITests.KeyboardShortcutTests testAKeysOpenPages]' passed (35.532 seconds).
+Test Case '-[OSVIAUITests.KeyboardShortcutTests testAKeysOpenPages]' started.
+Test Case '-[OSVIAUITests.NotifTapTests testTapNotificationWarmAndCold]' passed (73.030 seconds).
+Test Case '-[OSVIAUITests.NotifTapTests testTapNotificationWarmAndCold]' started.
+Test Case '-[OSVIAUITests.NotifTapTests testZTapMailNotificationOpensThatMail]' passed (23.430 seconds).
+Test Case '-[OSVIAUITests.NotifTapTests testZTapMailNotificationOpensThatMail]' started.
+Test Case '-[OSVIAUITests.NotifTapTests testZZModelGuideOpensSetup]' passed (10.920 seconds).
+Test Case '-[OSVIAUITests.NotifTapTests testZZModelGuideOpensSetup]' started.
+UITEST=0
