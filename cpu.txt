@@ -1,0 +1,5 @@
+CPU=0.0
+ipad chat CPU=1.0
+ipad settings CPU=4.1
+ipad tools CPU=0.0
+ipad notif CPU=0.0
