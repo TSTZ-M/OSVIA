@@ -10,19 +10,19 @@
       "developerName": "OSVIA",
       "localizedDescription": "OSVIA iOS app. Unsigned IPA, signed on the device by SideStore.",
       "iconURL": "https://raw.githubusercontent.com/TSTZ-M/OSVIA/main/ios/Sources/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "0.9.79",
-      "versionDate": "2026-12-19T07:09:01Z",
+      "version": "0.9.80",
+      "versionDate": "2026-12-19T07:23:53Z",
       "versionDescription": "ci: update OSVIA-source.json",
-      "downloadURL": "https://testingcf.jsdelivr.net/gh/TSTZ-M/OSVIA@833bc00b3f9ca90f983635f17b67aec8247c7b6b/OSVIA-79.ipa",
-      "size": 15068989,
+      "downloadURL": "https://testingcf.jsdelivr.net/gh/TSTZ-M/OSVIA@3df56b697b8e55bb675ae11dc30668044b4ca866/OSVIA-80.ipa",
+      "size": 15112057,
       "versions": [
         {
-          "version": "0.9.79",
-          "buildVersion": "79",
-          "date": "2026-12-19T07:09:01Z",
+          "version": "0.9.80",
+          "buildVersion": "80",
+          "date": "2026-12-19T07:23:53Z",
           "localizedDescription": "ci: update OSVIA-source.json",
-          "downloadURL": "https://testingcf.jsdelivr.net/gh/TSTZ-M/OSVIA@833bc00b3f9ca90f983635f17b67aec8247c7b6b/OSVIA-79.ipa",
-          "size": 15068989,
+          "downloadURL": "https://testingcf.jsdelivr.net/gh/TSTZ-M/OSVIA@3df56b697b8e55bb675ae11dc30668044b4ca866/OSVIA-80.ipa",
+          "size": 15112057,
           "minOSVersion": "26.0"
         }
       ],
