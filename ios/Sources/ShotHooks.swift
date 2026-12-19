@@ -635,6 +635,117 @@ enum ShotHooks {
             Mail.setAutoArchive("auto@test.com", false)
             let auOff: Bool = !Mail.isAutoArchive("AUTO@test.com")
             check("邮箱整理-自动归档名单", auOn && auOff, "on=\(auOn) off=\(auOff)")
+
+            // 内容分类：安全提醒 / 开发协作 / 社交 / 金融 + 发件人域名；topicKey 与存库的主题优先
+            func tpf(_ subject: String, _ from: String, _ snippet: String = "") -> MailTidy.Topic? { MailTidy.topic(subject: subject, snippet: snippet, from: from) }
+            let ct1: Bool = tpf("Security alert: new sign-in to your account", "no-reply@accounts.example.com") == .security
+            let ct2: Bool = tpf("[repo] Run failed: CI", "noreply@github.com") == .dev
+            let ct3: Bool = tpf("Alice 关注了你", "x@mail.weibo.com") == .social
+            let ct4: Bool = tpf("您的信用卡交易提醒", "service@example.com") == .finance
+            let ct5: Bool = tpf("Hello", "service@paypal.com") == .finance
+            let ct6: Bool = tpf("Hello", "someone@example.com") == nil
+            var ctRow: Row = mrow(97, "a@b.com", "Hello", cat: "info")
+            let ct7: Bool = MailTidy.topic(ctRow) == nil
+            ctRow["topic"] = "dev"
+            let ct8: Bool = MailTidy.topic(ctRow) == .dev
+            let ct9: Bool = MailTidy.topicKey(subject: "快递到了", snippet: "") == "parcel" && MailTidy.topicKey(subject: "Weekly update", snippet: "") == "-"
+            let ct10: Bool = MailTidy.Topic.byKey("security") == .security && MailTidy.Topic.byKey("-") == nil
+            let ct11: Bool = MailTidy.Topic.allCases.allSatisfy { $0.rawValue >= 5 && $0.rawValue < MailGroups.tagBase }
+            check("邮箱-内容分类", ct1 && ct2 && ct3 && ct4 && ct5 && ct6 && ct7 && ct8 && ct9 && ct10 && ct11,
+                  "\(ct1)/\(ct2)/\(ct3)/\(ct4)/\(ct5)/\(ct6)/\(ct7)/\(ct8)/\(ct9)/\(ct10)/\(ct11)")
+
+            // 正文里的退订链接
+            let ul1: Bool = MailMIME.unsubLink(htmls: ["<p>Hi</p><a href=\"https://news.example.com/u/abc\">Unsubscribe</a>"], texts: []) == "https://news.example.com/u/abc"
+            let ul2: Bool = MailMIME.unsubLink(htmls: ["<a href=\"https://x.example.com/home\">Home</a>"], texts: []).isEmpty
+            let ul3: Bool = MailMIME.unsubLink(htmls: ["<a href=\"http://x.example.com/unsub\">取消订阅</a>"], texts: []).isEmpty
+            let ul4: Bool = MailMIME.unsubLink(htmls: ["<a href=\"https://x.example.com/p?id=1\"><b>退订</b></a>"], texts: []) == "https://x.example.com/p?id=1"
+            let ul5: Bool = MailMIME.unsubLink(htmls: [], texts: ["Hello\nTo unsubscribe click https://x.example.com/out?id=9\nBye"]) == "https://x.example.com/out?id=9"
+            check("邮箱-正文退订链接", ul1 && ul2 && ul3 && ul4 && ul5, "\(ul1)/\(ul2)/\(ul3)/\(ul4)/\(ul5)")
+
+            // 退订方式与安全：一键退订只发给公网 https；验证失败的发件人不退订
+            let us1: Bool = MailSubs.authBad("mx; dkim=fail header.d=x.com; spf=pass") && !MailSubs.authBad("dkim=pass; spf=pass; dmarc=pass") && !MailSubs.authBad("")
+            let us2: Bool = MailSubs.safeHost(URL(string: "https://u.example.com/unsub?id=1")!) && !MailSubs.safeHost(URL(string: "http://example.com/u")!)
+            let us3: Bool = !MailSubs.safeHost(URL(string: "https://localhost/x")!) && !MailSubs.safeHost(URL(string: "https://192.168.1.1/x")!) && !MailSubs.safeHost(URL(string: "https://intranet/x")!)
+            let us4: Bool = !MailSubs.safeHost(URL(string: "https://example.com:8443/x")!) && !MailSubs.safeHost(URL(string: "https://user:pw@example.com/x")!)
+            let hdr = "<https://u.example.com/unsub?id=1>, <mailto:unsub@example.com?subject=remove>"
+            let ut = Mail.unsubTarget(header: hdr, post: true)
+            let us5a: Bool = ut?.https?.host == "u.example.com"
+            let us5b: Bool = ut?.mail == "unsub@example.com"
+            let us5c: Bool = ut?.subject == "remove"
+            let us5d: Bool = ut?.oneClick == true
+            let us5: Bool = us5a && us5b && us5c && us5d
+            let us6: Bool = MailSubs.methodOf(header: hdr, post: true, link: "") == "oneclick"
+            let us7: Bool = MailSubs.methodOf(header: "<mailto:a@b.com>", post: false, link: "") == "mail"
+            let us8: Bool = MailSubs.methodOf(header: "", post: false, link: "https://x.example.com/u") == "web"
+            let us9: Bool = MailSubs.methodOf(header: "", post: false, link: "") == "none"
+            let us10: Bool = MailSubs.methodOf(header: "<https://127.0.0.1/u>", post: true, link: "") == "web"
+            check("邮箱-退订安全", us1 && us2 && us3 && us4 && us5 && us6 && us7 && us8 && us9 && us10,
+                  "\(us1)/\(us2)/\(us3)/\(us4)/\(us5)/\(us6)/\(us7)/\(us8)/\(us9)/\(us10)")
+
+            // 订阅管理：按发件人合并，排除重要联系人，退订满一周后仍来信的标出来
+            func srow(_ id: Int, _ addr: String, cat: String = "promo", days: Double, unsub: String = "") -> Row {
+                var r = mrow(id, addr, "特惠 \(id)", cat: cat, days: days)
+                r["unsub"] = unsub
+                r["unsub_post"] = Int64(0)
+                r["body_link"] = ""
+                r["authbad"] = Int64(0)
+                return r
+            }
+            var sbRows: [Row] = []
+            for i in 1...3 { sbRows.append(srow(i, "shop@a.com", days: Double(i), unsub: "<mailto:u@a.com>")) }
+            sbRows.append(srow(4, "vip@d.com", days: 1))
+            sbRows.append(srow(5, "plain@e.com", cat: "info", days: 1))
+            sbRows.append(srow(6, "news@f.com", cat: "info", days: 2, unsub: "<https://f.com/u>"))
+            let sbList = MailSubs.senders(sbRows, vips: ["vip@d.com"], now: now)
+            let sb1: Bool = sbList.map { $0.addr } == ["shop@a.com", "news@f.com"]
+            let sb2a: Bool = sbList.first?.ids.count == 3
+            let sb2b: Bool = sbList.first?.recent == 3
+            let sb2c: Bool = sbList.first?.method == "mail"
+            let sb2: Bool = sb2a && sb2b && sb2c
+            let sb3: Bool = sbList.last?.method == "web"
+            let sbDesc: String = sbList.map { $0.addr + ":" + $0.method }.joined(separator: ",")
+            check("邮箱-订阅管理", sb1 && sb2 && sb3, sbDesc)
+
+            // 自定义分组：规则与优先级
+            let gdA = MailGroupDef(id: 1, name: "工作", icon: "briefcase", kws: ["合同"], senders: ["boss@corp.com", "@partner.com"], hint: "")
+            let gdB = MailGroupDef(id: 2, name: "学习", icon: "graduationcap", kws: ["课程", "exam"], senders: [], hint: "")
+            let gds = [gdA, gdB]
+            let gm1: Bool = MailGroups.match(gds, addr: "boss@corp.com", name: "", subject: "课程表", body: "") == 1
+            let gm2: Bool = MailGroups.match(gds, addr: "x@y.com", name: "", subject: "课程安排", body: "") == 2
+            let gm3: Bool = MailGroups.match(gds, addr: "x@y.com", name: "", subject: "hi", body: "请查看合同") == 1
+            let gm4: Bool = MailGroups.match(gds, addr: "x@y.com", name: "", subject: "hi", body: "nothing") == 0
+            let gm5: Bool = MailGroups.match(gds, addr: "a@mail.partner.com", name: "", subject: "hi", body: "") == 1
+            let gm6: Bool = MailGroups.match(gds, addr: "a@notpartner.com", name: "", subject: "hi", body: "") == 0
+            let gm7: Bool = MailGroups.match(gds, addr: "x@y.com", name: "", subject: "Final EXAM date", body: "") == 2
+            let gm8: Bool = MailGroups.match([], addr: "boss@corp.com", name: "", subject: "合同", body: "") == 0
+            let gn1: Bool = MailGroups.normSender("Bob <Bob@Corp.com>") == "bob@corp.com" && MailGroups.normSender("@Corp.com") == "@corp.com"
+            let gn2: Bool = MailGroups.normSender("corp.com") == "@corp.com" && MailGroups.normSender("hello").isEmpty && MailGroups.normSender("a b@c.com").isEmpty
+            let gk: Bool = MailGroups.cleanKeywords(["项目", "项目", " a ", "Deadline", "deadline"]) == ["项目", "Deadline"]
+            check("邮箱-分组规则", gm1 && gm2 && gm3 && gm4 && gm5 && gm6 && gm7 && gm8 && gn1 && gn2 && gk,
+                  "\(gm1)/\(gm2)/\(gm3)/\(gm4)/\(gm5)/\(gm6)/\(gm7)/\(gm8)/\(gn1)/\(gn2)/\(gk)")
+
+            // 自定义分组：存取、手动放入（记住发件人）、规则不覆盖手动、删除分组后邮件回到收件箱
+            let gid = MailGroups.save(MailGroupDef(id: 0, name: "自测分组", icon: "star", kws: ["自测关键词"], senders: [], hint: ""))
+            let gSaved: MailGroupDef? = MailGroups.all().first { $0.id == gid }
+            let gdb1a: Bool = gSaved?.name == "自测分组"
+            let gdb1b: Bool = gSaved?.kws == ["自测关键词"]
+            let gdb1: Bool = gid > 0 && gdb1a && gdb1b
+            let rid = Int(DB.shared.run("INSERT INTO mail_triage(mkey,acct,uid,validity,from_name,from_addr,subject,ts,cat,summary,act,snippet,unread) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                        ["selftest-grp-1", -77, 1, 1, "", "grp.tester@example.com", "无关的主题", Date().timeIntervalSince1970, "info", "", "", "", 0]))
+            MailGroups.move([rid], to: gid, learnSender: true)
+            let gr1 = Mail.row(rid)
+            let gdb2a: Bool = gr1?.i("grp") == gid
+            let gdb2b: Bool = gr1?.s("grp_src") == "manual"
+            let gdb2: Bool = gdb2a && gdb2b
+            let gSenders: [String] = MailGroups.all().first { $0.id == gid }?.senders ?? []
+            let gdb3: Bool = gSenders.contains("grp.tester@example.com")
+            _ = MailGroups.applyRules()
+            let gdb4: Bool = Mail.row(rid)?.i("grp") == gid
+            MailGroups.remove(gid)
+            let gLeft: Bool = MailGroups.all().contains { $0.id == gid }
+            let gdb5: Bool = Mail.row(rid)?.i("grp") == 0 && !gLeft
+            DB.shared.run("DELETE FROM mail_triage WHERE id=?", [rid])
+            check("邮箱-分组存取", gdb1 && gdb2 && gdb3 && gdb4 && gdb5, "\(gdb1)/\(gdb2)/\(gdb3)/\(gdb4)/\(gdb5)")
         }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }

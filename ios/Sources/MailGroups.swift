@@ -117,7 +117,7 @@ enum MailGroups {
 
     @discardableResult
     static func add(_ p: Preset) -> Int {
-        save(MailGroupDef(id: 0, name: p.name, icon: p.icon, kws: p.kws, senders: [], hint: p.hint))
+        save(MailGroupDef(id: 0, name: L10n.tr(p.name), icon: p.icon, kws: p.kws, senders: [], hint: L10n.tr(p.hint)))
     }
 
     static func remove(_ id: Int) {

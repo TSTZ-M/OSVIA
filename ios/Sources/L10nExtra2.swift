@@ -846,5 +846,127 @@ OSVIA 技能（在本 App 内运行） ⇒ OSVIA skill (runs inside this app)
 验证码 ⇒ Codes
 网页试运行通过：在真实页面上把脚本跑了一遍，没有报错，用到的选择器都找到了元素；脚本请求的公开接口也用真实返回的内容跑过回调，字段路径没有出错（没有点击，不保证每个功能都符合预期） ⇒ Web test run passed: the script ran on the real page with no errors and every selector it uses found elements; the public APIs it calls also ran through their callbacks on real responses with no field-path errors (nothing was clicked, so not every feature is guaranteed to behave as intended)
 试运行没发现报错（没有拿到真实页面，选择器能不能命中没法验证）；脚本请求的公开接口已用真实返回的内容跑过回调，字段路径没有出错 ⇒ Test run found no errors (no real page was available, so whether the selectors match couldn't be verified); the public APIs the script calls ran through their callbacks on real responses with no field-path errors
+没有订阅邮件 ⇒ No subscriptions
+收件箱里没有订阅或营销邮件。 ⇒ There are no newsletters or promotions in your inbox.
+退订后归档他们的旧邮件 ⇒ Archive their old mail after unsubscribing
+星标的邮件不动。 ⇒ Starred mail is left alone.
+订阅发件人 · {} ⇒ Subscription senders · {}
+「一键退订」直接由发件人服务器确认；「发邮件退订」会用你的邮箱发一封退订邮件；「网页确认」要在打开的网页上点一下。验证没通过的发件人可能是钓鱼邮件，不会退订，建议直接标为垃圾邮件。 ⇒ “One-tap” is confirmed directly by the sender’s server; “By email” sends an unsubscribe email from your mailbox; “On the web” needs one tap on the page that opens. Senders that failed verification may be phishing — they are not unsubscribed; mark them as junk instead.
+退订后仍在发送 ⇒ Still sending after unsubscribing
+这些发件人退订满一周后还在发邮件，可以直接屏蔽，他们的来信就不会再出现在收件箱里。 ⇒ These senders kept mailing you more than a week after you unsubscribed. Block them and their mail will stop showing up in your inbox.
+已退订 · {} ⇒ Unsubscribed · {}
+左滑可以删除记录，该发件人会重新出现在订阅列表里。 ⇒ Swipe left to delete a record; the sender will reappear in the subscription list.
+订阅管理 ⇒ Subscriptions
+订阅管理：一键退订 ⇒ Subscriptions: unsubscribe in one tap
+取消全选 ⇒ Deselect all
+退订所选（{}） ⇒ Unsubscribe selected ({})
+退订 {} 个发件人？ ⇒ Unsubscribe from {} senders?
+会按每个发件人邮件里的退订方式处理，并归档他们的旧邮件（星标的不动）。 ⇒ Each sender is handled with the unsubscribe method in their mail, and their old mail is archived (starred mail is left alone).
+会按每个发件人邮件里的退订方式处理。 ⇒ Each sender is handled with the unsubscribe method in their mail.
+退订 {}？ ⇒ Unsubscribe from {}?
+移到垃圾邮件并屏蔽？ ⇒ Move to junk and block?
+移到垃圾邮件并屏蔽 ⇒ Move to junk and block
+这个发件人没有通过身份验证，可能是冒充的。退订会让对方确认你的地址有人在用，所以不退订，直接丢进垃圾邮件并屏蔽。 ⇒ This sender failed authentication and may be spoofed. Unsubscribing would tell them your address is active, so skip it: move the mail to junk and block them.
+一键退订 ⇒ One-tap
+发邮件退订 ⇒ By email
+网页确认 ⇒ On the web
+自动查找 ⇒ Auto-detect
+会直接向发件人服务器提出退订。 ⇒ Sends the unsubscribe request straight to the sender’s server.
+会用你的邮箱向发件人发一封退订邮件。 ⇒ Sends an unsubscribe email to the sender from your mailbox.
+会打开发件人的退订网页，需要你在网页上点一下确认。 ⇒ Opens the sender’s unsubscribe page; you confirm with one tap on the page.
+会读取最近一封邮件，找到退订方式后处理。 ⇒ Reads the latest mail, finds the unsubscribe method and uses it.
+近 30 天 {} 封 ⇒ {} in the last 30 days
+{} 未读 ⇒ {} unread
+身份验证未通过 ⇒ Failed authentication
+等你网页确认 ⇒ Waiting for you on the web
+标垃圾 ⇒ Junk
+选择 ⇒ Select
+已选 ⇒ Selected
+未选 ⇒ Not selected
+退订后又来了 {} 封 ⇒ {} more arrived after unsubscribing
+正在退订… ⇒ Unsubscribing…
+正在退订 {} / {} ⇒ Unsubscribing {} / {}
+正在退订 0 / {} ⇒ Unsubscribing 0 / {}
+正在处理… ⇒ Working…
+已把 {} 的邮件移到垃圾邮件并屏蔽。 ⇒ Moved mail from {} to junk and blocked them.
+需要在网页上确认 · {} ⇒ Needs confirmation on the web · {}
+这些发件人没有提供自动退订，请逐个打开网页，按页面提示点一下确认。 ⇒ These senders offer no automatic unsubscribe. Open each page and confirm as prompted.
+没成功 · {} ⇒ Failed · {}
+有 {} 个发件人没通过身份验证，没有退订。 ⇒ {} senders failed authentication and were not unsubscribed.
+退订结果 ⇒ Unsubscribe results
+还没有分组 ⇒ No groups yet
+建一个分组，写上发件人或关键词，来信就会自动放进去。也可以长按邮件，手动放进分组。 ⇒ Create a group with senders or keywords and matching mail goes in automatically. You can also press and hold a message to move it into a group.
+新建分组 ⇒ New group
+我的分组 ⇒ My groups
+每封邮件只属于一个分组。优先级：你手动放的 › 发件人 › 主题里的关键词 › 正文里的关键词 › AI 按描述判断。规则判断都在本机完成。 ⇒ Each message belongs to one group. Priority: moved by you › sender › keywords in the subject › keywords in the body › AI by description. Rule matching happens entirely on this device.
+快速添加 ⇒ Quick add
+让 AI 按内容判断 ⇒ Let AI judge by content
+规则没命中的邮件，按分组的描述判断。 ⇒ Mail that matches no rule is judged by each group’s description.
+重新分类全部邮件 ⇒ Reclassify all mail
+新邮件同步到时，会把没命中规则的邮件开头发给你设置的云端模型来分组。关掉后只用本机规则。 ⇒ When new mail syncs, the start of messages that match no rule is sent to your cloud model to pick a group. Turn it off to use on-device rules only.
+后台只用本机规则分组。点「重新分类」时，会用本机模型按描述判断；设置里配置云端模型并允许处理邮件后，新邮件也会自动按内容分组。 ⇒ In the background only on-device rules are used. “Reclassify” uses the on-device model to judge by description; once a cloud model is set up and allowed to process mail, new mail is also grouped by content automatically.
+自动内容分类 ⇒ Automatic categories
+这些分类不用设置：每封邮件会按主题、发件人和内容自动归类，在收件箱顶部的筛选条里直接点。订阅与营销邮件不参与。 ⇒ No setup needed: every message is categorized by subject, sender and content, and you can tap a category in the filter bar at the top of the inbox. Newsletters and promotions are not included.
+邮件分组 ⇒ Mail groups
+删除分组「{}」？ ⇒ Delete group “{}”?
+已删除分组「{}」，里面的邮件还在收件箱里。 ⇒ Deleted group “{}”. Its mail is still in your inbox.
+只删除分组，邮件不会被删除。 ⇒ Only the group is deleted, not the mail.
+{} 个发件人 ⇒ {} senders
+{} 个关键词 ⇒ {} keywords
+AI 描述 ⇒ AI description
+还没有规则 ⇒ No rules yet
+已添加「{}」，放进 {} 封邮件。 ⇒ Added “{}” — {} messages are now in groups.
+已添加「{}」。 ⇒ Added “{}”.
+分类完成：{} 封邮件里，{} 封在分组里。 ⇒ Done: {} messages, {} of them in groups.
+分组名称，例如：工作 ⇒ Group name, e.g. Work
+名称与图标 ⇒ Name & icon
+例如：boss@company.com、@company.com ⇒ e.g. boss@company.com, @company.com
+发件人 ⇒ Senders
+完整地址只匹配这个人；写成 @域名 则匹配这个域名下的所有人。用逗号或换行分隔。 ⇒ A full address matches that person only; @domain matches everyone at that domain. Separate with commas or new lines.
+例如：项目、合同、周报 ⇒ e.g. project, contract, weekly report
+关键词 ⇒ Keywords
+邮件主题、发件人名字或正文开头里出现任意一个，就放进这个分组。每个至少 2 个字。 ⇒ If any of them appears in the subject, sender name or the start of the body, the message goes into this group. Each must be at least 2 characters.
+例如：和公司项目、客户有关的邮件 ⇒ e.g. mail about company projects and clients
+一句话描述（可选） ⇒ One-line description (optional)
+规则没命中的邮件，AI 会按这句话判断。留空就只用上面的规则。 ⇒ For mail that matches no rule, AI judges by this sentence. Leave it empty to use the rules above only.
+编辑分组 ⇒ Edit group
+已保存「{}」，重新整理了 {} 封邮件。 ⇒ Saved “{}” and re-sorted {} messages.
+已保存「{}」。 ⇒ Saved “{}”.
+移出分组 ⇒ Remove from group
+你手动放的分组不会被规则改动。 ⇒ Groups you set by hand are never changed by rules.
+以后同一发件人的邮件也放进来 ⇒ Also put future mail from this sender here
+会把发件人加进分组的发件人规则。 ⇒ Adds the sender to the group’s sender rules.
+移 {} 封到分组 ⇒ Move {} to a group
+移到分组 ⇒ Move to group
+移到分组… ⇒ Move to group…
+退订这个发件人 ⇒ Unsubscribe from this sender
+退订并归档他的其他邮件 ⇒ Unsubscribe and archive their other mail
+会按邮件里的退订方式向发件人提出退订，并归档他们的旧邮件（星标的不动）。 ⇒ Unsubscribes using the method in the mail and archives their old mail (starred mail is left alone).
+这个发件人没有通过身份验证，可能是冒充的，建议标为垃圾邮件而不是退订。 ⇒ This sender failed authentication and may be spoofed. Mark it as junk instead of unsubscribing.
+这个发件人没有提供退订方式。 ⇒ This sender offers no unsubscribe method.
+这封邮件没有通过发件人验证，可能是冒充的。不要点里面的链接，也不要回复。 ⇒ This message failed sender verification and may be spoofed. Don’t tap its links or reply.
+没找到退订方式。 ⇒ Couldn’t find an unsubscribe method.
+正在按规则分类… ⇒ Sorting by rules…
+AI 正在按内容分类 {} / {} ⇒ AI is sorting by content {} / {}
+物流 ⇒ Parcels
+安全提醒 ⇒ Security alerts
+安全 ⇒ Security
+银行与金融 ⇒ Banking & Finance
+金融 ⇒ Finance
+社交与社区 ⇒ Social & Communities
+社交 ⇒ Social
+开发与协作 ⇒ Dev & Collaboration
+开发 ⇒ Dev
+学习 ⇒ Study
+购物 ⇒ Shopping
+家人朋友 ⇒ Family & Friends
+健康 ⇒ Health
+工作相关的沟通、项目和客户邮件 ⇒ Work conversations, projects and client mail
+学校、课程、作业和考试相关的邮件 ⇒ Mail about school, courses, homework and exams
+网购订单、售后和优惠相关的邮件 ⇒ Mail about online orders, after-sales and deals
+家人和朋友写来的私人邮件 ⇒ Personal mail from family and friends
+看病、体检、预约和健康相关的邮件 ⇒ Mail about doctor visits, checkups, appointments and health
+{} 个发件人退订后还在发邮件 ⇒ {} senders still mail you after unsubscribing
+可以直接屏蔽 ⇒ You can block them
 """#
 }

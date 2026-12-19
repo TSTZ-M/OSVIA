@@ -39,8 +39,14 @@ struct MailView: View {
     @State private var showCompose = false
     @State private var showSenders = false
     @State private var showTidy = false
+    @State private var showSubs = false
+    @State private var showGroups = false
+    @State private var groupDefs: [MailGroupDef] = []          // 我的分组
+    @State private var moveIDs: MailIDs?                       // 要移到分组的邮件
+    @State private var subAsk: MailSubs.Sender?                // 等用户确认的退订
     @State private var topicOf: [Int: MailTidy.Topic] = [:]   // 主题收纳：邮件 id → 主题
     @State private var tidy: [MailTidy.Suggestion] = []        // 整理建议
+    @State private var stillN = 0                              // 退订后仍在发送的发件人数
     @State private var bulk: MailBulkAsk?                      // 等用户确认的批量归档
     @State private var snoozeRow: Row?
     @State private var trSubs: [Int: String] = [:]          // 已翻译的主题（邮件 id → 译文）
@@ -82,6 +88,7 @@ struct MailView: View {
             case 3: return r.i("flagged") == 1
             case 4: return vips.contains(r.s("from_addr").lowercased())
             default:
+                if filter >= MailGroups.tagBase { return r.i("grp") == filter - MailGroups.tagBase }
                 guard let tp = MailTidy.Topic(rawValue: filter) else { return true }
                 return topicOf[r.rid] == tp
             }
@@ -131,6 +138,8 @@ struct MailView: View {
                             Button { showCompose = true } label: { Label("写邮件", systemImage: "square.and.pencil") }
                             Button { selecting = true; sel = [] } label: { Label("选择邮件", systemImage: "checkmark.circle") }
                             Button { showTidy = true } label: { Label("整理邮箱", systemImage: "sparkles") }
+                            Button { showSubs = true } label: { Label("订阅管理", systemImage: "bell.slash") }
+                            Button { showGroups = true } label: { Label("邮件分组", systemImage: "folder") }
                             Button { markAllRead() } label: { Label("全部标为已读", systemImage: "envelope.open") }
                                 .disabled(!shown.contains { $0.i("unread") == 1 })
                             Button { showSenders = true } label: { Label("重要联系人与屏蔽", systemImage: "person.crop.circle.badge.checkmark") }
@@ -150,6 +159,8 @@ struct MailView: View {
                         Spacer()
                         Button { batch("archive") } label: { Image(systemName: "archivebox") }.accessibilityLabel("归档").disabled(sel.isEmpty)
                         Spacer()
+                        Button { moveIDs = MailIDs(ids: Array(sel)) } label: { Image(systemName: "folder") }.accessibilityLabel("移到分组").disabled(sel.isEmpty)
+                        Spacer()
                         Text(verbatim: L10n.f("已选 {} 封", "\(sel.count)")).font(.footnote).foregroundStyle(Brand.sub)
                         Spacer()
                         Button { batch("star") } label: { Image(systemName: "star") }.accessibilityLabel("加星标").disabled(sel.isEmpty)
@@ -166,7 +177,26 @@ struct MailView: View {
         .sheet(isPresented: $showTidy) {
             MailTidyView(acct: acct) { reload() }
         }
+        .sheet(item: $moveIDs) { m in
+            MailMoveSheet(ids: m.ids) {
+                selecting = false
+                sel = []
+                reload()
+            }
+        }
         .navigationDestination(isPresented: $showSenders) { MailSendersView() }
+        .navigationDestination(isPresented: $showSubs) { MailSubsView(acct: acct, onChange: reload) }
+        .navigationDestination(isPresented: $showGroups) { MailGroupsView(onChange: reload) }
+        .confirmationDialog(L10n.f("退订 {}？", subAsk.map { $0.name.isEmpty ? $0.addr : $0.name } ?? ""),
+                            isPresented: Binding(get: { subAsk != nil }, set: { if !$0 { subAsk = nil } }), titleVisibility: .visible) {
+            Button("退订") {
+                if let s = subAsk { unsubscribe(s) }
+                subAsk = nil
+            }
+            Button("取消", role: .cancel) { subAsk = nil }
+        } message: {
+            Text("会按邮件里的退订方式向发件人提出退订，并归档他们的旧邮件（星标的不动）。")
+        }
         .confirmationDialog(bulk?.title ?? "", isPresented: Binding(get: { bulk != nil }, set: { if !$0 { bulk = nil } }), titleVisibility: .visible) {
             Button("归档") {
                 if let b = bulk { runBatch(b.ids, b.action) }
@@ -288,9 +318,16 @@ struct MailView: View {
                         .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
                 }
                 chips
-                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
+                kindChips
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
                 if !tidy.isEmpty && filter == 0 && query.trimmingCharacters(in: .whitespaces).isEmpty && !selecting {
                     tidyCard
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+                        .listRowBackground(Color.clear)
+                }
+                if stillN > 0 && filter == 0 && query.trimmingCharacters(in: .whitespaces).isEmpty && !selecting {
+                    stillCard
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
                         .listRowBackground(Color.clear)
                 }
@@ -328,6 +365,13 @@ struct MailView: View {
                                             .font(.footnote)
                                     }
                                     .disabled(archivable(g).isEmpty || selecting)
+                                    if g.key == "promo" {
+                                        Button { showSubs = true } label: {
+                                            Label("订阅管理：一键退订", systemImage: "bell.slash")
+                                                .font(.footnote)
+                                        }
+                                        .disabled(selecting)
+                                    }
                                     ForEach(g.rows.prefix(40), id: \.rid) { r in link(r) }
                                 } label: {
                                     Label { Text(verbatim: L10n.tr(g.title) + " · \(g.rows.count)") } icon: { Image(systemName: g.icon).foregroundStyle(Brand.sub) }
@@ -366,10 +410,32 @@ struct MailView: View {
                 chip(2, "需处理", todoCount)
                 chip(3, "星标", starCount)
                 if !vips.isEmpty { chip(4, "重要", vipCount) }
+            }
+        }
+    }
+
+    // 第二行：我的分组 + 自动内容分类（账单、物流、验证码……）
+    private var kindChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(groupDefs) { g in
+                    chip(MailGroups.tagBase + g.id, g.name, groupCount(g.id), icon: g.icon, verbatim: true)
+                }
                 ForEach(MailTidy.Topic.allCases, id: \.rawValue) { tp in
                     let n = topicCount(tp)
-                    if n > 0 || filter == tp.rawValue { chip(tp.rawValue, L10n.tr(tp.short), n) }
+                    if n > 0 || filter == tp.rawValue { chip(tp.rawValue, L10n.tr(tp.short), n, icon: tp.icon, verbatim: true) }
                 }
+                Button { showGroups = true } label: {
+                    Image(systemName: groupDefs.isEmpty ? "folder.badge.plus" : "slider.horizontal.3")
+                        .fontSz(13, weight: .medium)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 8)
+                        .foregroundStyle(Brand.sub)
+                        .background(Brand.card, in: Capsule())
+                        .overlay(Capsule().stroke(Brand.line.opacity(0.6), lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("邮件分组")
             }
         }
     }
@@ -406,14 +472,15 @@ struct MailView: View {
         .buttonStyle(.plain)
     }
 
-    private func chip(_ tag: Int, _ title: String, _ n: Int) -> some View {
+    private func chip(_ tag: Int, _ title: String, _ n: Int, icon: String? = nil, verbatim: Bool = false) -> some View {
         let on = filter == tag
         return Button {
             withAnimation(.easeInOut(duration: 0.18)) { filter = tag }
             UISelectionFeedbackGenerator().selectionChanged()
         } label: {
             HStack(spacing: 5) {
-                Text(title).fontSz(14, weight: .medium)
+                if let ic = icon { Image(systemName: ic).fontSz(11.5, weight: .medium).accessibilityHidden(true) }
+                Text(verbatim: verbatim ? title : L10n.tr(title)).fontSz(14, weight: .medium).lineLimit(1).frame(maxWidth: 140)
                 if n > 0 { Text(verbatim: "\(n)").fontSz(12, weight: .semibold, design: .rounded).opacity(0.75) }
             }
             .padding(.horizontal, 13)
@@ -448,7 +515,7 @@ struct MailView: View {
                     Image(systemName: sel.contains(id) ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(sel.contains(id) ? Brand.mint : Brand.sub)
-                    MailRow(r: r, tag: tag(r), vip: vip, topic: topicOf[id], trSubject: trSubs[id], trSummary: trSums[id])
+                    MailRow(r: r, tag: tag(r), vip: vip, topic: topicOf[id], group: groupOf(r), trSubject: trSubs[id], trSummary: trSums[id])
                 }
                 .contentShape(Rectangle())
             }
@@ -457,7 +524,16 @@ struct MailView: View {
             NavigationLink {
                 MailDetailView(id: id, onChange: reload)
             } label: {
-                MailRow(r: r, tag: tag(r), vip: vip, topic: topicOf[id], trSubject: trSubs[id], trSummary: trSums[id])
+                MailRow(r: r, tag: tag(r), vip: vip, topic: topicOf[id], group: groupOf(r), trSubject: trSubs[id], trSummary: trSums[id])
+            }
+            .contextMenu {
+                Button { moveIDs = MailIDs(ids: [id]) } label: { Label("移到分组…", systemImage: "folder") }
+                if r.s("cat") == "promo" || !r.s("unsub").isEmpty {
+                    Button { askUnsub(r) } label: { Label("退订这个发件人", systemImage: "bell.slash") }
+                }
+                Button { quick(id, unread ? "read" : "unread") } label: {
+                    Label { Text(verbatim: L10n.tr(unread ? "标为已读" : "标为未读")) } icon: { Image(systemName: unread ? "envelope.open" : "envelope.badge") }
+                }
             }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button { quick(id, unread ? "read" : "unread") } label: {
@@ -523,17 +599,64 @@ struct MailView: View {
         var map: [Int: MailTidy.Topic] = [:]
         for r in items { if let tp = MailTidy.topic(r) { map[r.rid] = tp } }
         topicOf = map
-        if filter >= MailTidy.Topic.bill.rawValue, !items.contains(where: { map[$0.rid]?.rawValue == filter }) { filter = 0 }
+        groupDefs = MailGroups.all()
+        if filter >= MailGroups.tagBase {
+            if !groupDefs.contains(where: { MailGroups.tagBase + $0.id == filter }) { filter = 0 }
+        } else if filter >= MailTidy.Topic.bill.rawValue, !items.contains(where: { map[$0.rid]?.rawValue == filter }) {
+            filter = 0
+        }
         refreshTidy()
         prepareTranslations()
     }
 
     private func refreshTidy() {
         tidy = MailTidy.suggestions(Mail.tidyRows(acct: acct), vips: Set(Mail.vips))
+        stillN = MailSubs.current(acct: acct).filter { $0.state == "done" && $0.still > 0 }.count
     }
 
     private func topicCount(_ tp: MailTidy.Topic) -> Int {
         scoped.filter { topicOf[$0.rid] == tp }.count
+    }
+
+    private func groupCount(_ gid: Int) -> Int {
+        scoped.filter { $0.i("grp") == gid }.count
+    }
+
+    private func groupOf(_ r: Row) -> MailGroupDef? {
+        let g = r.i("grp")
+        return g == 0 ? nil : groupDefs.first { $0.id == g }
+    }
+
+    // 列表里长按邮件：退订这个发件人（确认后执行）
+    private func askUnsub(_ r: Row) {
+        let addr = r.s("from_addr").lowercased()
+        if let s = MailSubs.current(acct: 0).first(where: { $0.addr == addr }) {
+            if s.authBad { actionError = L10n.tr("这个发件人没有通过身份验证，可能是冒充的，建议标为垃圾邮件而不是退订。"); return }
+            subAsk = s
+        } else {
+            actionError = L10n.tr("这个发件人没有提供退订方式。")
+        }
+    }
+
+    private func unsubscribe(_ s: MailSubs.Sender) {
+        actionError = ""
+        notice = ""
+        busy = true
+        Task {
+            let r = await MailSubs.unsubscribeSender(s, archiveOld: MailSubs.archiveOld)
+            busy = false
+            if let u = r.open {
+                notice = L10n.tr("请在打开的网页上确认退订。")
+                _ = await UIApplication.shared.open(u)
+            } else if r.ok {
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                notice = L10n.tr(r.msg)
+            } else {
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                actionError = L10n.tr(r.msg)
+            }
+            reload()
+        }
     }
 
     // 一组邮件里可以放心归档的：星标和重要联系人的不动
@@ -563,6 +686,25 @@ struct MailView: View {
             }
             .padding(12)
             .background(Brand.mint.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var stillCard: some View {
+        Button { showSubs = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "bell.badge").fontSz(17, weight: .semibold).foregroundStyle(.orange)
+                    .frame(width: 36, height: 36)
+                    .background(Color.orange.opacity(0.16), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: L10n.f("{} 个发件人退订后还在发邮件", "\(stillN)")).fontSz(15, weight: .semibold).foregroundStyle(Brand.ink)
+                    Text("可以直接屏蔽").fontSz(12.5).foregroundStyle(Brand.sub)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right").fontSz(12, weight: .semibold).foregroundStyle(Brand.sub)
+            }
+            .padding(12)
+            .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -619,7 +761,8 @@ struct MailRow: View {
     let r: Row
     var tag: (name: String, color: Color)?
     var vip = false
-    var topic: MailTidy.Topic?  // 主题收纳：账单 / 物流 / 行程 / 验证码 / 会议
+    var topic: MailTidy.Topic?  // 内容分类：账单 / 物流 / 行程 / 验证码 / 会议 / 安全 / 金融 / 社交 / 开发
+    var group: MailGroupDef?    // 我的分组
     var trSubject: String?      // 自动翻译好的主题；有就显示译文并带一个小标记
     var trSummary: String?      // 自动翻译好的摘要
 
@@ -645,6 +788,16 @@ struct MailRow: View {
                     if let tp = topic {
                         Image(systemName: tp.icon).fontSz(11).foregroundStyle(Brand.sub)
                             .accessibilityLabel(Text(verbatim: L10n.tr(tp.title)))
+                    }
+                    if let g = group {
+                        HStack(spacing: 3) {
+                            Image(systemName: g.icon).fontSz(9.5)
+                            Text(verbatim: g.name).fontSz(10.5, weight: .medium).lineLimit(1).frame(maxWidth: 70)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .foregroundStyle(Brand.mint)
+                        .background(Brand.mint.opacity(0.13), in: Capsule())
                     }
                     Spacer(minLength: 6)
                     if let t = tag {
@@ -712,6 +865,7 @@ struct MailDetailView: View {
     @State private var showTrash = false
     @State private var showUnsub = false
     @State private var showJunk = false
+    @State private var showMove = false
     @State private var trConfig: TranslationSession.Configuration?
     @State private var tr: MailTr.Out?          // 译文（主题 + 正文）
     @State private var trFrom = ""              // 识别出的邮件语言；空 = 不需要翻译
@@ -719,7 +873,8 @@ struct MailDetailView: View {
     @State private var trBusy = false
     @State private var trNote = ""
 
-    private var unsub: Mail.UnsubTarget? { mail.flatMap { Mail.unsubTarget($0) } }
+    private var authBad: Bool { row?.i("authbad") == 1 }
+    private var unsub: Mail.UnsubTarget? { authBad ? nil : mail.flatMap { Mail.unsubTarget($0) } }
     private var isVIP: Bool { Mail.isVIP(row?.s("from_addr") ?? "") }
 
     private func toggleVIP() {
@@ -734,6 +889,7 @@ struct MailDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let r = row { header(r) }
                 if let r = row, !r.s("summary").isEmpty { summary(r) }
+                if authBad, !loading { authWarning }
                 Divider()
                 if loading {
                     HStack(spacing: 8) { ProgressView(); Text("正在读取邮件…").foregroundStyle(Brand.sub) }
@@ -789,6 +945,7 @@ struct MailDetailView: View {
                     Button { toggleVIP() } label: {
                         Label { Text(verbatim: L10n.tr(isVIP ? "移出重要联系人" : "设为重要联系人")) } icon: { Image(systemName: isVIP ? "person.crop.circle.badge.minus" : "person.crop.circle.badge.checkmark") }
                     }
+                    Button { showMove = true } label: { Label("移到分组…", systemImage: "folder") }
                     Button { UIPasteboard.general.string = row?.s("from_addr") ?? "" } label: { Label("复制发件人地址", systemImage: "doc.on.doc") }
                     if unsub != nil { Button { showUnsub = true } label: { Label("退订", systemImage: "bell.slash") } }
                     Button(role: .destructive) { showBlock = true } label: { Label("屏蔽此发件人", systemImage: "nosign") }
@@ -862,8 +1019,15 @@ struct MailDetailView: View {
             Button("移到垃圾邮件", role: .destructive) { act("junk", leave: true) }
             Button("取消", role: .cancel) {}
         }
+        .sheet(isPresented: $showMove) {
+            MailMoveSheet(ids: [id]) {
+                row = Mail.row(id)
+                onChange()
+            }
+        }
         .confirmationDialog("退订这个发件人？", isPresented: $showUnsub, titleVisibility: .visible) {
-            Button("退订") { unsubscribe() }
+            Button("退订") { unsubscribe(archiveOthers: false) }
+            Button("退订并归档他的其他邮件") { unsubscribe(archiveOthers: true) }
             Button("取消", role: .cancel) {}
         } message: {
             Text(verbatim: L10n.tr("会按邮件里的退订方式向发件人提出退订：") + (unsub?.https?.host ?? unsub?.mail ?? ""))
@@ -907,6 +1071,24 @@ struct MailDetailView: View {
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    // 发件人验证（DKIM / SPF / DMARC）没通过：可能是冒充的，不提供退订，建议直接当垃圾邮件处理
+    private var authWarning: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label { Text("这封邮件没有通过发件人验证，可能是冒充的。不要点里面的链接，也不要回复。") } icon: { Image(systemName: "exclamationmark.shield.fill").foregroundStyle(.orange) }
+                .fontSz(13.5)
+                .foregroundStyle(Brand.ink)
+            Button { showJunk = true } label: {
+                Label("标为垃圾邮件", systemImage: "xmark.bin").fontSz(14, weight: .medium)
+            }
+            .buttonStyle(.bordered)
+            .tint(.orange)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func summary(_ r: Row) -> some View {
@@ -963,6 +1145,10 @@ struct MailDetailView: View {
         let r = await Mail.fullBody(id)
         mail = r.mail
         error = r.error
+        if let m = r.mail {
+            MailSubs.learn(m, id: id)
+            row = Mail.row(id)
+        }
         loading = false
         // 打开读了，就标为已读
         if r.mail != nil, row?.i("unread") == 1 {
@@ -1024,13 +1210,19 @@ struct MailDetailView: View {
         }
     }
 
-    func unsubscribe() {
+    func unsubscribe(archiveOthers: Bool = false) {
         busy = true
         error = ""
         notice = ""
+        let addr = row?.s("from_addr") ?? ""
         Task {
             let r = await Mail.unsubscribe(id, parsed: mail)
+            if r.ok, archiveOthers {
+                let ids = MailSubs.otherIDs(addr: addr, except: id)
+                if !ids.isEmpty { _ = await Mail.actBatch(ids, "archive") }
+            }
             busy = false
+            onChange()
             if let u = r.open {
                 notice = L10n.tr("请在打开的网页上确认退订。")
                 _ = await UIApplication.shared.open(u)
