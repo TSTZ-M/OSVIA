@@ -8,6 +8,8 @@ struct ParsedMail {
     var unsubLink = ""                       // 正文里找到的退订链接（没有 List-Unsubscribe 头时用）
     var hasAttach = false                    // 有附件（解析到附件，或整封邮件的外层是 multipart/mixed）
     var linkWarn: [String] = []              // 显示的网址和实际指向的网址不一致的链接（"显示 → 实际"，最多 3 个）
+    var trackerN = 0                         // 邮件里的跟踪像素数（看不见的小图，一打开就告诉发件人你读了）
+    var trackerHosts: [String] = []          // 它们来自哪些网站（最多 3 个）
     func h(_ k: String) -> String { headers[k] ?? "" }
 }
 
@@ -167,6 +169,9 @@ enum MailMIME {
         m.text = tidy(t)
         m.unsubLink = unsubLink(htmls: allHtml, texts: texts)
         m.linkWarn = suspiciousLinks(htmls: allHtml)
+        let trk = trackers(htmls: allHtml)
+        m.trackerN = trk.count
+        m.trackerHosts = trk.hosts
         m.hasAttach = !m.attachments.isEmpty || m.h("content-type").lowercased().hasPrefix("multipart/mixed")
         return m
     }
@@ -192,6 +197,7 @@ enum MailMIME {
             return
         }
         let name = disp.params["filename"] ?? ct.params["name"] ?? ""
+        if disp.main != "attachment", ct.main.hasPrefix("image/"), h["content-id"] != nil { return }   // 正文里嵌的图（logo、配图）不算附件
         if disp.main == "attachment" || (!name.isEmpty && !ct.main.hasPrefix("text/")) || (!ct.main.hasPrefix("text/") && ct.main != "message/rfc822") {
             attachments.append(name.isEmpty ? ct.main : decodeHeader(name))
             return
@@ -315,6 +321,52 @@ enum MailMIME {
             }
         }
         return out
+    }
+
+    // MARK: 跟踪像素：邮件里 1×1 或隐藏的远程小图，或网址一看就是「打开统计」的图片。正文是纯文字显示，这些图从来不会被加载
+    static func trackers(htmls: [String]) -> (count: Int, hosts: [String]) {
+        guard let imgRe = try? NSRegularExpression(pattern: "<img\\b[^>]*>", options: [.caseInsensitive]),
+              let srcRe = try? NSRegularExpression(pattern: "\\bsrc\\s*=\\s*[\"']([^\"']+)[\"']", options: [.caseInsensitive]) else { return (0, []) }
+        var seen = Set<String>()
+        var hosts: [String] = []
+        for raw in htmls {
+            let html = String(raw.prefix(300_000))
+            let ns = html as NSString
+            for m in imgRe.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+                let tag = ns.substring(with: m.range)
+                let tn = tag as NSString
+                guard let sm = srcRe.firstMatch(in: tag, range: NSRange(location: 0, length: tn.length)) else { continue }
+                let src = Web.decodeEntities(tn.substring(with: sm.range(at: 1))).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard src.lowercased().hasPrefix("http"), let u = URL(string: src), let host = u.host?.lowercased() else { continue }
+                guard isTrackerImage(tag: tag.lowercased(), url: src.lowercased(), host: host) else { continue }
+                if seen.insert(src).inserted {
+                    let rd = regDomain(host)
+                    if !hosts.contains(rd), hosts.count < 3 { hosts.append(rd) }
+                }
+            }
+        }
+        return (seen.count, hosts)
+    }
+
+    private static let pixelHostLabels: Set<String> = ["pixel", "track", "tracking", "trk", "beacon", "open", "opens", "analytics", "metrics", "stats"]
+    private static let pixelPathHints = ["/track", "/pixel", "/beacon", "/open.", "/open/", "/open?", "/wf/open", "/e/o/", "open.gif", "/o.gif", "email_open", "emailopen", "/trk", "/impression", "/imp?"]
+
+    private static func isTrackerImage(tag: String, url: String, host: String) -> Bool {
+        func dim(_ name: String) -> Int? {
+            for pat in ["\\b\(name)\\s*=\\s*[\"']?(\\d+)", "(?<![a-z-])\(name)\\s*:\\s*(\\d+)px"] {
+                if let r = tag.range(of: pat, options: .regularExpression) {
+                    let digits = tag[r].filter { $0.isNumber }
+                    if let v = Int(digits) { return v }
+                }
+            }
+            return nil
+        }
+        if ["spacer", "blank.gif", "transparent", "clear.gif", "/shim."].contains(where: { url.contains($0) }) { return false }   // 排版用的透明占位图不算
+        if let w = dim("width"), w <= 2 { return true }
+        if let h = dim("height"), h <= 2 { return true }
+        if tag.contains("display:none") || tag.contains("display: none") || tag.contains("visibility:hidden") { return true }
+        if let first = host.split(separator: ".").first, pixelHostLabels.contains(String(first)) { return true }
+        return pixelPathHints.contains { url.contains($0) }
     }
 
     // MARK: HTML → 文字

@@ -1002,5 +1002,6 @@ AI 正在按内容分类 {} / {} ⇒ AI is sorting by content {} / {}
 上周 ⇒ Last week
 本月 ⇒ This month
 来自: ⇒ from:
+已拦截 {} 个跟踪像素。发件人看不到你是否打开过这封邮件。 ⇒ Blocked {} tracking pixel(s). The sender can’t tell whether you opened this email.
 """#
 }

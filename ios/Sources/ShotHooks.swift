@@ -861,7 +861,30 @@ enum ShotHooks {
             let alt = "From: a@x.com\r\nSubject: t\r\nContent-Type: multipart/alternative; boundary=\"b2\"\r\n\r\n--b2\r\nContent-Type: text/plain\r\n\r\nhi\r\n--b2--\r\n"
             let plain = "From: a@x.com\r\nSubject: t\r\n\r\nhi\r\n"
             let at1: Bool = MailMIME.parse(Data(mixed.utf8)).hasAttach && !MailMIME.parse(Data(alt.utf8)).hasAttach && !MailMIME.parse(Data(plain.utf8)).hasAttach
-            check("邮箱-附件标记", at1, "\(at1)")
+            let rel = "From: a@x.com\r\nSubject: t\r\nContent-Type: multipart/related; boundary=\"b3\"\r\n\r\n--b3\r\nContent-Type: text/html\r\n\r\n<p>hi</p>\r\n--b3\r\nContent-Type: image/png\r\nContent-ID: <logo>\r\nContent-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=\r\n--b3--\r\n"
+            let pdf = "From: a@x.com\r\nSubject: t\r\nContent-Type: multipart/mixed; boundary=\"b4\"\r\n\r\n--b4\r\nContent-Type: text/plain\r\n\r\nhi\r\n--b4\r\nContent-Type: application/pdf; name=\"a.pdf\"\r\nContent-Disposition: attachment; filename=\"a.pdf\"\r\n\r\nJVBERi0=\r\n--b4--\r\n"
+            let pRel = MailMIME.parse(Data(rel.utf8)), pPdf = MailMIME.parse(Data(pdf.utf8))
+            let at2: Bool = !pRel.hasAttach && pRel.attachments.isEmpty && pPdf.hasAttach && pPdf.attachments == ["a.pdf"]
+            check("邮箱-附件标记", at1 && at2, "\(at1)/\(at2)")
+        }
+
+        // 跟踪像素：1×1 / 隐藏 / 一看就是打开统计的远程图；普通图片和占位图不算
+        do {
+            let th1 = "<p>hi</p><img src=\"https://track.example.com/a.gif\" width=\"1\" height=\"1\"><img src=\"https://cdn.example.com/logo.png\" width=\"200\">"
+            let th2 = "<img src='https://list-manage.com/track/open.php?u=1&id=2'><img style=\"display:none\" src=\"https://x.example.net/p.png\">"
+            let th3 = "<img src=\"https://cdn.example.com/spacer.gif\" width=\"1\" height=\"1\"><img src=\"cid:logo\" width=\"1\"><img src=\"https://cdn.example.com/hero.jpg\" style=\"line-height:1px;max-width:600px\">"
+            let tr1 = MailMIME.trackers(htmls: [th1])
+            let tr2 = MailMIME.trackers(htmls: [th2])
+            let tr3 = MailMIME.trackers(htmls: [th3, ""])
+            let tr4 = MailMIME.trackers(htmls: [th1, th2])
+            let tk1: Bool = tr1.count == 1 && tr1.hosts == ["example.com"]
+            let tk2: Bool = tr2.count == 2 && tr2.hosts.contains("list-manage.com") && tr2.hosts.contains("example.net")
+            let tk3: Bool = tr3.count == 0 && tr3.hosts.isEmpty
+            let tk4: Bool = tr4.count == 3 && MailMIME.trackers(htmls: []).count == 0
+            let tkMail = "From: a@x.com\r\nSubject: t\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + th1 + "\r\n"
+            let tkParsed = MailMIME.parse(Data(tkMail.utf8))
+            let tk5: Bool = tkParsed.trackerN == 1 && tkParsed.trackerHosts == ["example.com"]
+            check("邮箱-跟踪像素", tk1 && tk2 && tk3 && tk4 && tk5, "\(tk1)/\(tk2)/\(tk3)/\(tk4)/\(tk5) \(tr1)|\(tr2)|\(tr3)")
         }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
