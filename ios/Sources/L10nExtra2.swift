@@ -1003,5 +1003,13 @@ AI 正在按内容分类 {} / {} ⇒ AI is sorting by content {} / {}
 本月 ⇒ This month
 来自: ⇒ from:
 已拦截 {} 个跟踪像素。发件人看不到你是否打开过这封邮件。 ⇒ Blocked {} tracking pixel(s). The sender can’t tell whether you opened this email.
+不处理 ⇒ Do nothing
+不发通知 ⇒ No notifications
+自动标为已读 ⇒ Mark as read automatically
+标为已读并归档 ⇒ Mark as read and archive
+新邮件 ⇒ New mail
+新邮件自动处理 ⇒ Handle new mail
+自动已读 ⇒ Auto-read
+只处理之后新来的邮件。星标邮件、重要联系人的来信永远不会被自动处理；「紧急」「待回复」的邮件也不会被标已读或归档，照常通知。归档的邮件在邮箱的归档文件夹里。需要先在邮箱账号里打开「自动处理」。 ⇒ Only applies to mail that arrives from now on. Starred mail and mail from important contacts is never handled automatically, and “Urgent” and “Needs reply” mail is never marked read or archived — you’ll still be notified. Archived mail is in your mailbox’s Archive folder. Turn on “Auto-process” in the mail account first.
 """#
 }

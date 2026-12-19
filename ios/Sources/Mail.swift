@@ -384,8 +384,48 @@ enum Mail {
     }
 
     // 自动规则：订阅类标已读并归到「OSVIA-Newsletters」；紧急和待回复的发通知。全部记录在日志里。
-    private static func applyRules(_ a: Row, _ items: [Item], _ validity: Int) async {
+    private static func applyRules(_ a: Row, _ allItems: [Item], _ validity: Int) async {
         let acct = a.i("id")
+        var items = allItems
+        // 分组自己的规则（用户在分组里设的）：标已读 / 归档 / 不发通知。星标、重要联系人、紧急和待回复的不动
+        var muted = Set<Int>()
+        let ruled = MailGroups.all().filter { !$0.rule.isEmpty }
+        if !ruled.isEmpty {
+            var grpOf: [Int: Int] = [:]
+            for r in DB.shared.rows("SELECT uid, grp FROM mail_triage WHERE acct=? AND validity=? AND grp<>0", [acct, validity]) { grpOf[r.i("uid")] = r.i("grp") }
+            var toRead: [Item] = []
+            var toArchive: [Item] = []
+            for it in items {
+                guard let gid = grpOf[it.m.uid], let g = ruled.first(where: { $0.id == gid }) else { continue }
+                let vip = isVIP(MailMIME.address(it.p.h("from")).addr)
+                if MailGroups.silenced(rule: g.rule, vip: vip) { muted.insert(it.m.uid) }
+                switch MailGroups.action(rule: g.rule, cat: it.cat, flagged: it.m.flagged, vip: vip) {
+                case .read: if !it.m.seen { toRead.append(it) }
+                case .archive: toArchive.append(it)
+                case .none: break
+                }
+            }
+            if !toRead.isEmpty || !toArchive.isEmpty {
+                do {
+                    try await session(a) { c in
+                        var dest = ""
+                        if !toArchive.isEmpty { dest = try await folder("archive", c) }
+                        for it in toRead { try await c.addFlag(uid: it.m.uid, "\\Seen") }
+                        for it in toArchive {
+                            try await c.addFlag(uid: it.m.uid, "\\Seen")
+                            try await c.move(uid: it.m.uid, to: dest)
+                        }
+                    }
+                    for it in toRead { DB.shared.run("UPDATE mail_triage SET unread=0 WHERE acct=? AND validity=? AND uid=?", [acct, validity, it.m.uid]) }
+                    for it in toArchive { DB.shared.run("DELETE FROM mail_triage WHERE acct=? AND validity=? AND uid=?", [acct, validity, it.m.uid]) }
+                    let gone = Set(toArchive.map { $0.m.uid })
+                    items = items.filter { !gone.contains($0.m.uid) }
+                    log(acct, "按分组的自动规则：\(toRead.count) 封标为已读，\(toArchive.count) 封归档")
+                } catch {
+                    log(acct, "分组自动处理失败：" + message(error))
+                }
+            }
+        }
         // 「以后自动归档」的发件人：标为已读并归档（星标、重要联系人、紧急和待回复的不动；订阅类走下面的订阅规则）
         let autoSet = Set(autoArchive)
         var mine: [Item] = []
@@ -433,7 +473,7 @@ enum Mail {
                 log(acct, "自动归档失败：" + message(error))
             }
         }
-        let important = items.filter { ($0.cat == "urgent" || $0.cat == "reply") && !$0.m.seen && Date().timeIntervalSince($0.m.date) < 86_400 }
+        let important = items.filter { ($0.cat == "urgent" || $0.cat == "reply") && !$0.m.seen && !muted.contains($0.m.uid) && Date().timeIntervalSince($0.m.date) < 86_400 }
         for it in important.prefix(3) {
             let f = MailMIME.address(it.p.h("from"))
             Sys.notify(id: "mail.\(acct).\(it.m.uid)", title: (it.cat == "urgent" ? "紧急邮件 · " : "待回复 · ") + (f.name.isEmpty ? f.addr : f.name),

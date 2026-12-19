@@ -886,6 +886,29 @@ enum ShotHooks {
             let tk5: Bool = tkParsed.trackerN == 1 && tkParsed.trackerHosts == ["example.com"]
             check("邮箱-跟踪像素", tk1 && tk2 && tk3 && tk4 && tk5, "\(tk1)/\(tk2)/\(tk3)/\(tk4)/\(tk5) \(tr1)|\(tr2)|\(tr3)")
         }
+
+        // 分组自动处理：安全底线（星标 / 重要联系人 / 紧急 / 待回复不动）与存取
+        do {
+            let gr1: Bool = MailGroups.action(rule: "read", cat: "info", flagged: false, vip: false) == .read
+                && MailGroups.action(rule: "archive", cat: "notice", flagged: false, vip: false) == .archive
+                && MailGroups.action(rule: "", cat: "info", flagged: false, vip: false) == .none
+                && MailGroups.action(rule: "mute", cat: "info", flagged: false, vip: false) == .none
+            let gr2: Bool = MailGroups.action(rule: "archive", cat: "info", flagged: true, vip: false) == .none
+                && MailGroups.action(rule: "archive", cat: "info", flagged: false, vip: true) == .none
+                && MailGroups.action(rule: "read", cat: "urgent", flagged: false, vip: false) == .none
+                && MailGroups.action(rule: "read", cat: "reply", flagged: false, vip: false) == .none
+            let gr3: Bool = MailGroups.silenced(rule: "mute", vip: false) && !MailGroups.silenced(rule: "mute", vip: true)
+                && !MailGroups.silenced(rule: "read", vip: false) && !MailGroups.silenced(rule: "", vip: false)
+            let grID = MailGroups.save(MailGroupDef(id: 0, name: "自测规则组", icon: "folder", kws: ["自测规则词"], senders: [], hint: "", rule: "archive"))
+            let grLoaded: MailGroupDef? = MailGroups.all().first { $0.id == grID }
+            var grEdit = grLoaded ?? MailGroupDef(id: 0, name: "", icon: "folder", kws: [], senders: [], hint: "")
+            grEdit.rule = "不存在的值"
+            MailGroups.save(grEdit)
+            let grAfter: MailGroupDef? = MailGroups.all().first { $0.id == grID }
+            let gr4: Bool = grLoaded?.rule == "archive" && grAfter?.rule == "" && MailGroups.cleanRule("mute") == "mute" && MailGroups.ruleName("read") == "自动已读"
+            MailGroups.remove(grID)
+            check("邮箱-分组自动处理", gr1 && gr2 && gr3 && gr4, "\(gr1)/\(gr2)/\(gr3)/\(gr4)")
+        }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok

@@ -72,6 +72,7 @@ final class DB {
         exec("ALTER TABLE mail_triage ADD COLUMN grp_src TEXT DEFAULT ''")
         exec("ALTER TABLE mail_triage ADD COLUMN body_link TEXT DEFAULT ''")
         exec("ALTER TABLE mail_triage ADD COLUMN att INTEGER DEFAULT 0")
+        exec("ALTER TABLE mail_group ADD COLUMN rule TEXT DEFAULT ''")
         exec("ALTER TABLE msg ADD COLUMN conv INTEGER DEFAULT 0")
         exec("ALTER TABLE msg ADD COLUMN files TEXT DEFAULT ''")
         exec("ALTER TABLE msg ADD COLUMN meta TEXT DEFAULT ''")

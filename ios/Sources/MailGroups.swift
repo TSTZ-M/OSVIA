@@ -9,6 +9,7 @@ struct MailGroupDef: Identifiable, Hashable {
     var kws: [String]          // 关键词：邮件主题、发件人名字或正文开头里出现任意一个就归入
     var senders: [String]      // 发件人：完整地址（a@b.com）或域名（@b.com，含子域名）
     var hint: String           // 一句话描述，给 AI 判断用
+    var rule = ""              // 新邮件自动处理：空 = 不处理；mute = 不发通知；read = 自动标已读；archive = 标已读并归档
 }
 
 // 一次要整理的几封邮件（弹出选分组的页面用）
@@ -86,9 +87,34 @@ enum MailGroups {
     static func all() -> [MailGroupDef] {
         DB.shared.rows("SELECT * FROM mail_group ORDER BY pos, id").map { r in
             MailGroupDef(id: r.i("id"), name: r.s("name"), icon: r.s("icon").isEmpty ? "folder" : r.s("icon"),
-                         kws: items(r.s("kws")), senders: items(r.s("senders")), hint: r.s("hint"))
+                         kws: items(r.s("kws")), senders: items(r.s("senders")), hint: r.s("hint"), rule: cleanRule(r.s("rule")))
         }
     }
+
+    // MARK: 新邮件自动处理（在分组里设置）
+    // 安全底线：星标邮件、重要联系人的来信、「紧急」和「待回复」的邮件永远不会被自动标已读或归档；重要联系人的来信也不会被静音
+    enum RuleAction { case none, read, archive }
+
+    nonisolated static let rules = ["", "mute", "read", "archive"]
+
+    nonisolated static func cleanRule(_ s: String) -> String { rules.contains(s) ? s : "" }
+
+    nonisolated static func ruleName(_ rule: String) -> String {
+        switch rule {
+        case "mute": return "不发通知"
+        case "read": return "自动已读"
+        case "archive": return "自动归档"
+        default: return ""
+        }
+    }
+
+    nonisolated static func action(rule: String, cat: String, flagged: Bool, vip: Bool) -> RuleAction {
+        guard rule == "read" || rule == "archive" else { return .none }
+        if flagged || vip || cat == "urgent" || cat == "reply" || cat == "blocked" { return .none }
+        return rule == "archive" ? .archive : .read
+    }
+
+    nonisolated static func silenced(rule: String, vip: Bool) -> Bool { rule == "mute" && !vip }
 
     static func counts() -> [Int: Int] {
         var m: [Int: Int] = [:]
@@ -106,13 +132,14 @@ enum MailGroups {
         let senders = cleanSenders(g.senders).joined(separator: "\n")
         let hint = String(g.hint.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
         let icon = g.icon.isEmpty ? "folder" : g.icon
+        let rule = cleanRule(g.rule)
         if g.id > 0 {
-            DB.shared.run("UPDATE mail_group SET name=?, icon=?, kws=?, senders=?, hint=? WHERE id=?", [name, icon, kws, senders, hint, g.id])
+            DB.shared.run("UPDATE mail_group SET name=?, icon=?, kws=?, senders=?, hint=?, rule=? WHERE id=?", [name, icon, kws, senders, hint, rule, g.id])
             return g.id
         }
         let pos = (DB.shared.rows("SELECT MAX(pos) AS m FROM mail_group").first?.i("m") ?? 0) + 1
-        return Int(DB.shared.run("INSERT INTO mail_group(name,icon,kws,senders,hint,pos,ts) VALUES(?,?,?,?,?,?,?)",
-                                 [name, icon, kws, senders, hint, pos, Date().timeIntervalSince1970]))
+        return Int(DB.shared.run("INSERT INTO mail_group(name,icon,kws,senders,hint,pos,ts,rule) VALUES(?,?,?,?,?,?,?,?)",
+                                 [name, icon, kws, senders, hint, pos, Date().timeIntervalSince1970, rule]))
     }
 
     @discardableResult

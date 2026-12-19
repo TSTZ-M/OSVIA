@@ -152,7 +152,10 @@ struct MailGroupsView: View {
         if !g.senders.isEmpty { parts.append(L10n.f("{} 个发件人", "\(g.senders.count)")) }
         if !g.kws.isEmpty { parts.append(L10n.f("{} 个关键词", "\(g.kws.count)")) }
         if !g.hint.isEmpty { parts.append(L10n.tr("AI 描述")) }
-        return parts.isEmpty ? L10n.tr("还没有规则") : parts.joined(separator: " · ")
+        var s = parts.isEmpty ? L10n.tr("还没有规则") : parts.joined(separator: " · ")
+        let rn = MailGroups.ruleName(g.rule)
+        if !rn.isEmpty { s += " · " + L10n.tr(rn) }
+        return s
     }
 
     private func refresh() {
@@ -197,6 +200,7 @@ struct MailGroupEditor: View {
     @State private var kws = ""
     @State private var senders = ""
     @State private var hint = ""
+    @State private var rule = ""
     @State private var loaded = false
 
     private var canSave: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -250,6 +254,20 @@ struct MailGroupEditor: View {
                 } footer: {
                     Text("规则没命中的邮件，AI 会按这句话判断。留空就只用上面的规则。")
                 }
+                Section {
+                    Picker("新邮件自动处理", selection: $rule) {
+                        Text("不处理").tag("")
+                        Text("不发通知").tag("mute")
+                        Text("自动标为已读").tag("read")
+                        Text("标为已读并归档").tag("archive")
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("新邮件")
+                } footer: {
+                    Text("只处理之后新来的邮件。星标邮件、重要联系人的来信永远不会被自动处理；「紧急」「待回复」的邮件也不会被标已读或归档，照常通知。归档的邮件在邮箱的归档文件夹里。需要先在邮箱账号里打开「自动处理」。")
+                }
             }
             .navigationTitle(group.id == 0 ? "新建分组" : "编辑分组")
             .navigationBarTitleDisplayMode(.inline)
@@ -265,6 +283,7 @@ struct MailGroupEditor: View {
                 kws = group.kws.joined(separator: "、")
                 senders = group.senders.joined(separator: "\n")
                 hint = group.hint
+                rule = group.rule
             }
         }
         .presentationDetents([.large])
@@ -277,6 +296,7 @@ struct MailGroupEditor: View {
         g.kws = MailGroups.items(kws)
         g.senders = MailGroups.items(senders)
         g.hint = hint
+        g.rule = rule
         MailGroups.save(g)
         let n = MailGroups.applyRules()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
