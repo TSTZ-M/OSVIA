@@ -942,6 +942,7 @@ enum Mail {
             trace.end(sid)
             var t = untrusted + "发件人：\(m.h("from"))\n收件人：\(m.h("to"))\n主题：\(m.h("subject"))\n时间：\(m.h("date"))\n"
             if !m.attachments.isEmpty { t += "附件：\(m.attachments.prefix(8).joined(separator: "、"))\n" }
+            if m.trackerN > 0 { t += "跟踪像素：\(m.trackerN) 个（OSVIA 不加载邮件里的远程图片，已自动拦截）\n" }
             t += "\n" + String(m.text.prefix(4000))
             return ToolResult(text: t)
 

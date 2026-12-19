@@ -946,6 +946,7 @@ struct MailDetailView: View {
                 if let r = row, !r.s("summary").isEmpty { summary(r) }
                 if authBad, !loading { authWarning }
                 if let lw = mail?.linkWarn, !lw.isEmpty, !loading { linkWarning(lw) }
+                if let m = mail, m.trackerN > 0, !loading { trackerNote(m) }
                 Divider()
                 if loading {
                     HStack(spacing: 8) { ProgressView(); Text("正在读取邮件…").foregroundStyle(Brand.sub) }
@@ -1161,6 +1162,23 @@ struct MailDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.yellow.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    // 邮件里藏了跟踪像素：别的邮箱 app 一打开就会通知发件人「你读了」，这里正文是纯文字，图片从来不加载，所以只是告诉你拦下了几个
+    private func trackerNote(_ m: ParsedMail) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label { Text(verbatim: L10n.f("已拦截 {} 个跟踪像素。发件人看不到你是否打开过这封邮件。", "\(m.trackerN)")) } icon: { Image(systemName: "checkmark.shield.fill").foregroundStyle(Brand.mint) }
+                .fontSz(13.5)
+                .foregroundStyle(Brand.ink)
+            if !m.trackerHosts.isEmpty {
+                Text(verbatim: m.trackerHosts.joined(separator: "、")).fontSz(12.5).foregroundStyle(Brand.sub)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.mint.opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private func summary(_ r: Row) -> some View {
