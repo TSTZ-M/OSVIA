@@ -456,7 +456,7 @@ enum MailBuilder {
         return f.string(from: Date())
     }
 
-    static func build(from: String, fromName: String, to: [String], cc: [String] = [], subject: String, body: String, inReplyTo: String = "", references: String = "") -> Data {
+    static func build(from: String, fromName: String, to: [String], cc: [String] = [], subject: String, body: String, inReplyTo: String = "", references: String = "", messageID: String = "") -> Data {
         let domain = from.split(separator: "@").last.map(String.init) ?? "osvia.local"
         var h: [String] = []
         let name = fromName.isEmpty ? "" : (fromName.allSatisfy { $0.isASCII } ? "\"\(fromName.replacingOccurrences(of: "\"", with: ""))\" " : encWord(fromName) + " ")
@@ -465,7 +465,7 @@ enum MailBuilder {
         if !cc.isEmpty { h.append("Cc: " + cc.joined(separator: ", ")) }
         h.append("Subject: " + encWord(subject.replacingOccurrences(of: "\n", with: " ")))
         h.append("Date: " + rfc5322Date())
-        h.append("Message-ID: <\(UUID().uuidString.lowercased())@\(domain)>")
+        h.append("Message-ID: " + (messageID.isEmpty ? "<\(UUID().uuidString.lowercased())@\(domain)>" : messageID))
         if !inReplyTo.isEmpty { h.append("In-Reply-To: " + inReplyTo) }
         let refs = [references, inReplyTo].filter { !$0.isEmpty }.joined(separator: " ")
         if !refs.isEmpty { h.append("References: " + refs) }

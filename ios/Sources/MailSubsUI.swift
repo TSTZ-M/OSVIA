@@ -26,6 +26,7 @@ struct MailSubsView: View {
     private var pending: [MailSubs.Sender] { list.filter { $0.state != "done" } }
     private var still: [MailSubs.Sender] { list.filter { $0.state == "done" && $0.still > 0 } }
     private var pickable: [MailSubs.Sender] { pending.filter { !$0.authBad } }
+    private var never: [MailSubs.Sender] { pickable.filter { $0.neverRead } }
     private var chosen: [MailSubs.Sender] { pending.filter { sel.contains($0.addr) && !$0.authBad } }
 
     var body: some View {
@@ -103,8 +104,19 @@ struct MailSubsView: View {
         .toolbar {
             if !pickable.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(sel.count >= pickable.count ? "取消全选" : "全选") {
-                        sel = sel.count >= pickable.count ? [] : Set(pickable.map { $0.addr })
+                    Menu {
+                        Button(sel.count >= pickable.count ? "取消全选" : "全选") {
+                            sel = sel.count >= pickable.count ? [] : Set(pickable.map { $0.addr })
+                        }
+                        if !never.isEmpty {
+                            Button {
+                                sel = Set(never.map { $0.addr })
+                            } label: {
+                                Label { Text(verbatim: L10n.f("选中从没读过的（{}）", "\(never.count)")) } icon: { Image(systemName: "envelope.badge") }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "checklist").accessibilityLabel(Text("选择"))
                     }
                     .disabled(busy)
                 }
@@ -188,6 +200,8 @@ struct MailSubsView: View {
                     if s.unread > 0 { Text(verbatim: L10n.f("{} 未读", "\(s.unread)")).fontSz(12).foregroundStyle(Brand.sub) }
                     if s.authBad {
                         badge(L10n.tr("身份验证未通过"), .orange)
+                    } else if s.neverRead {
+                        badge(L10n.tr("从没读过"), .orange)
                     } else if s.state == "web" {
                         badge(L10n.tr("等你网页确认"), .teal)
                     } else {

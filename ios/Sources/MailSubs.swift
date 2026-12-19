@@ -24,6 +24,8 @@ enum MailSubs {
         var authBad: Bool          // 发件人验证没通过（可能是钓鱼或垃圾邮件）
         var method = "none"        // oneclick / mail / web / none
         var id: String { addr }
+        // 收到至少 3 封，一封都没读过：多半是你根本不看的订阅
+        var neverRead: Bool { ids.count >= 3 && unread >= ids.count }
     }
 
     // MARK: 退订记录

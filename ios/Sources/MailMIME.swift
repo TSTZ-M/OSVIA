@@ -6,6 +6,7 @@ struct ParsedMail {
     var text = ""
     var attachments: [String] = []
     var unsubLink = ""                       // 正文里找到的退订链接（没有 List-Unsubscribe 头时用）
+    var linkWarn: [String] = []              // 显示的网址和实际指向的网址不一致的链接（"显示 → 实际"，最多 3 个）
     func h(_ k: String) -> String { headers[k] ?? "" }
 }
 
@@ -164,6 +165,7 @@ enum MailMIME {
         if t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { t = htmls.map { htmlToText($0) }.joined(separator: "\n\n") }
         m.text = tidy(t)
         m.unsubLink = unsubLink(htmls: allHtml, texts: texts)
+        m.linkWarn = suspiciousLinks(htmls: allHtml)
         return m
     }
 
@@ -265,6 +267,52 @@ enum MailMIME {
             }
         }
         return ""
+    }
+
+    // MARK: 可疑链接：链接上显示的是一个网址，点开却是另一个网站（钓鱼邮件常见手法）
+    // 只在「显示文字本身是网址」时才判断，营销邮件的「点击这里」「立即购买」不算；常见的邮件投递 / 点击追踪域名放行
+    private static let twoLevelTLD: Set<String> = ["co.uk", "org.uk", "ac.uk", "com.cn", "net.cn", "org.cn", "gov.cn", "edu.cn", "com.hk", "com.tw", "com.au", "co.jp", "com.br", "co.in", "co.kr", "com.sg", "co.nz", "com.mx", "com.tr"]
+    private static let trackerDomains: Set<String> = ["mailchimp.com", "list-manage.com", "mcsv.net", "sendgrid.net", "mandrillapp.com", "mailgun.org", "hubspot.com", "hs-sites.com", "constantcontact.com", "rs6.net", "sparkpostmail.com", "awstrack.me", "amazonses.com", "google.com", "t.co", "bit.ly", "ow.ly", "tinyurl.com", "klclick.com", "klaviyomail.com", "sendinblue.com", "brevo.com", "exacttarget.com", "salesforce.com", "marketo.com", "mktoweb.com", "createsend.com", "campaign-archive.com", "substack.com", "beehiiv.com", "convertkit-mail.com", "customer.io", "braze.com", "iterable.com", "returnpath.net", "mailjet.com", "mlsend.com", "cmail19.com", "cmail20.com"]
+
+    nonisolated static func regDomain(_ host: String) -> String {
+        let labels = host.lowercased().split(separator: ".").map(String.init)
+        guard labels.count >= 2 else { return host.lowercased() }
+        let last2 = labels.suffix(2).joined(separator: ".")
+        if labels.count >= 3, twoLevelTLD.contains(last2) { return labels.suffix(3).joined(separator: ".") }
+        return last2
+    }
+
+    // 链接文字像网址时取出它的域名，否则返回 nil
+    nonisolated static func shownHost(_ label: String) -> String? {
+        let t = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, t.count <= 120, !t.contains(" "), !t.contains("\n") else { return nil }
+        guard t.range(of: "^(https?://)?([a-z0-9][a-z0-9-]*\\.)+[a-z]{2,}(:[0-9]+)?([/?#]\\S*)?$", options: [.regularExpression, .caseInsensitive]) != nil else { return nil }
+        var h = t.lowercased()
+        for p in ["https://", "http://"] where h.hasPrefix(p) { h = String(h.dropFirst(p.count)) }
+        if let e = h.firstIndex(where: { "/?#:".contains($0) }) { h = String(h[..<e]) }
+        return h.isEmpty ? nil : h
+    }
+
+    static func suspiciousLinks(htmls: [String]) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: "<a\\s[^>]*?href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>([\\s\\S]*?)</a>", options: [.caseInsensitive]) else { return [] }
+        var out: [String] = []
+        for raw in htmls {
+            let html = String(raw.prefix(200_000))
+            let ns = html as NSString
+            for m in re.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+                let href = Web.decodeEntities(ns.substring(with: m.range(at: 1))).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard href.lowercased().hasPrefix("http"), let u = URL(string: href), let host = u.host?.lowercased() else { continue }
+                let label = htmlToText(ns.substring(with: m.range(at: 2)))
+                guard let shown = shownHost(label) else { continue }
+                let rs = regDomain(shown)
+                let rh = regDomain(host)
+                if rs == rh || trackerDomains.contains(rh) { continue }
+                let item = shown + " → " + host
+                if !out.contains(item) { out.append(item) }
+                if out.count >= 3 { return out }
+            }
+        }
+        return out
     }
 
     // MARK: HTML → 文字

@@ -47,6 +47,8 @@ struct MailView: View {
     @State private var topicOf: [Int: MailTidy.Topic] = [:]   // 主题收纳：邮件 id → 主题
     @State private var tidy: [MailTidy.Suggestion] = []        // 整理建议
     @State private var stillN = 0                              // 退订后仍在发送的发件人数
+    @State private var followN = 0                             // 超过期限还没收到回复的邮件数
+    @State private var showFollow = false
     @State private var bulk: MailBulkAsk?                      // 等用户确认的批量归档
     @State private var snoozeRow: Row?
     @State private var trSubs: [Int: String] = [:]          // 已翻译的主题（邮件 id → 译文）
@@ -139,6 +141,7 @@ struct MailView: View {
                             Button { selecting = true; sel = [] } label: { Label("选择邮件", systemImage: "checkmark.circle") }
                             Button { showTidy = true } label: { Label("整理邮箱", systemImage: "sparkles") }
                             Button { showSubs = true } label: { Label("订阅管理", systemImage: "bell.slash") }
+                            Button { showFollow = true } label: { Label("等待回复", systemImage: "clock.arrow.circlepath") }
                             Button { showGroups = true } label: { Label("邮件分组", systemImage: "folder") }
                             Button { markAllRead() } label: { Label("全部标为已读", systemImage: "envelope.open") }
                                 .disabled(!shown.contains { $0.i("unread") == 1 })
@@ -187,6 +190,7 @@ struct MailView: View {
         .navigationDestination(isPresented: $showSenders) { MailSendersView() }
         .navigationDestination(isPresented: $showSubs) { MailSubsView(acct: acct, onChange: reload) }
         .navigationDestination(isPresented: $showGroups) { MailGroupsView(onChange: reload) }
+        .navigationDestination(isPresented: $showFollow) { MailFollowView(onChange: reload) }
         .confirmationDialog(L10n.f("退订 {}？", subAsk.map { $0.name.isEmpty ? $0.addr : $0.name } ?? ""),
                             isPresented: Binding(get: { subAsk != nil }, set: { if !$0 { subAsk = nil } }), titleVisibility: .visible) {
             Button("退订") {
@@ -323,6 +327,11 @@ struct MailView: View {
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
                 if !tidy.isEmpty && filter == 0 && query.trimmingCharacters(in: .whitespaces).isEmpty && !selecting {
                     tidyCard
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+                        .listRowBackground(Color.clear)
+                }
+                if followN > 0 && filter == 0 && query.trimmingCharacters(in: .whitespaces).isEmpty && !selecting {
+                    followCard
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
                         .listRowBackground(Color.clear)
                 }
@@ -612,6 +621,8 @@ struct MailView: View {
     private func refreshTidy() {
         tidy = MailTidy.suggestions(Mail.tidyRows(acct: acct), vips: Set(Mail.vips))
         stillN = MailSubs.current(acct: acct).filter { $0.state == "done" && $0.still > 0 }.count
+        MailFollow.check()
+        followN = MailFollow.overdueCount()
     }
 
     private func topicCount(_ tp: MailTidy.Topic) -> Int {
@@ -680,6 +691,25 @@ struct MailView: View {
                     Text(verbatim: L10n.f("可以整理 {} 封邮件", "\(MailTidy.total(tidy))")).fontSz(15, weight: .semibold).foregroundStyle(Brand.ink)
                     Text(verbatim: tidy.prefix(3).map { $0.shortLabel + " " + "\($0.ids.count)" }.joined(separator: " · "))
                         .fontSz(12.5).foregroundStyle(Brand.sub).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right").fontSz(12, weight: .semibold).foregroundStyle(Brand.sub)
+            }
+            .padding(12)
+            .background(Brand.mint.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var followCard: some View {
+        Button { showFollow = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "clock.arrow.circlepath").fontSz(17, weight: .semibold).foregroundStyle(Brand.mint)
+                    .frame(width: 36, height: 36)
+                    .background(Brand.mint.opacity(0.16), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: L10n.f("{} 封邮件还没收到回复", "\(followN)")).fontSz(15, weight: .semibold).foregroundStyle(Brand.ink)
+                    Text("已超过你设的提醒时间").fontSz(12.5).foregroundStyle(Brand.sub)
                 }
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.right").fontSz(12, weight: .semibold).foregroundStyle(Brand.sub)
@@ -890,6 +920,7 @@ struct MailDetailView: View {
                 if let r = row { header(r) }
                 if let r = row, !r.s("summary").isEmpty { summary(r) }
                 if authBad, !loading { authWarning }
+                if let lw = mail?.linkWarn, !lw.isEmpty, !loading { linkWarning(lw) }
                 Divider()
                 if loading {
                     HStack(spacing: 8) { ProgressView(); Text("正在读取邮件…").foregroundStyle(Brand.sub) }
@@ -1091,6 +1122,22 @@ struct MailDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
+    // 链接上显示的网址和实际指向的网站不一样（钓鱼邮件常见手法）。正文是纯文字显示，看不到链接指向哪，所以在这里列出来
+    private func linkWarning(_ items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label { Text("邮件里有链接显示的网址和实际打开的网站不一样。点之前先确认是不是你要去的地方。") } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow) }
+                .fontSz(13.5)
+                .foregroundStyle(Brand.ink)
+            ForEach(items, id: \.self) { t in
+                Text(verbatim: t).fontSz(12.5).foregroundStyle(Brand.sub).textSelection(.enabled)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.yellow.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
     private func summary(_ r: Row) -> some View {
         let cat = r.s("cat")
         let tint: Color = cat == "urgent" ? .orange : Brand.mint
@@ -1268,6 +1315,7 @@ struct MailComposeView: View {
     @State private var pvText = ""
     @State private var pvBusy = false
     @State private var pvNote = ""
+    @State private var followDays = 0                 // 没回复时提醒：0 不提醒
 
     private var isReply: Bool { mode == .reply || mode == .replyAll }
 
@@ -1401,6 +1449,15 @@ struct MailComposeView: View {
                         Text(verbatim: "-- \n" + signature).font(.footnote).foregroundStyle(Brand.sub)
                     }
                 }
+                Section {
+                    Picker(selection: $followDays) {
+                        ForEach(MailFollow.options, id: \.days) { o in Text(verbatim: L10n.tr(o.title)).tag(o.days) }
+                    } label: {
+                        Label("没回复时提醒我", systemImage: "bell.badge")
+                    }
+                } footer: {
+                    Text(followDays > 0 ? "到期还没收到回复，会用系统通知提醒你；收到回复就自动取消。" : "发出去的邮件一直没人回，可以让 OSVIA 帮你盯着。")
+                }
                 if mode == .forward {
                     Section {
                         Text("转发只包含原邮件的文字内容，不带附件。").font(.footnote).foregroundStyle(Brand.sub)
@@ -1496,7 +1553,8 @@ struct MailComposeView: View {
         let body = finalBody
         Task {
             let e = await Mail.send(account: a, to: recipients, cc: ccList, bcc: bccList, subject: subject, body: body,
-                                    inReplyTo: isReply ? row.s("msgid") : "", refs: isReply ? row.s("refs") : "")
+                                    inReplyTo: isReply ? row.s("msgid") : "", refs: isReply ? row.s("refs") : "",
+                                    followDays: followDays)
             sending = false
             if e.isEmpty {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)

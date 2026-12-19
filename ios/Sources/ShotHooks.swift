@@ -703,8 +703,28 @@ enum ShotHooks {
             let sb2c: Bool = sbList.first?.method == "mail"
             let sb2: Bool = sb2a && sb2b && sb2c
             let sb3: Bool = sbList.last?.method == "web"
+            var spRows: [Row] = []
+            for i in 7...9 {
+                var r = srow(i, "spam@g.com", days: Double(i - 6), unsub: "<mailto:u@g.com>")
+                r["unread"] = Int64(1)
+                spRows.append(r)
+            }
+            let spList = MailSubs.senders(spRows, vips: [], now: now)
+            let sb4: Bool = spList.first?.neverRead == true && sbList.first?.neverRead == false
             let sbDesc: String = sbList.map { $0.addr + ":" + $0.method }.joined(separator: ",")
-            check("邮箱-订阅管理", sb1 && sb2 && sb3, sbDesc)
+            check("邮箱-订阅管理", sb1 && sb2 && sb3 && sb4, sbDesc + " never=\(sb4)")
+
+            // 可疑链接：显示的网址和实际指向不一致才算；「点击这里」、同一网站的追踪域名、常见投递服务不算
+            func lk(_ href: String, _ label: String) -> [String] { MailMIME.suspiciousLinks(htmls: ["<p><a href=\"\(href)\">\(label)</a></p>"]) }
+            let lw1: Bool = lk("https://evil.xyz/login", "https://www.paypal.com/security") == ["www.paypal.com → evil.xyz"]
+            let lw2: Bool = lk("https://click.paypal.com/x", "www.paypal.com").isEmpty
+            let lw3: Bool = lk("https://x.list-manage.com/track?u=1", "www.brand.com").isEmpty
+            let lw4: Bool = lk("https://x.example.com/a", "点击这里").isEmpty && lk("https://x.example.com/a", "View in browser").isEmpty
+            let lw5: Bool = lk("http://192.168.4.5/login", "www.bank.com/login").count == 1
+            let lw6: Bool = lk("https://paypal.com@evil.xyz/x", "paypal.com") == ["paypal.com → evil.xyz"]
+            let lw7: Bool = lk("https://shop.example.co.uk/x", "example.co.uk").isEmpty
+            let lw8: Bool = MailMIME.regDomain("a.b.example.co.uk") == "example.co.uk" && MailMIME.regDomain("mail.google.com") == "google.com"
+            check("邮箱-可疑链接", lw1 && lw2 && lw3 && lw4 && lw5 && lw6 && lw7 && lw8, "\(lw1)/\(lw2)/\(lw3)/\(lw4)/\(lw5)/\(lw6)/\(lw7)/\(lw8)")
 
             // 自定义分组：规则与优先级
             let gdA = MailGroupDef(id: 1, name: "工作", icon: "briefcase", kws: ["合同"], senders: ["boss@corp.com", "@partner.com"], hint: "")
@@ -746,6 +766,43 @@ enum ShotHooks {
             let gdb5: Bool = Mail.row(rid)?.i("grp") == 0 && !gLeft
             DB.shared.run("DELETE FROM mail_triage WHERE id=?", [rid])
             check("邮箱-分组存取", gdb1 && gdb2 && gdb3 && gdb4 && gdb5, "\(gdb1)/\(gdb2)/\(gdb3)/\(gdb4)/\(gdb5)")
+
+            // 跟进提醒：References / In-Reply-To 里带着发出的 Message-ID，或收件人回了同一个主题，就算收到回复
+            let fm1: Bool = MailFollow.baseSubject("Re: RE：回复： 合同确认 ") == "合同确认"
+            let fm2: Bool = MailFollow.cleanID("<ABC@x.com>") == "abc@x.com"
+            let fm3: Bool = MailFollow.isReply(refs: "<o@x> <abc@x.com>", from: "z@z.com", subject: "x", ts: 200, msgid: "<abc@x.com>", to: ["bob@b.com"], sentSubject: "s", sentTs: 100)
+            let fm4: Bool = !MailFollow.isReply(refs: "<o@x>", from: "z@z.com", subject: "Re: s", ts: 200, msgid: "<abc@x.com>", to: ["bob@b.com"], sentSubject: "s", sentTs: 100)
+            let fm5: Bool = MailFollow.isReply(refs: "", from: "Bob@B.com", subject: "回复: 报价单", ts: 200, msgid: "<abc@x.com>", to: ["bob@b.com"], sentSubject: "报价单", sentTs: 100)
+            let fm6: Bool = !MailFollow.isReply(refs: "<abc@x.com>", from: "bob@b.com", subject: "Re: s", ts: 10, msgid: "<abc@x.com>", to: ["bob@b.com"], sentSubject: "s", sentTs: 100)
+            let fd = MailFollow.dueDate(from: Date(timeIntervalSince1970: 1_800_000_000), days: 3)
+            let fmGap: Double = fd.timeIntervalSince1970 - 1_800_000_000
+            let fm7: Bool = fmGap > 2.2 * 86400 && fmGap < 3.8 * 86400 && Calendar.current.component(.hour, from: fd) == 9
+            func frow(_ k: String, _ from: String, _ subject: String, refs: String, ts: Double) {
+                DB.shared.run("INSERT INTO mail_triage(mkey,acct,uid,validity,from_name,from_addr,subject,ts,cat,summary,act,snippet,refs,unread) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                              [k, -77, 2, 1, "", from, subject, ts, "info", "", "", "", refs, 0])
+            }
+            let fnow = Date().timeIntervalSince1970
+            let fAid = MailFollow.add(acct: -77, msgid: "<follow-a@osvia.test>", to: ["bob@example.com"], subject: "合同确认", days: 3)
+            let fBid = MailFollow.add(acct: -77, msgid: "<follow-b@osvia.test>", to: ["bob@example.com", "amy@example.com"], subject: "报价单", days: 2)
+            let fCid = MailFollow.add(acct: -77, msgid: "<follow-c@osvia.test>", to: ["carl@example.com"], subject: "日程", days: 7)
+            let fDid = MailFollow.add(acct: -77, msgid: "<follow-d@osvia.test>", to: ["dan@example.com"], subject: "无关", days: 0)
+            let fl1: Bool = fAid > 0 && fBid > 0 && fCid > 0 && fDid == 0
+            frow("selftest-fl-1", "someone@example.com", "Re: 合同确认", refs: "", ts: fnow + 5)      // 别人回的同主题：不算
+            frow("selftest-fl-2", "bob@example.com", "无关的主题", refs: "", ts: fnow + 6)            // 收件人但主题不同：不算
+            MailFollow.check()
+            let fl2: Bool = MailFollow.pending().filter { $0.acct == -77 }.count == 3
+            frow("selftest-fl-3", "dan@example.com", "Re: x", refs: "<o@x> <follow-a@osvia.test>", ts: fnow + 10)   // References 命中
+            frow("selftest-fl-4", "Amy@Example.com", "回复：报价单", refs: "", ts: fnow + 20)                          // 收件人回了同主题
+            let fFound = MailFollow.check()
+            let fPending: [MailFollow.Item] = MailFollow.pending().filter { $0.acct == -77 }
+            let fl3: Bool = fFound == 2 && fPending.count == 1 && fPending.first?.id == fCid
+            MailFollow.dismiss(fCid)
+            let fl4: Bool = MailFollow.pending().filter { $0.acct == -77 }.isEmpty
+            check("邮箱-跟进提醒", fm1 && fm2 && fm3 && fm4 && fm5 && fm6 && fm7 && fl1 && fl2 && fl3 && fl4,
+                  "\(fm1)/\(fm2)/\(fm3)/\(fm4)/\(fm5)/\(fm6)/\(fm7)/\(fl1)/\(fl2)/\(fl3)/\(fl4)")
+            for t in DB.shared.rows("SELECT task FROM mail_follow WHERE acct=-77") { if t.i("task") > 0 { Tasks.remove(t.i("task")) } }
+            DB.shared.run("DELETE FROM mail_follow WHERE acct=-77")
+            DB.shared.run("DELETE FROM mail_triage WHERE acct=-77")
         }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }

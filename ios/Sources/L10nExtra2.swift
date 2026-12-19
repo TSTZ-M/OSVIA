@@ -968,5 +968,33 @@ AI 正在按内容分类 {} / {} ⇒ AI is sorting by content {} / {}
 看病、体检、预约和健康相关的邮件 ⇒ Mail about doctor visits, checkups, appointments and health
 {} 个发件人退订后还在发邮件 ⇒ {} senders still mail you after unsubscribing
 可以直接屏蔽 ⇒ You can block them
+等待回复 ⇒ Awaiting reply
+没回复时提醒我 ⇒ Remind me if no reply
+不提醒 ⇒ Don’t remind
+2 天后 ⇒ In 2 days
+3 天后 ⇒ In 3 days
+1 周后 ⇒ In 1 week
+到期还没收到回复，会用系统通知提醒你；收到回复就自动取消。 ⇒ If there is no reply by then you get a notification; it is cancelled automatically when a reply arrives.
+发出去的邮件一直没人回，可以让 OSVIA 帮你盯着。 ⇒ If a sent message never gets an answer, let OSVIA keep an eye on it.
+邮件跟进 ⇒ Mail follow-up
+{} 还没有回复你的邮件「{}」 ⇒ {} hasn’t replied to your message “{}”
+{} 等 {} 人 ⇒ {} and {} others
+没有在等回复的邮件 ⇒ Nothing awaiting a reply
+写邮件时打开「没回复时提醒我」，到期还没收到回复就会通知你。 ⇒ Turn on “Remind me if no reply” when writing a message and you’ll be notified if no reply arrives in time.
+已超过期限 · {} ⇒ Overdue · {}
+还在等 · {} ⇒ Waiting · {}
+收到对方的回复后会自动从这里消失。 ⇒ A message disappears from here once a reply arrives.
+什么时候再提醒你？ ⇒ When should I remind you again?
+已处理 ⇒ Done
+再提醒 ⇒ Remind again
+再提醒… ⇒ Remind again…
+{} 发出 ⇒ Sent {}
+还没收到回复 ⇒ No reply yet
+{} 提醒 ⇒ Reminder {}
+{} 封邮件还没收到回复 ⇒ {} messages still have no reply
+已超过你设的提醒时间 ⇒ Past the time you set
+从没读过 ⇒ Never read
+选中从没读过的（{}） ⇒ Select never-read ({})
+邮件里有链接显示的网址和实际打开的网站不一样。点之前先确认是不是你要去的地方。 ⇒ Some links show one address but open a different website. Make sure it’s where you want to go before tapping.
 """#
 }
