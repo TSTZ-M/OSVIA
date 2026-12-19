@@ -102,6 +102,7 @@
 		9D5A95A28A2E6F08C0DBC344 /* ToolUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3FC005E5A89A7904D892AB /* ToolUI.swift */; };
 		9D87B3DE6A65E1ABD208C494 /* OpenIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F882E195ACCA0E6D9E6F4D3D /* OpenIntents.swift */; };
 		A03115BC89627175CF963F64 /* MediaTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 277AFEE6089C0DFD95B53114 /* MediaTools.swift */; };
+		A096458013DEEFE908D004CE /* MailSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E68EB819015FF65E3CD77C /* MailSearch.swift */; };
 		A4CBCBCC6974BB3F94FB42BD /* AttachTray.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99CCE391C784CE87CE760A61 /* AttachTray.swift */; };
 		A5FAE91F59AD652373ED7B34 /* Digest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E8D0FFB6FF17F96C1469F1 /* Digest.swift */; };
 		A730A58CF381383D28925044 /* OSVIALive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DE1D20BEED090BA644D407DF /* OSVIALive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -181,6 +182,7 @@
 
 /* Begin PBXFileReference section */
 		000E7FBD7725FCEA749D8A56 /* OSVIA.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = OSVIA.xcconfig; sourceTree = "<group>"; };
+		06E68EB819015FF65E3CD77C /* MailSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailSearch.swift; sourceTree = "<group>"; };
 		092FC08561450A58F039EF18 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		0937CBEBB94632B0B3D727B6 /* OSVIAAlarmLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSVIAAlarmLive.swift; sourceTree = "<group>"; };
 		0B4ED48F9A6156C397F91725 /* Files.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Files.swift; sourceTree = "<group>"; };
@@ -447,6 +449,7 @@
 				0BCEC04ED284FA3D722F0EDD /* MailGroupsUI.swift */,
 				7AC56BD002D9CE316C9D8E0B /* MailIMAP.swift */,
 				28F4ADCE07EFD5D0F8A45F41 /* MailMIME.swift */,
+				06E68EB819015FF65E3CD77C /* MailSearch.swift */,
 				7A619B839E16F0631B247A96 /* MailSubs.swift */,
 				9D60035B126671A67FCCAD03 /* MailSubsUI.swift */,
 				55148286442D4DD344353F1C /* MailTidy.swift */,
@@ -738,6 +741,7 @@
 				E304CBAECDFD401833B99D50 /* MailGroupsUI.swift in Sources */,
 				C11177C72C9BEC8D9137F724 /* MailIMAP.swift in Sources */,
 				B869BDAB78C2E6C4D8D1838A /* MailMIME.swift in Sources */,
+				A096458013DEEFE908D004CE /* MailSearch.swift in Sources */,
 				790536AA6D613B63D36DDD9B /* MailSubs.swift in Sources */,
 				1B888F600F290C809516E42F /* MailSubsUI.swift in Sources */,
 				978D3B2C218E37B47D9868D3 /* MailTidy.swift in Sources */,
