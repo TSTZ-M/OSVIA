@@ -51,6 +51,7 @@ final class DB {
         CREATE TABLE IF NOT EXISTS bark_queue(id TEXT PRIMARY KEY, due REAL, title TEXT, body TEXT, ev TEXT, rep INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS mail_tr(id INTEGER, target TEXT, subject TEXT DEFAULT '', body TEXT DEFAULT '', ts REAL, PRIMARY KEY(id, target));
         CREATE TABLE IF NOT EXISTS mail_group(id INTEGER PRIMARY KEY, name TEXT, icon TEXT DEFAULT 'folder', kws TEXT DEFAULT '', senders TEXT DEFAULT '', hint TEXT DEFAULT '', pos INTEGER DEFAULT 0, ts REAL);
+        CREATE TABLE IF NOT EXISTS mail_follow(id INTEGER PRIMARY KEY, acct INTEGER, msgid TEXT, to_addr TEXT, subject TEXT, ts REAL, due REAL, task INTEGER DEFAULT 0, state TEXT DEFAULT '');
         CREATE TABLE IF NOT EXISTS mail_unsub(addr TEXT PRIMARY KEY, name TEXT DEFAULT '', ts REAL, state TEXT DEFAULT '', how TEXT DEFAULT '');
         """
         // 一条一条执行：某一条出错时不会连累后面的表没建出来
