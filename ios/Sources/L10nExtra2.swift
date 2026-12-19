@@ -996,5 +996,11 @@ AI 正在按内容分类 {} / {} ⇒ AI is sorting by content {} / {}
 从没读过 ⇒ Never read
 选中从没读过的（{}） ⇒ Select never-read ({})
 邮件里有链接显示的网址和实际打开的网站不一样。点之前先确认是不是你要去的地方。 ⇒ Some links show one address but open a different website. Make sure it’s where you want to go before tapping.
+来自 {} ⇒ From {}
+有附件 ⇒ Has attachment
+本周 ⇒ This week
+上周 ⇒ Last week
+本月 ⇒ This month
+来自: ⇒ from:
 """#
 }

@@ -356,8 +356,8 @@ enum Mail {
                                        items[i].cat, items[i].sum, items[i].act, oneLine(p.text, 200),
                                        p.h("message-id"), refsValue, items[i].m.seen ? 0 : 1, items[i].m.flagged ? 1 : 0,
                                        addresses(p.h("to")).joined(separator: ","), addresses(p.h("cc")).joined(separator: ",")]
-                    vals += [String(p.h("list-unsubscribe").prefix(1500)), postFlag, authFlag, topicKey, gid, grpSrc, String(p.unsubLink.prefix(800))]
-                    db.run("INSERT OR IGNORE INTO mail_triage(mkey,acct,uid,validity,from_name,from_addr,reply_to,subject,ts,cat,summary,act,snippet,msgid,refs,unread,flagged,to_list,cc_list,unsub,unsub_post,authbad,topic,grp,grp_src,body_link) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", vals)
+                    vals += [String(p.h("list-unsubscribe").prefix(1500)), postFlag, authFlag, topicKey, gid, grpSrc, String(p.unsubLink.prefix(800)), p.hasAttach ? 1 : 0]
+                    db.run("INSERT OR IGNORE INTO mail_triage(mkey,acct,uid,validity,from_name,from_addr,reply_to,subject,ts,cat,summary,act,snippet,msgid,refs,unread,flagged,to_list,cc_list,unsub,unsub_post,authbad,topic,grp,grp_src,body_link,att) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", vals)
                 }
             }
             if !items.isEmpty, !groupDefs.isEmpty { await MailGroups.aiNew(acct: acct, validity: validity, uids: items.map { $0.m.uid }) }
@@ -800,7 +800,7 @@ enum Mail {
         var s = ""
         s += "- mail_list {\"filter\":\"unread|urgent|all|promo\",\"limit\":10,\"account\":\"可选\"}：查看收件箱，已按紧急程度分拣并带摘要，每封有编号 id\n"
         s += "- mail_read {\"id\":12}：读一封邮件全文\n"
-        s += "- mail_search {\"query\":\"关键词\",\"limit\":8}：在最近同步的邮件里按发件人、主题、内容搜索\n"
+        s += "- mail_search {\"query\":\"关键词\",\"limit\":8}：在最近同步的邮件里按发件人、主题、内容搜索；query 里可以直接写条件：未读、星标、有附件、今天、昨天、本周、上周、本月、from:某人、分组名、分类名（账单/物流/行程…），和关键词一起用空格隔开，例：「未读 有附件 本周 合同」\n"
         s += "- mail_act {\"id\":12,\"action\":\"read|unread|star|unstar|archive|trash|junk\"}：整理邮件（删除前会问用户）\n"
         s += "- mail_tidy {\"apply\":\"可选 promo|code|notice|old|all\"}：整理邮箱。不带 apply 只列出整理建议（订阅与营销、过期验证码、已读旧通知、很久以前已读的邮件、同一发件人刷屏，每类有数量）；带 apply 才执行（归档，验证码是删除，执行前会问用户）。用户说「帮我整理邮箱」「清理收件箱」时用\n"
         s += "- mail_subscriptions {}：列出订阅与营销发件人（近 30 天来信数、退订方式、是否已退订、退订后是否仍在发）。用户问「有哪些订阅」「谁天天给我发广告」时用\n"
@@ -840,7 +840,7 @@ enum Mail {
 
     private static func line(_ r: Row) -> String {
         let who = r.s("from_name").isEmpty ? r.s("from_addr") : r.s("from_name") + " <" + r.s("from_addr") + ">"
-        var s = "#\(r.i("id")) [\(catName(r.s("cat")))\(r.i("unread") == 1 ? "·未读" : "")] \(who) · \(stamp(r.d("ts")))\n   主题：\(oneLine(r.s("subject"), 80))\n   摘要：\(r.s("summary"))"
+        var s = "#\(r.i("id")) [\(catName(r.s("cat")))\(r.i("unread") == 1 ? "·未读" : "")\(r.i("att") == 1 ? "·有附件" : "")] \(who) · \(stamp(r.d("ts")))\n   主题：\(oneLine(r.s("subject"), 80))\n   摘要：\(r.s("summary"))"
         if !r.s("act").isEmpty { s += "（建议：\(r.s("act"))）" }
         return s
     }
@@ -950,9 +950,10 @@ enum Mail {
             guard !q.isEmpty else { return ToolResult(text: "缺少搜索关键词。", ok: false) }
             let sid = trace.begin(.mail, "搜索邮件", q)
             _ = await refreshAll(maxAge: 120)
-            let like = "%\(q)%"
-            let rows = DB.shared.rows("SELECT * FROM mail_triage WHERE subject LIKE ?1 OR from_name LIKE ?1 OR from_addr LIKE ?1 OR snippet LIKE ?1 OR summary LIKE ?1 ORDER BY ts DESC LIMIT ?2",
-                                      [like, min(max(Int(str("limit")) ?? 8, 1), 20)])
+            let pq = MailSearch.parse(q, groups: MailGroups.all())
+            let cap = min(max(Int(str("limit")) ?? 8, 1), 20)
+            let pool = DB.shared.rows("SELECT * FROM mail_triage WHERE cat<>'blocked' ORDER BY ts DESC LIMIT 300")
+            let rows = Array(pool.filter { MailSearch.match($0, pq, topic: MailTidy.topic($0)) }.prefix(cap))
             trace.end(sid, detail: L10n.f("{} 封", "\(rows.count)"))
             return ToolResult(text: untrusted + (rows.isEmpty ? "最近同步的邮件里没有找到「\(q)」。（只搜最近的 300 封）" : rows.map(line).joined(separator: "\n")))
 

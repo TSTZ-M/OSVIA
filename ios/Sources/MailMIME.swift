@@ -6,6 +6,7 @@ struct ParsedMail {
     var text = ""
     var attachments: [String] = []
     var unsubLink = ""                       // 正文里找到的退订链接（没有 List-Unsubscribe 头时用）
+    var hasAttach = false                    // 有附件（解析到附件，或整封邮件的外层是 multipart/mixed）
     var linkWarn: [String] = []              // 显示的网址和实际指向的网址不一致的链接（"显示 → 实际"，最多 3 个）
     func h(_ k: String) -> String { headers[k] ?? "" }
 }
@@ -166,6 +167,7 @@ enum MailMIME {
         m.text = tidy(t)
         m.unsubLink = unsubLink(htmls: allHtml, texts: texts)
         m.linkWarn = suspiciousLinks(htmls: allHtml)
+        m.hasAttach = !m.attachments.isEmpty || m.h("content-type").lowercased().hasPrefix("multipart/mixed")
         return m
     }
 

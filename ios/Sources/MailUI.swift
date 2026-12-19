@@ -81,9 +81,13 @@ struct MailView: View {
         items.filter { $0.i("acct") == id && $0.i("unread") == 1 && $0.s("cat") != "promo" }.count
     }
 
+    // 搜索框里的内容：关键词 + 条件（未读 / 有附件 / 本周 / from:xx / 分组名 / 分类名）
+    private var parsedQuery: MailQuery { MailSearch.parse(query, groups: groupDefs) }
+
     // 先按筛选，再按搜索词
     private var shown: [Row] {
-        scoped.filter { r in
+        let pq = parsedQuery
+        return scoped.filter { r in
             switch filter {
             case 1: return r.i("unread") == 1
             case 2: return todo(r)
@@ -96,9 +100,7 @@ struct MailView: View {
             }
         }
         .filter { r in
-            let q = query.trimmingCharacters(in: .whitespaces)
-            if q.isEmpty { return true }
-            return [r.s("from_name"), r.s("from_addr"), r.s("subject"), r.s("summary"), r.s("snippet")].contains { $0.localizedCaseInsensitiveContains(q) }
+            pq.isEmpty || MailSearch.match(r, pq, topic: topicOf[r.rid])
         }
     }
 
@@ -119,6 +121,7 @@ struct MailView: View {
             } else {
                 List { inbox }
                     .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("搜索发件人、主题、内容"))
+                    .searchSuggestions { searchHints }
             }
         }
         .navigationTitle("邮箱")
@@ -325,6 +328,17 @@ struct MailView: View {
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
                 kindChips
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+                if parsedQuery.hasFilter {
+                    HStack(spacing: 6) {
+                        Image(systemName: "line.3.horizontal.decrease.circle").fontSz(12).foregroundStyle(Brand.mint)
+                        Text(verbatim: parsedQuery.labels.joined(separator: " · ")).fontSz(12.5).foregroundStyle(Brand.sub).lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(verbatim: L10n.f("{} 封", "\(shown.count)")).fontSz(12.5).foregroundStyle(Brand.sub)
+                    }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 6, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .accessibilityElement(children: .combine)
+                }
                 if !tidy.isEmpty && filter == 0 && query.trimmingCharacters(in: .whitespaces).isEmpty && !selecting {
                     tidyCard
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
@@ -625,6 +639,13 @@ struct MailView: View {
         followN = MailFollow.overdueCount()
     }
 
+    // 点一下建议，就把条件加到搜索框里
+    @ViewBuilder private var searchHints: some View {
+        ForEach(MailSearch.hints(query, groups: groupDefs), id: \.self) { s in
+            Text(verbatim: s).searchCompletion(MailSearch.completion(query, add: s))
+        }
+    }
+
     private func topicCount(_ tp: MailTidy.Topic) -> Int {
         scoped.filter { topicOf[$0.rid] == tp }.count
     }
@@ -814,6 +835,10 @@ struct MailRow: View {
                     }
                     if r.i("flagged") == 1 {
                         Image(systemName: "star.fill").fontSz(11).foregroundStyle(.orange)
+                    }
+                    if r.i("att") == 1 {
+                        Image(systemName: "paperclip").fontSz(11).foregroundStyle(Brand.sub)
+                            .accessibilityLabel(Text("有附件"))
                     }
                     if let tp = topic {
                         Image(systemName: tp.icon).fontSz(11).foregroundStyle(Brand.sub)
@@ -1194,6 +1219,7 @@ struct MailDetailView: View {
         error = r.error
         if let m = r.mail {
             MailSubs.learn(m, id: id)
+            if m.hasAttach, row?.i("att") != 1 { DB.shared.run("UPDATE mail_triage SET att=1 WHERE id=?", [id]) }   // 老邮件打开后补上回形针
             row = Mail.row(id)
         }
         loading = false

@@ -804,6 +804,65 @@ enum ShotHooks {
             DB.shared.run("DELETE FROM mail_follow WHERE acct=-77")
             DB.shared.run("DELETE FROM mail_triage WHERE acct=-77")
         }
+
+        // 邮箱搜索：条件词 + 关键词，全部在本机匹配
+        do {
+            let sn = Date(timeIntervalSince1970: 1_800_000_000)      // 2027-01-15（周五）08:00 UTC
+            var scal = Calendar(identifier: .gregorian)
+            scal.timeZone = TimeZone(identifier: "UTC") ?? .current
+            scal.firstWeekday = 2
+            func srow(_ addr: String, _ subject: String, unread: Int = 0, flagged: Int = 0, att: Int = 0, grp: Int = 0, days: Double = 0.1) -> Row {
+                var r: Row = [:]
+                r["from_addr"] = addr
+                r["from_name"] = ""
+                r["subject"] = subject
+                r["summary"] = ""
+                r["snippet"] = ""
+                r["unread"] = Int64(unread)
+                r["flagged"] = Int64(flagged)
+                r["att"] = Int64(att)
+                r["grp"] = Int64(grp)
+                r["ts"] = sn.timeIntervalSince1970 - days * 86_400
+                return r
+            }
+            let sgA = MailGroupDef(id: 1, name: "工作", icon: "briefcase", kws: [], senders: [], hint: "")
+            func sm(_ text: String, _ r: Row, topic: MailTidy.Topic? = nil) -> Bool {
+                MailSearch.match(r, MailSearch.parse(text, groups: [sgA], now: sn, cal: scal), topic: topic)
+            }
+            let sA = srow("a@x.com", "合同终稿", unread: 1, att: 1)
+            let sB = srow("a@x.com", "合同", unread: 1)
+            let sC = srow("a@x.com", "合同", att: 1)
+            let s1: Bool = sm("未读 有附件 合同", sA) && !sm("未读 有附件 合同", sB) && !sm("未读 有附件 合同", sC)
+            let s2: Bool = sm("UNREAD attachment", sA) && sm("合同 终稿", sA) && !sm("合同 终稿", sB) && sm("星标", srow("a@x.com", "x", flagged: 1)) && !sm("星标", sA)
+            let sToday = srow("a@x.com", "t", days: 0.1), sYest = srow("a@x.com", "t", days: 1), sWeek = srow("a@x.com", "t", days: 3)
+            let sLast = srow("a@x.com", "t", days: 6), sOld = srow("a@x.com", "t", days: 20)
+            let s3: Bool = sm("今天", sToday) && !sm("今天", sYest) && sm("昨天", sYest) && !sm("昨天", sToday)
+            let s4: Bool = sm("本周", sToday) && sm("本周", sWeek) && !sm("本周", sLast) && sm("上周", sLast) && !sm("上周", sOld) && sm("本月", sWeek) && !sm("本月", sOld)
+            let sBoss = srow("boss@corp.com", "周报")
+            let s5: Bool = sm("from:boss", sBoss) && sm("来自：BOSS 周报", sBoss) && !sm("发件人:amy", sBoss)
+            let sAtt = srow("a@x.com", "附件说明"), sFlag = srow("a@x.com", "别的", att: 1)
+            let s6: Bool = sm("\"附件\"", sAtt) && !sm("\"附件\"", sFlag) && sm("附件", sFlag) && !sm("附件", sAtt)
+            let s7: Bool = sm("工作 合同", srow("a@x.com", "合同", grp: 1)) && !sm("工作 合同", srow("a@x.com", "合同", grp: 0)) && !sm("工作", srow("a@x.com", "合同", grp: 2))
+            let s8: Bool = sm("账单", sA, topic: .bill) && !sm("账单", sA, topic: .parcel) && !sm("账单", sA)
+            let qPlain = MailSearch.parse("合同 终稿", groups: [sgA], now: sn, cal: scal)
+            let qCond = MailSearch.parse("未读 本周 from:amy", groups: [sgA], now: sn, cal: scal)
+            let s9: Bool = !qPlain.hasFilter && qPlain.terms == ["合同", "终稿"] && qCond.labels.count == 3 && qCond.terms.isEmpty
+            let qEdge = MailSearch.parse("from: \"未读 本周\"", groups: [], now: sn, cal: scal)
+            let s10: Bool = qEdge.terms == ["from:", "未读 本周"] && !qEdge.hasFilter && MailSearch.parse("  ", groups: [], now: sn, cal: scal).isEmpty
+            let sc1: Bool = MailSearch.completion("未", add: "未读") == "未读 " && MailSearch.completion("合同 未", add: "未读") == "合同 未读 "
+            let sc2: Bool = MailSearch.completion("合同 ", add: "今天") == "合同 今天 " && MailSearch.completion("", add: "来自:") == "来自:"
+            let sh1: [String] = MailSearch.hints("", groups: [sgA])
+            let sh2: [String] = MailSearch.hints("工", groups: [sgA])
+            let s11: Bool = sc1 && sc2 && sh1.count == MailSearch.suggestions.count + 1 && sh2 == ["工作"]
+            check("邮箱-搜索条件", s1 && s2 && s3 && s4 && s5 && s6 && s7 && s8 && s9 && s10 && s11,
+                  "\(s1)/\(s2)/\(s3)/\(s4)/\(s5)/\(s6)/\(s7)/\(s8)/\(s9)/\(s10)/\(s11)")
+            // 附件标记：multipart/mixed 的邮件算有附件，纯文本和 alternative 不算
+            let mixed = "From: a@x.com\r\nSubject: t\r\nContent-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain\r\n\r\nhi\r\n--b1--\r\n"
+            let alt = "From: a@x.com\r\nSubject: t\r\nContent-Type: multipart/alternative; boundary=\"b2\"\r\n\r\n--b2\r\nContent-Type: text/plain\r\n\r\nhi\r\n--b2--\r\n"
+            let plain = "From: a@x.com\r\nSubject: t\r\n\r\nhi\r\n"
+            let at1: Bool = MailMIME.parse(Data(mixed.utf8)).hasAttach && !MailMIME.parse(Data(alt.utf8)).hasAttach && !MailMIME.parse(Data(plain.utf8)).hasAttach
+            check("邮箱-附件标记", at1, "\(at1)")
+        }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok
