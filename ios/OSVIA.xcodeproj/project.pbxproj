@@ -21,6 +21,7 @@
 		180694628BA90DE649DDBB5E /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A625B7F023B5B36DC013BB01 /* L10n.swift */; };
 		18B229A9BBC6B66DFBB2A9F3 /* ClockBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA3347D8B65190E45577B60 /* ClockBridge.swift */; };
 		197DF0534F642A5E5D0CAD2C /* Safety.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CADEF0B566902D8C001BBA5 /* Safety.swift */; };
+		1B888F600F290C809516E42F /* MailSubsUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D60035B126671A67FCCAD03 /* MailSubsUI.swift */; };
 		1DEFDDD7278FCA19D468B1DC /* MCPUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30C98F35A8E627B17D50DFC /* MCPUI.swift */; };
 		1E2716C45B28B481CB28CAD9 /* Toolkit2.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9A20155121B2A649DE7A86 /* Toolkit2.swift */; };
 		210B8CB69D11C6C1E715C5E9 /* Skills.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4657E80B8BF0B3645C5E8D5B /* Skills.swift */; };
@@ -79,6 +80,7 @@
 		7593CF3CED16851208A5C50F /* L10nExtra2.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9332C0FB383F2064968EBB4 /* L10nExtra2.swift */; };
 		76A7FF87E36D4BE71C0A4B06 /* DropsUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A79DE071333D37C389FD99F /* DropsUI.swift */; };
 		77532A60DF2C827F1638BD21 /* OSVIALive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A41505DA06B7FD4BDC2A76AA /* OSVIALive.swift */; };
+		790536AA6D613B63D36DDD9B /* MailSubs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A619B839E16F0631B247A96 /* MailSubs.swift */; };
 		7D0774EC06D382125B1DDA9B /* Tasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C08053FF95F408B5FEF4F3 /* Tasks.swift */; };
 		7E6E7BE1886A3D2B31D59CAE /* Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EA2A2A4E286246F9744801B /* Layout.swift */; };
 		808B688F9980F615ABF8F139 /* SenderAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E6E61F619D536E4004F0E9 /* SenderAvatar.swift */; };
@@ -106,6 +108,7 @@
 		B0A9319079A334D57A1B2FE2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BA42E76FEA5F2985F91435EA /* PrivacyInfo.xcprivacy */; };
 		B1BFB73B87E476F340A9FC40 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE9B4B23C55E3FB8C91408B /* Intents.swift */; };
 		B4B0F662FE12FBC4BEE267E0 /* Inputs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A4A38C4EFF9816807ECD28B /* Inputs.swift */; };
+		B6DDC7D529081648A9DC339A /* MailGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41FD46AFE392B37EFD06F7FA /* MailGroups.swift */; };
 		B869BDAB78C2E6C4D8D1838A /* MailMIME.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F4ADCE07EFD5D0F8A45F41 /* MailMIME.swift */; };
 		BB204388AB130F5DCCC8BBAA /* OpenIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F882E195ACCA0E6D9E6F4D3D /* OpenIntents.swift */; };
 		BEBEBE892FC2E38841786CB9 /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 385F35EAC7A6F013CFD73513 /* Tools.swift */; };
@@ -129,6 +132,7 @@
 		DD72531847E48BE819C813BE /* LocalModelPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD18C62F08E3E1C15D055C0 /* LocalModelPage.swift */; };
 		DDE6257AB418C23473F93E73 /* Shell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A6AC39B41A60DA4EF6B9A1 /* Shell.swift */; };
 		E04DDD39256DAD38346738CA /* BotActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F1FE275EA3CB62B3390FAE0 /* BotActivity.swift */; };
+		E304CBAECDFD401833B99D50 /* MailGroupsUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCEC04ED284FA3D722F0EDD /* MailGroupsUI.swift */; };
 		E4B3848D4025F3A6C18EE46D /* Sys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6FEA2C297024FA08F11B9E /* Sys.swift */; };
 		E54D393E7236F8636C2E3769 /* VisionTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5955009FBE64C9BC18F6A1BA /* VisionTools.swift */; };
 		E5A954C0FCC248867743619A /* UserscriptSim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 922C1A3E63ED76977408806B /* UserscriptSim.swift */; };
@@ -178,6 +182,7 @@
 		092FC08561450A58F039EF18 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		0937CBEBB94632B0B3D727B6 /* OSVIAAlarmLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSVIAAlarmLive.swift; sourceTree = "<group>"; };
 		0B4ED48F9A6156C397F91725 /* Files.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Files.swift; sourceTree = "<group>"; };
+		0BCEC04ED284FA3D722F0EDD /* MailGroupsUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailGroupsUI.swift; sourceTree = "<group>"; };
 		0C0F3BF4DB57864CF63179D1 /* SkillsUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsUI.swift; sourceTree = "<group>"; };
 		0F63F20AC69F28D3D5527E2F /* L10nUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10nUI.swift; sourceTree = "<group>"; };
 		11F16D55670AC29881C6C8EF /* Convert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Convert.swift; sourceTree = "<group>"; };
@@ -207,6 +212,7 @@
 		3D5341212FD47411CD9A8531 /* L10nCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10nCatalog.swift; sourceTree = "<group>"; };
 		3EA2A2A4E286246F9744801B /* Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Layout.swift; sourceTree = "<group>"; };
 		41DAFAB6B8416BD2899F48F3 /* MailUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailUI.swift; sourceTree = "<group>"; };
+		41FD46AFE392B37EFD06F7FA /* MailGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailGroups.swift; sourceTree = "<group>"; };
 		4657E80B8BF0B3645C5E8D5B /* Skills.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skills.swift; sourceTree = "<group>"; };
 		46B4BE8002ED539F165BFDC5 /* Web.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Web.swift; sourceTree = "<group>"; };
 		48743BBEBF59DC6285EE3B6B /* KB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KB.swift; sourceTree = "<group>"; };
@@ -237,6 +243,7 @@
 		70FF4931D132D7B4E6105419 /* BarkUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarkUI.swift; sourceTree = "<group>"; };
 		784DB26BBC24C42A8389B42B /* AlarmMeta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmMeta.swift; sourceTree = "<group>"; };
 		7A4F66B7C5B8C7FCEDD99591 /* L10nTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10nTable.swift; sourceTree = "<group>"; };
+		7A619B839E16F0631B247A96 /* MailSubs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailSubs.swift; sourceTree = "<group>"; };
 		7AC56BD002D9CE316C9D8E0B /* MailIMAP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailIMAP.swift; sourceTree = "<group>"; };
 		7B343B947A6B1EFDA0D538B9 /* Connectors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Connectors.swift; sourceTree = "<group>"; };
 		7DA3347D8B65190E45577B60 /* ClockBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockBridge.swift; sourceTree = "<group>"; };
@@ -259,6 +266,7 @@
 		99CCE391C784CE87CE760A61 /* AttachTray.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachTray.swift; sourceTree = "<group>"; };
 		9A3B657C874D94CD116D9910 /* LocalLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalLLM.swift; sourceTree = "<group>"; };
 		9CADEF0B566902D8C001BBA5 /* Safety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Safety.swift; sourceTree = "<group>"; };
+		9D60035B126671A67FCCAD03 /* MailSubsUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailSubsUI.swift; sourceTree = "<group>"; };
 		9F00218A161423488DB48C52 /* ModelSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSetup.swift; sourceTree = "<group>"; };
 		A41505DA06B7FD4BDC2A76AA /* OSVIALive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSVIALive.swift; sourceTree = "<group>"; };
 		A5CCD158FCFAA3866AD71D81 /* Hands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hands.swift; sourceTree = "<group>"; };
@@ -429,8 +437,12 @@
 				62AC4656B5EE0943BC133236 /* LoopGuard.swift */,
 				B95B6971DC59560F399B850C /* Mail.swift */,
 				55818AB25CD659A5F3F4AF0A /* MailAutoconfig.swift */,
+				41FD46AFE392B37EFD06F7FA /* MailGroups.swift */,
+				0BCEC04ED284FA3D722F0EDD /* MailGroupsUI.swift */,
 				7AC56BD002D9CE316C9D8E0B /* MailIMAP.swift */,
 				28F4ADCE07EFD5D0F8A45F41 /* MailMIME.swift */,
+				7A619B839E16F0631B247A96 /* MailSubs.swift */,
+				9D60035B126671A67FCCAD03 /* MailSubsUI.swift */,
 				55148286442D4DD344353F1C /* MailTidy.swift */,
 				F6DA88D2EF5A83C42AF1F6E3 /* MailTidyUI.swift */,
 				DC8F7F71C837C683E8DC3B23 /* MailTranslate.swift */,
@@ -714,8 +726,12 @@
 				1DEFDDD7278FCA19D468B1DC /* MCPUI.swift in Sources */,
 				40881F5299A57F7F548731D8 /* Mail.swift in Sources */,
 				68330B29B62091CF65F0A841 /* MailAutoconfig.swift in Sources */,
+				B6DDC7D529081648A9DC339A /* MailGroups.swift in Sources */,
+				E304CBAECDFD401833B99D50 /* MailGroupsUI.swift in Sources */,
 				C11177C72C9BEC8D9137F724 /* MailIMAP.swift in Sources */,
 				B869BDAB78C2E6C4D8D1838A /* MailMIME.swift in Sources */,
+				790536AA6D613B63D36DDD9B /* MailSubs.swift in Sources */,
+				1B888F600F290C809516E42F /* MailSubsUI.swift in Sources */,
 				978D3B2C218E37B47D9868D3 /* MailTidy.swift in Sources */,
 				DC8A65629E0E10D5CEAFADB3 /* MailTidyUI.swift in Sources */,
 				E909DA22E22CAC784D7DCCAF /* MailTranslate.swift in Sources */,
