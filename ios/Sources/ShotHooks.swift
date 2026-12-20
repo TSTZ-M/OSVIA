@@ -909,6 +909,22 @@ enum ShotHooks {
             MailGroups.remove(grID)
             check("邮箱-分组自动处理", gr1 && gr2 && gr3 && gr4, "\(gr1)/\(gr2)/\(gr3)/\(gr4)")
         }
+
+        // 撤销发送：时长选项与存取
+        do {
+            let keep = DB.shared.kv("mail.undo")
+            let ud1: Bool = Mail.cleanUndo(10) == 10 && Mail.cleanUndo(0) == 0 && Mail.cleanUndo(3) == 5 && Mail.cleanUndo(-1) == 5 && Mail.undoOptions.first == 0
+            DB.shared.setKV("mail.undo", "")
+            let ud2: Bool = Mail.undoSeconds == 5
+            Mail.setUndoSeconds(20)
+            let ud3: Bool = Mail.undoSeconds == 20
+            Mail.setUndoSeconds(0)
+            let ud4: Bool = Mail.undoSeconds == 0
+            Mail.setUndoSeconds(7)
+            let ud5: Bool = Mail.undoSeconds == 5
+            DB.shared.setKV("mail.undo", keep ?? "")
+            check("邮箱-撤销发送", ud1 && ud2 && ud3 && ud4 && ud5, "\(ud1)/\(ud2)/\(ud3)/\(ud4)/\(ud5)")
+        }
         let tplBad = ["scrape", "tables", "rss", "research", "meta"].filter { id in
             guard let t = Skills.templates.first(where: { $0.id == id }) else { return true }
             return !ScriptEngine.run(code: t.code, input: "", name: "~selftest").ok

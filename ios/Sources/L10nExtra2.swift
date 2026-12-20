@@ -1011,5 +1011,12 @@ AI 正在按内容分类 {} / {} ⇒ AI is sorting by content {} / {}
 新邮件自动处理 ⇒ Handle new mail
 自动已读 ⇒ Auto-read
 只处理之后新来的邮件。星标邮件、重要联系人的来信永远不会被自动处理；「紧急」「待回复」的邮件也不会被标已读或归档，照常通知。归档的邮件在邮箱的归档文件夹里。需要先在邮箱账号里打开「自动处理」。 ⇒ Only applies to mail that arrives from now on. Starred mail and mail from important contacts is never handled automatically, and “Urgent” and “Needs reply” mail is never marked read or archived — you’ll still be notified. Archived mail is in your mailbox’s Archive folder. Turn on “Auto-process” in the mail account first.
+撤销发送 ⇒ Undo send
+撤销 ⇒ Undo
+关闭 ⇒ Off
+{} 秒 ⇒ {} s
+{} 秒后发出 ⇒ Sending in {} s
+点「发送」确认后，先倒数几秒再真正发出，期间可以撤销、回到编辑。倒数时切到后台会自动取消，不会丢内容。 ⇒ After you confirm Send, there’s a short countdown before the mail actually goes out — you can undo and keep editing. Switching to the background during the countdown cancels it, and nothing is lost.
+切到后台时发送已取消，请回来再点一次发送。 ⇒ Sending was cancelled because the app went to the background. Come back and tap Send again.
 """#
 }

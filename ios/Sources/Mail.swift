@@ -758,6 +758,12 @@ enum Mail {
 
     // MARK: 签名与显示名称
     static func signature(_ acct: Int) -> String { DB.shared.kv("mail.sig.\(acct)") ?? "" }
+
+    // 撤销发送：点了「发送」后先倒数几秒，期间可以撤销、回到编辑。0 = 关闭，直接发
+    nonisolated static let undoOptions = [0, 5, 10, 20]
+    nonisolated static func cleanUndo(_ v: Int) -> Int { undoOptions.contains(v) ? v : 5 }
+    static var undoSeconds: Int { cleanUndo(Int(DB.shared.kv("mail.undo") ?? "") ?? 5) }
+    static func setUndoSeconds(_ v: Int) { DB.shared.setKV("mail.undo", "\(cleanUndo(v))") }
     static func setSignature(_ acct: Int, _ s: String) { DB.shared.setKV("mail.sig.\(acct)", s) }
 
     // MARK: 稍后提醒：把邮件变成一条提醒（复用定时任务，到点系统通知）

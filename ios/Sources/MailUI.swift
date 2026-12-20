@@ -1360,6 +1360,9 @@ struct MailComposeView: View {
     @State private var pvBusy = false
     @State private var pvNote = ""
     @State private var followDays = 0                 // 没回复时提醒：0 不提醒
+    @State private var countdown: Int?                // 撤销发送：还剩几秒发出，nil = 没在倒数
+    @State private var undoTask: Task<Void, Never>?
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isReply: Bool { mode == .reply || mode == .replyAll }
 
@@ -1514,15 +1517,28 @@ struct MailComposeView: View {
                     }
                 }
             }
+            .disabled(countdown != nil)
+            .interactiveDismissDisabled(countdown != nil || sending)
+            .safeAreaInset(edge: .bottom) { if let n = countdown { undoBar(n) } }
+            .animation(.snappy, value: countdown == nil)
+            .onChange(of: scenePhase) { _, p in
+                // 切到后台：倒数停下、回到编辑，不会在后台悄悄发出去，也不会丢
+                if p != .active, countdown != nil {
+                    undo()
+                    error = L10n.tr("切到后台时发送已取消，请回来再点一次发送。")
+                }
+            }
             .translationTask(pvCfg) { session in await runPreview(session) }
             .onChange(of: text) { _, _ in pvText = ""; pvNote = "" }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) { Button("取消") { dismiss() }.disabled(countdown != nil || sending) }
                 ToolbarItem(placement: .topBarTrailing) {
                     if sending {
                         ProgressView()
+                    } else if countdown != nil {
+                        Button("撤销") { undo() }.fontWeight(.semibold)
                     } else {
                         Button("发送") { check() }
                             .fontWeight(.semibold)
@@ -1531,7 +1547,7 @@ struct MailComposeView: View {
                 }
             }
             .confirmationDialog(L10n.f("发送给 {}？", recipients.joined(separator: ", ")), isPresented: $confirm, titleVisibility: .visible) {
-                Button("发送") { send() }
+                Button("发送") { startSend() }
                 Button("取消", role: .cancel) {}
             } message: {
                 if let u = unknown { Text(verbatim: L10n.f("{} 之前没有和你往来过，请确认地址无误。", u)) }
@@ -1589,6 +1605,52 @@ struct MailComposeView: View {
             return
         }
         confirm = true
+    }
+
+    // 撤销发送：倒数结束才真正发出；倒数期间表单锁住，点「撤销」回到编辑，内容都还在
+    func startSend() {
+        let secs = Mail.undoSeconds
+        guard secs > 0 else { send(); return }
+        error = ""
+        countdown = secs
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        undoTask = Task {
+            var left = secs
+            while left > 0 {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if Task.isCancelled { return }
+                left -= 1
+                countdown = left
+            }
+            countdown = nil
+            undoTask = nil
+            send()
+        }
+    }
+
+    func undo() {
+        undoTask?.cancel()
+        undoTask = nil
+        countdown = nil
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    }
+
+    private func undoBar(_ n: Int) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "paperplane.fill").foregroundStyle(Brand.mint)
+            Text(verbatim: L10n.f("{} 秒后发出", "\(n)")).fontSz(15, weight: .semibold).foregroundStyle(Brand.ink).monospacedDigit()
+            Spacer(minLength: 8)
+            Button { undo() } label: { Text("撤销").fontSz(15, weight: .semibold).foregroundStyle(Brand.mint) }
+                .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 13)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Brand.line.opacity(0.6), lineWidth: 0.5))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .accessibilityElement(children: .combine)
     }
 
     func send() {
@@ -1708,6 +1770,7 @@ struct MailAccountsView: View {
     @State private var trList = MailTr.listOn
     @State private var trTarget = MailTr.targetSetting
     @State private var skipText = ""
+    @State private var undoSecs = Mail.undoSeconds
 
     var body: some View {
         List {
@@ -1780,6 +1843,19 @@ struct MailAccountsView: View {
             .onChange(of: trAuto) { _, v in MailTr.setAuto(v) }
             .onChange(of: trList) { _, v in MailTr.setListOn(v) }
             .onChange(of: trTarget) { _, v in MailTr.setTarget(v) }
+
+            Section {
+                Picker("撤销发送", selection: $undoSecs) {
+                    ForEach(Mail.undoOptions, id: \.self) { s in
+                        Text(verbatim: s == 0 ? L10n.tr("关闭") : L10n.f("{} 秒", "\(s)")).tag(s)
+                    }
+                }
+            } header: {
+                Text("发送")
+            } footer: {
+                Text("点「发送」确认后，先倒数几秒再真正发出，期间可以撤销、回到编辑。倒数时切到后台会自动取消，不会丢内容。")
+            }
+            .onChange(of: undoSecs) { _, v in Mail.setUndoSeconds(v) }
 
             Section {
                 Toggle("显示发件人图标", isOn: $logos).tint(Brand.mint)
